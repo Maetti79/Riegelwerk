@@ -1,0 +1,238 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { localStorage } from "../scripts/local-store.mjs";
+import { workerFetch, localLive } from "../server/entry.mjs";
+const origin = "https://shop.test",
+  admin = {
+    "oai-authenticated-user-id": "owner",
+    "oai-authenticated-user-email": "admin@example.test"
+  },
+  other = {
+    "oai-authenticated-user-id": "customer",
+    "oai-authenticated-user-email": "customer@example.test"
+  };
+function setup(t) {
+  const dir = mkdtempSync(tmpdir() + "/webassembler-test-");
+  const env = localStorage(dir);
+  env.SHOP_ADMIN_EMAIL = "admin@example.test";
+  t.after(() => {
+    env.dispose();
+    rmSync(dir, {
+      recursive: true,
+      force: true
+    });
+  });
+  return env;
+}
+const act = async (env, name, input, headers = {}) => {
+  const response = await workerFetch(new Request(origin + "/api/action", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...headers
+    },
+    body: JSON.stringify({
+      name,
+      input
+    })
+  }), env);
+  return {
+    status: response.status,
+    ...(await response.json())
+  };
+};
+const checkout = () => ({
+  name: "Demo Person",
+  email: "test@example.test",
+  street: "Studio 12",
+  postal: "10115",
+  city: "Berlin",
+  country: "DE",
+  terms: true,
+  key: crypto.randomUUID()
+});
+test("HTTP render, route headers, product filters, source archive and 404", async t => {
+  const env = setup(t);
+  let r = await workerFetch(new Request(origin + "/", {
+    headers: {
+      "accept-language": "en-GB"
+    }
+  }), env);
+  assert.equal(r.headers.get("location"), "/en");
+  r = await workerFetch(new Request(origin + "/de?category=light"), env);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("content-language"), "de");
+  const html = await r.text();
+  assert.match(html, /Objekte mit/);
+  assert.match(html, /1 Objekt</);
+  for (const path of ["/en/object/ripple", "/en/faq", "/de/impressum", "/de/datenschutz", "/de/bedingungen", "/de/registrieren", "/en/login", "/en/search?q=steel", "/download/webassembler.zip", "/ui/app.js", "/img/arc.webp"]) {
+    assert.equal((await workerFetch(new Request(origin + path), env)).status, 200, path);
+  }
+  assert.equal((await workerFetch(new Request(origin + "/de/objekt/absent"), env)).status, 404);
+});
+test("checkout is idempotent and totals are authoritative, orders are scoped", async t => {
+  const env = setup(t);
+  const p = checkout();
+  const cart = await act(env, "cart", {
+    id: "ripple",
+    qty: 2
+  }, other);
+  assert.equal(cart.status, 200);
+  assert.deepEqual(cart.result.commands, [{
+    op: "text",
+    target: "cart.count",
+    value: "2"
+  }].map(c => ({
+    ...c,
+    value: 2
+  })));
+  const good = await Promise.all([act(env, "checkout", {
+    ...p,
+    total: 1
+  }, other), act(env, "checkout", p, other)]);
+  assert.equal(good[0].status, 200);
+  assert.equal(good[1].status, 200);
+  assert.equal(good[0].result.value.id, good[1].result.value.id);
+  const state = (await act(env, "state", undefined, other)).result.value;
+  assert.equal(state.orders.length, 1);
+  assert.equal(state.orders[0].total, 6800);
+  assert.deepEqual(state.cart, {});
+  assert.equal((await act(env, "state", undefined, admin)).result.value.orders.length, 0);
+  assert.equal((await act(env, "checkout", checkout(), other)).status, 409);
+});
+test("registration, isolation, guest adoption, invalid quantities and checkout fields", async t => {
+  const env = setup(t),
+    h = {
+      cookie: "wa_guest=" + crypto.randomUUID()
+    };
+  assert.equal((await act(env, "register", {
+    name: "Demo"
+  }, h)).status, 401);
+  await act(env, "cart", {
+    id: "arc",
+    qty: 1
+  }, h);
+  await act(env, "cart", {
+    id: "arc",
+    qty: 2
+  }, other);
+  await act(env, "register", {
+    name: "Demo User"
+  }, {
+    ...other,
+    ...h
+  });
+  const bob = (await act(env, "state", undefined, {
+    ...other,
+    ...h
+  })).result.value;
+  assert.equal(bob.profile.name, "Demo User");
+  assert.equal(bob.cart.arc, 3);
+  assert.deepEqual((await act(env, "state", undefined, h)).result.value.cart, {});
+  assert.equal((await act(env, "cart", {
+    id: "arc",
+    qty: -2
+  }, other)).status, 400);
+  assert.equal((await act(env, "checkout", {
+    ...checkout(),
+    terms: false
+  }, other)).status, 400);
+});
+test("admin persists corporate design, product visibility and order status", async t => {
+  const env = setup(t);
+  assert.equal((await act(env, "admin", undefined, other)).status, 403);
+  const state = (await act(env, "state", undefined, admin)).result.value,
+    design = {
+      ...state.design,
+      brand: "Atelier",
+      radius: 9
+    };
+  assert.equal((await act(env, "design", design, other)).status, 403);
+  assert.equal((await act(env, "design", design, admin)).status, 200);
+  assert.equal((await act(env, "state", undefined, other)).result.value.design.brand, "Atelier");
+  await act(env, "cart", {
+    id: "arc",
+    qty: 1
+  }, other);
+  const id = (await act(env, "checkout", checkout(), other)).result.value.id;
+  await act(env, "orderStatus", {
+    id,
+    status: "complete"
+  }, admin);
+  assert.equal((await act(env, "state", undefined, other)).result.value.orders[0].status, "complete");
+  const product = state.products[0];
+  await act(env, "product", {
+    ...product,
+    active: false
+  }, admin);
+  assert.equal((await act(env, "state", undefined, other)).result.value.products.some(p => p.id === product.id), false);
+});
+test("valid uploads persist and can be retrieved, other accounts cannot upload", async t => {
+  const env = setup(t);
+  async function upload(headers, bytes) {
+    const fd = new FormData();
+    fd.set("file", new Blob([bytes]), "photo.webp");
+    return workerFetch(new Request(origin + "/api/upload", {
+      method: "POST",
+      headers,
+      body: fd
+    }), env);
+  }
+  const bytes = readFileSync(new URL("../public/img/ripple.webp", import.meta.url));
+  assert.equal((await upload(other, bytes)).status, 403);
+  assert.equal((await upload(admin, Buffer.from("not an image file at all"))).status, 400);
+  const r = await upload(admin, bytes);
+  assert.equal(r.status, 200);
+  const {
+    path
+  } = await r.json();
+  const image = await workerFetch(new Request(origin + path), env);
+  assert.equal(image.headers.get("content-type"), "image/webp");
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), bytes);
+});
+test("live binding sends initial and updated price and accepts named actions", async t => {
+  const env = setup(t);
+  let receive;
+  const messages = [];
+  const done = localLive(env, new Request(origin + "/live", {
+    headers: other
+  }), m => messages.push(m), cb => receive = cb, () => {});
+  t.after(done);
+  const wait = async pred => {
+    for (let i = 0; i < 60; i++) {
+      const m = messages.find(pred);
+      if (m) return m;
+      await new Promise(r => setTimeout(r, 5));
+    }
+    throw Error("Live message missing");
+  };
+  receive(JSON.stringify({
+    type: "watch",
+    field: {
+      model: "product",
+      id: "ripple",
+      field: "price",
+      target: "product.price",
+      lang: "en"
+    }
+  }));
+  assert.equal((await wait(m => m.type === "commands")).commands[0].value, "€34.00");
+  const p = (await act(env, "state", undefined, admin)).result.value.products.find(p => p.id === "ripple");
+  await act(env, "product", {
+    ...p,
+    price: 6500
+  }, admin);
+  assert.ok(await wait(m => m.commands?.[0].value === "€65.00"));
+  receive(JSON.stringify({
+    type: "action",
+    name: "cart",
+    seq: 9,
+    input: {
+      id: "ripple",
+      qty: 3
+    }
+  }));
+  assert.equal((await wait(m => m.seq === 9)).result.value.ripple, 3);
+});

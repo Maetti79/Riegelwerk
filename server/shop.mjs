@@ -1,0 +1,247 @@
+import { database, files, fail, form, uploadImage } from "../framework/storage.mjs";
+import { uiCommands } from "../framework/ui.mjs";
+import { runtime } from "../framework/language.mjs";
+const textField = (min, max) => v => typeof v === "string" && v.trim().length >= min && v.length <= max;
+const numberField = (min, max) => v => Number.isSafeInteger(v) && v >= min && v <= max;
+const localeField = v => v && textField(1, 1200)(v.de) && textField(1, 1200)(v.en);
+const mediaPath = v => typeof v === "string" && /^\/(?:img\/[a-z]+\.webp|media\/[a-f0-9-]{36}\.(png|jpeg|webp))$/.test(v);
+const color = v => /^#[0-9a-f]{6}$/i.test(v);
+const formSchemas = {
+  cart: {
+    id: textField(1, 80),
+    qty: numberField(0, 99)
+  },
+  register: {
+    name: textField(2, 100)
+  },
+  checkout: {
+    name: textField(2, 100),
+    email: v => typeof v === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length < 255,
+    street: textField(3, 150),
+    city: textField(2, 90),
+    postal: textField(2, 12),
+    country: v => ["DE", "AT", "NL"].includes(v),
+    terms: v => v === true,
+    key: v => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v)
+  },
+  product: {
+    id: v => typeof v === "string" && /^[a-z0-9][a-z0-9-]{0,59}$/.test(v),
+    name: textField(1, 75),
+    category: v => ["light", "table", "living", "desk"].includes(v),
+    kind: localeField,
+    description: localeField,
+    material: localeField,
+    size: textField(1, 65),
+    price: numberField(1, 10000000),
+    rank: numberField(0, 10000),
+    active: v => typeof v === "boolean",
+    image: mediaPath
+  },
+  design: {
+    brand: textField(1, 28),
+    logo: v => v === "" || mediaPath(v),
+    accent: color,
+    ink: color,
+    paper: color,
+    surface: color,
+    font: v => ["system", "serif", "mono"].includes(v),
+    fontSize: numberField(14, 22),
+    titleSize: numberField(44, 110),
+    radius: numberField(0, 32),
+    space: numberField(8, 32),
+    padding: numberField(8, 40),
+    margin: numberField(12, 86),
+    shadow: v => ["none", "soft", "deep"].includes(v),
+    header: v => ["sticky", "fixed", "normal"].includes(v),
+    footer: v => ["sticky", "fixed", "normal"].includes(v),
+    side: v => ["auto", "expanded", "rail", "drawer"].includes(v)
+  }
+};
+export async function makeShop(env, identity, program, seed, baseDesign) {
+  const db = database(env.DB, {
+      products: "products",
+      settings: "settings",
+      profiles: "profiles"
+    }),
+    f = files(env.BUCKET);
+  const admin = Boolean(identity.id && env.SHOP_ADMIN_EMAIL && identity.email?.toLowerCase() === env.SHOP_ADMIN_EMAIL.toLowerCase());
+  const owner = identity.id ? "u:" + identity.id : "g:" + identity.guest;
+  const S = db.stmt;
+  if (!(await db.read("settings", "initialized"))) {
+    await db.batch([...seed.map(p => ["INSERT OR IGNORE INTO products(id,data) VALUES(?,?)", p.id, JSON.stringify(p)]), ["INSERT OR IGNORE INTO settings VALUES('revision','0')"], ["INSERT OR IGNORE INTO settings VALUES('initialized','true')"]]);
+  }
+  // Adopt anonymous shopping data exactly once when hosted sign-in returns.
+  if (identity.id && identity.guest) {
+    const guest = "g:" + identity.guest;
+    if (await S("SELECT id FROM carts WHERE id=? UNION ALL SELECT id FROM orders WHERE customer=? LIMIT 1", guest, guest).first()) {
+      await db.batch([["INSERT INTO carts(id,data,version) SELECT ?,data,1 FROM carts WHERE id=? ON CONFLICT(id) DO UPDATE SET data=(SELECT json_group_object(id,qty) FROM (SELECT key AS id,min(99,sum(value)) AS qty FROM (SELECT key,value FROM json_each(carts.data) UNION ALL SELECT key,value FROM json_each(excluded.data)) GROUP BY key)),version=carts.version+1", owner, guest], ["UPDATE orders SET customer=? WHERE customer=?", owner, guest], ["DELETE FROM carts WHERE id=?", guest]]);
+    }
+  }
+  async function cartRecord() {
+    const r = await S("SELECT data,version FROM carts WHERE id=?", owner).first();
+    return r ? {
+      items: JSON.parse(r.data),
+      version: r.version
+    } : {
+      items: {},
+      version: 0
+    };
+  }
+  async function products() {
+    return (await db.list("products")).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+  }
+  let snapshot;
+  async function cartLines() {
+    const revision = await db.read("settings", "revision");
+    const cart = await cartRecord();
+    const catalog = await products();
+    snapshot = {
+      revision,
+      version: cart.version
+    };
+    return Object.entries(cart.items).map(([id, qty]) => {
+      const p = catalog.find(x => x.id === id && x.active);
+      if (!p) fail("cartChanged", 409);
+      return {
+        id,
+        name: p.name,
+        kind: p.kind,
+        price: p.price,
+        qty,
+        image: p.image
+      };
+    });
+  }
+  const shop = {
+    count: cart => Object.values(cart).reduce((sum, q) => sum + q, 0),
+    async state() {
+      const [catalog, cart, design, profile, orders, revision] = await Promise.all([products(), cartRecord(), db.read("settings", "design"), identity.id ? db.read("profiles", owner) : null, S("SELECT id,data,status,created FROM orders WHERE customer=? ORDER BY created DESC LIMIT 50", owner).all(), db.read("settings", "revision")]);
+      return {
+        products: catalog.filter(x => x.active),
+        cart: cart.items,
+        design: design || baseDesign,
+        profile,
+        identity: {
+          signed: !!identity.id,
+          email: identity.email || "",
+          admin
+        },
+        orders: orders.results.map(x => ({
+          ...JSON.parse(x.data),
+          id: x.id,
+          status: x.status,
+          created: x.created
+        })),
+        revision
+      };
+    },
+    async register(input) {
+      if (!identity.id) fail("login", 401);
+      return db.save("profiles", owner, {
+        name: input.name.trim(),
+        email: identity.email
+      });
+    },
+    async cart(input) {
+      const p = await db.read("products", input.id);
+      if (input.qty && (!p || !p.active)) fail("unavailable", 409);
+      const op = input.qty ? "json_set(carts.data,?,?)" : "json_remove(carts.data,?)";
+      const path = '$."' + input.id.replace(/[^a-z0-9-]/g, "") + '"';
+      const first = input.qty ? {
+        [input.id]: input.qty
+      } : {};
+      const args = [owner, JSON.stringify(first), path, ...(input.qty ? [input.qty] : [])];
+      await S("INSERT INTO carts(id,data,version) VALUES(?,?,1) ON CONFLICT(id) DO UPDATE SET data=" + op + ",version=carts.version+1", ...args).run();
+      return (await cartRecord()).items;
+    },
+    lines: cartLines,
+    async order(input, lines, total) {
+      const previous = await S("SELECT id FROM orders WHERE customer=? AND request_key=?", owner, input.key).first();
+      if (previous) return {
+        id: previous.id
+      };
+      if (!lines.length) fail("emptyCart", 409);
+      const id = "FW-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
+        created = new Date().toISOString();
+      const record = {
+        name: input.name.trim(),
+        email: input.email.trim(),
+        street: input.street.trim(),
+        city: input.city.trim(),
+        postal: input.postal.trim(),
+        country: input.country,
+        items: lines,
+        total,
+        mode: "demo"
+      };
+      const results = await db.batch([["INSERT OR IGNORE INTO orders(id,customer,request_key,data,status,created) SELECT ?,?,?,?,'new',? WHERE EXISTS(SELECT 1 FROM carts WHERE id=? AND version=?) AND EXISTS(SELECT 1 FROM settings WHERE id='revision' AND data=?)", id, owner, input.key, JSON.stringify(record), created, owner, snapshot.version, JSON.stringify(snapshot.revision)], ["UPDATE carts SET data='{}',version=version+1 WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM orders WHERE id=? AND customer=?)", owner, snapshot.version, id, owner]]);
+      if (!results[0].meta.changes) {
+        const found = await S("SELECT id FROM orders WHERE customer=? AND request_key=?", owner, input.key).first();
+        if (found) return {
+          id: found.id
+        };
+        fail("cartChanged", 409);
+      }
+      return {
+        id
+      };
+    },
+    async manage() {
+      const rows = await S("SELECT id,data,created,status FROM orders ORDER BY created DESC LIMIT 200").all();
+      return {
+        products: await products(),
+        orders: rows.results.map(x => ({
+          ...JSON.parse(x.data),
+          id: x.id,
+          created: x.created,
+          status: x.status
+        }))
+      };
+    },
+    async product(input) {
+      await saveBroadcast("products", input.id, input);
+      return true;
+    },
+    async design(input) {
+      await saveBroadcast("settings", "design", input);
+      return true;
+    },
+    async status(input) {
+      const r = await S("UPDATE orders SET status=? WHERE id=?", input.status, input.id).run();
+      if (!r.meta.changes) fail("missing", 404);
+      return true;
+    }
+  };
+  async function saveBroadcast(table, id, obj) {
+    await db.batch([["INSERT INTO " + table + "(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", id, JSON.stringify(obj)], ["UPDATE settings SET data=? WHERE id='revision'", JSON.stringify(crypto.randomUUID())]]);
+  }
+  const checkAdmin = () => {
+    if (!admin) fail("adminOnly", 403);
+    return true;
+  };
+  const commands = [];
+  const vm = runtime(program, {
+    db,
+    file: f,
+    ui: uiCommands(commands),
+    form: {
+      check: (name, input) => form(formSchemas[name], input),
+      fail: code => fail(code)
+    },
+    auth: {
+      admin: checkAdmin
+    },
+    upload: {
+      save: file => uploadImage(file, f)
+    },
+    shop
+  });
+  const store = await vm.object("Store", []);
+  return {
+    admin,
+    commands,
+    productForWatch: id => db.read("products", id),
+    call: (name, args = []) => vm.invoke(store, name, args),
+    revision: () => db.read("settings", "revision")
+  };
+}

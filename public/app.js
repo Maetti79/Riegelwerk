@@ -1,0 +1,358 @@
+import { view, designVars } from "./views.js";
+import { router } from "../framework/router.mjs";
+import { channel, busyGuard, openWindow } from "../framework/client.js";
+const ctx = JSON.parse(document.querySelector("#initial-state").textContent),
+  routing = router(ctx.routes),
+  root = document.querySelector("#shop"),
+  dialog = document.querySelector("#window"),
+  notice = document.querySelector("#notice");
+let ui = view(ctx),
+  timer,
+  checkoutKey = crypto.randomUUID(),
+  adminEpoch = 0;
+const guard = busyGuard(document.querySelector("#loading"));
+function notify(msg, error = false) {
+  notice.textContent = msg;
+  notice.hidden = false;
+  notice.classList.toggle("error", error);
+  clearTimeout(timer);
+  timer = setTimeout(() => notice.hidden = true, 4000);
+}
+function message(e) {
+  const code = e?.message || "network";
+  if (code.startsWith("field.")) {
+    const key = code.slice(6);
+    return ui.t("errField", {
+      field: ui.t(key === "key" ? "checkout" : key)
+    });
+  }
+  return ui.t({
+    image: "errImage",
+    login: "errLogin",
+    adminOnly: "noAccess",
+    emptyCart: "errEmpty",
+    cartChanged: "errCart",
+    unavailable: "unavailable",
+    network: "errNetwork",
+    reconnect: "errNetwork",
+    form: "invalidForm",
+    missing: "missing"
+  }[code] || "errGeneric");
+}
+function failure(e) {
+  const msg = message(e);
+  notify(msg, true);
+  const form = (dialog.open ? dialog : root).querySelector('form:focus-within') || (dialog.open ? dialog : root).querySelector('form');
+  if (form) {
+    let node = form.querySelector("[data-error]");
+    if (!node) {
+      node = document.createElement("p");
+      node.dataset.error = "";
+      node.className = "inline-error";
+      node.setAttribute("role", "alert");
+      form.append(node);
+    }
+    node.textContent = msg;
+  }
+}
+function variables(d) {
+  for (const [k, v] of Object.entries(designVars(d))) document.documentElement.style.setProperty(k, v);
+  const c = d.accent.slice(1).match(/../g).map(x => parseInt(x, 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  document.documentElement.style.setProperty("--on-accent", .2126 * c[0] + .7152 * c[1] + .0722 * c[2] > .18 ? "#121212" : "#fff");
+}
+function watches() {
+  const node = document.querySelector("[data-watch]");
+  wire.watchField(node ? {
+    target: "product.price",
+    model: "product",
+    field: "price",
+    id: node.dataset.watch,
+    lang: ctx.route.lang
+  } : null);
+}
+function render() {
+  ui = view(ctx);
+  document.documentElement.lang = ctx.route.lang;
+  document.title = (ctx.route.name === "home" ? ui.t("heroSmall") : ui.t(ctx.route.name)) + " · " + ctx.state.design.brand;
+  variables(ctx.state.design);
+  root.innerHTML = ui.header() + '<main id="main" tabindex="-1">' + ui.content() + '</main>' + ui.footer();
+  document.querySelector(".skip").textContent = ui.t("skip");
+  dialog.querySelector("[data-window-close]").setAttribute("aria-label", ui.t("close"));
+  document.querySelector("#loading").setAttribute("aria-label", ui.t("loading"));
+  watches();
+}
+function apply(commands = []) {
+  for (const c of commands) {
+    if (c.op === "text") {
+      for (const node of document.querySelectorAll("[data-bind]")) if (node.dataset.bind === c.target) node.textContent = String(c.value);
+    } else if (c.op === "visible") {
+      for (const node of document.querySelectorAll("[data-bind]")) if (node.dataset.bind === c.target) node.hidden = !c.value;
+    } else if (c.op === "open" && ["menu", "search"].includes(c.target)) {
+      modal(c.target, c.target === "menu" ? ui.menu() : ui.searchForm());
+    } else if (c.op === "go" && routing.match(c.path)) navigate(c.path);else if (c.op === "close" && dialog.open) dialog.close();
+  }
+}
+const wire = channel({
+  onCommands: apply,
+  onChange: async () => {
+    if (dialog.open || ctx.route.name === "editor" || document.activeElement?.matches("input,textarea,select")) return;
+    try {
+      await refresh();
+      await loadAdmin();
+    } catch (e) {
+      failure(e);
+    }
+  }
+});
+async function call(name, input) {
+  const response = await wire.call(name, input);
+  apply(response.commands);
+  return response.value;
+}
+async function refresh() {
+  ctx.state = await call("state");
+  wire.watch(ctx.state.revision);
+  render();
+}
+async function loadAdmin() {
+  const tick = ++adminEpoch;
+  if (ctx.route.name !== "admin" || !ctx.state.identity.admin) return;
+  try {
+    const m = await call("admin");
+    if (tick !== adminEpoch) return;
+    ctx.management = m;
+    render();
+  } catch (e) {
+    failure(e);
+  }
+}
+function syncLocation() {
+  const page = routing.match(location.pathname);
+  ctx.route = page || {
+    name: "missing",
+    lang: location.pathname.startsWith("/en") ? "en" : "de",
+    params: {}
+  };
+  ctx.query = Object.fromEntries(new URLSearchParams(location.search));
+  document.cookie = "wa_lang=" + ctx.route.lang + "; Path=/; Max-Age=31536000; SameSite=Lax";
+  ctx.management = null;
+}
+function navigate(path, push = true) {
+  if (dialog.open) dialog.close();
+  if (push) history.pushState(null, "", path);
+  syncLocation();
+  render();
+  if (location.hash === "#collection") requestAnimationFrame(() => document.querySelector("#collection")?.scrollIntoView());else {
+    window.scrollTo(0, 0);
+    document.querySelector("#main")?.focus({
+      preventScroll: true
+    });
+  }
+  loadAdmin();
+}
+function modal(title, html, move = false) {
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  openWindow(dialog, {
+    title: ui.t(title),
+    body: box,
+    move
+  });
+  dialog.querySelector('input:not([type="hidden"]):not([readonly])')?.focus();
+}
+function asObject(form) {
+  return Object.fromEntries(new FormData(form));
+}
+function theme(form) {
+  const obj = asObject(form);
+  for (const k of ["fontSize", "titleSize", "radius", "space", "margin", "padding"]) obj[k] = Number(obj[k]);
+  return obj;
+}
+function run(task) {
+  return guard(async () => {
+    try {
+      await task();
+    } catch (e) {
+      failure(e);
+    }
+  });
+}
+async function qty(id, q) {
+  ctx.state.cart = await call("cart", {
+    id,
+    qty: q
+  });
+  render();
+}
+document.addEventListener("click", e => {
+  if (e.target === dialog) {
+    const b = dialog.getBoundingClientRect();
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) dialog.close();
+    return;
+  }
+  const a = e.target.closest("a[href]");
+  if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0 && !a.target && !a.hasAttribute("download")) {
+    const u = new URL(a.href);
+    if (u.origin === location.origin && routing.match(u.pathname)) {
+      e.preventDefault();
+      navigate(u.pathname + u.search + u.hash);
+      return;
+    }
+  }
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.hasAttribute("data-qty")) return run(() => qty(b.dataset.id, Number(b.dataset.qty)));
+  if (b.hasAttribute("data-edit")) return modal("edit", ui.productForm(ctx.management.products.find(p => p.id === b.dataset.edit)), true);
+  switch (b.dataset.act) {
+    case "menu":
+      return modal("menu", ui.menu());
+    case "search":
+      return modal("search", ui.searchForm());
+    case "new":
+      return modal("newProduct", ui.productForm(), true);
+    case "side":
+      b.closest(".side-panel").classList.toggle("open");
+      return;
+    case "clearlogo":
+      {
+        const f = b.closest("form");
+        f.elements.logo.value = "";
+        f.querySelector("[data-upload-preview]").hidden = true;
+        return;
+      }
+    case "reset":
+      {
+        const form = b.closest("form");
+        for (const [k, v] of Object.entries(ctx.baseDesign)) if (form.elements[k]) form.elements[k].value = v;
+        const pic = form.querySelector("[data-upload-preview]");
+        pic.hidden = true;
+        variables(ctx.baseDesign);
+        return;
+      }
+  }
+});
+document.addEventListener("input", e => {
+  const f = e.target.closest('[data-form="design"]');
+  if (f && f.checkValidity()) {
+    const d = theme(f);
+    variables(d);
+    const brand = root.querySelector("[data-preview-brand]");
+    if (brand) {
+      brand.textContent = d.brand;
+      if (d.logo) {
+        const img = document.createElement("img");
+        img.className = "custom-logo";
+        img.src = d.logo;
+        brand.prepend(img);
+      }
+    }
+  }
+});
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.matches("[data-sort]")) {
+    const u = new URL(location.href);
+    u.searchParams.set("sort", el.value);
+    navigate(u.pathname + u.search + (ctx.route.name === "home" ? "#collection" : ""));
+    return;
+  }
+  if (el.matches("[data-status]")) return run(async () => {
+    await call("orderStatus", {
+      id: el.dataset.status,
+      status: el.value
+    });
+    await loadAdmin();
+    notify(ui.t("saved"));
+  });
+  if (el.matches("[data-upload]")) {
+    const file = el.files[0];
+    if (!file) return;
+    return run(async () => {
+      if (file.size > 2097152) throw Error("image");
+      const fd = new FormData();
+      fd.set("file", file);
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: fd
+      });
+      const data = await res.json();
+      if (!res.ok) throw Error(data.error);
+      const group = el.closest(".upload-box");
+      group.querySelector("input[type=hidden]").value = data.path;
+      const img = group.querySelector("img");
+      img.src = data.path;
+      img.hidden = false;
+      notify(ui.t("uploadDone"));
+    });
+  }
+});
+document.addEventListener("invalid", e => {
+  if (e.target.matches("input,select,textarea")) e.target.setCustomValidity(ui.t("invalidForm"));
+}, true);
+document.addEventListener("input", e => {
+  if (e.target.matches("input,select,textarea")) e.target.setCustomValidity("");
+}, true);
+document.addEventListener("submit", e => {
+  const f = e.target.closest("form[data-form]");
+  if (!f) return;
+  e.preventDefault();
+  const mode = f.dataset.form,
+    v = asObject(f);
+  if (mode === "search") {
+    navigate(ui.L("search") + "?q=" + encodeURIComponent(v.q || ""));
+    return;
+  }
+  return run(async () => {
+    if (mode === "add") {
+      const id = f.dataset.id;
+      await qty(id, Math.min(99, (ctx.state.cart[id] || 0) + Number(v.qty)));
+      notify(ui.t("added"));
+    } else if (mode === "checkout") {
+      const answer = await call("checkout", {
+        ...v,
+        terms: f.elements.terms.checked,
+        key: checkoutKey
+      });
+      await refresh();
+      checkoutKey = crypto.randomUUID();
+      navigate(ui.L("receipt", answer.id));
+    } else if (mode === "register") {
+      await call("register", {
+        name: v.name
+      });
+      await refresh();
+      navigate(ui.L("account"));
+      notify(ui.t("saved"));
+    } else if (mode === "product") {
+      const obj = {
+        ...v,
+        rank: Number(v.rank),
+        price: Math.round(Number(v.price) * 100),
+        active: f.elements.active.checked
+      };
+      for (const k of ["kind", "description", "material"]) {
+        obj[k] = {
+          de: v[k + "_de"],
+          en: v[k + "_en"]
+        };
+        delete obj[k + "_de"];
+        delete obj[k + "_en"];
+      }
+      await call("product", obj);
+      dialog.close();
+      await refresh();
+      await loadAdmin();
+      notify(ui.t("saved"));
+    } else if (mode === "design") {
+      await call("design", theme(f));
+      await refresh();
+      notify(ui.t("saved"));
+    }
+  });
+});
+addEventListener("popstate", () => navigate(location.href, false));
+syncLocation();
+wire.watch(ctx.state.revision);
+variables(ctx.state.design);
+watches();
+loadAdmin();

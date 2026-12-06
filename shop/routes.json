@@ -1,0 +1,200 @@
+[
+  {
+    "name": "home",
+    "paths": {
+      "de": "",
+      "en": ""
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "catalog",
+    "paths": {
+      "de": "kollektion",
+      "en": "collection"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "categories",
+    "paths": {
+      "de": "kategorien",
+      "en": "categories"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "category",
+    "paths": {
+      "de": "kategorie/:id",
+      "en": "category/:id"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "product",
+    "paths": {
+      "de": "objekt/:id",
+      "en": "object/:id"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "search",
+    "paths": {
+      "de": "suche",
+      "en": "search"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "cart",
+    "paths": {
+      "de": "warenkorb",
+      "en": "cart"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "checkout",
+    "paths": {
+      "de": "kasse",
+      "en": "checkout"
+    },
+    "header": "compact",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "receipt",
+    "paths": {
+      "de": "bestellung/:id",
+      "en": "order/:id"
+    },
+    "header": "compact",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "account",
+    "paths": {
+      "de": "konto",
+      "en": "account"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "register",
+    "paths": {
+      "de": "registrieren",
+      "en": "register"
+    },
+    "header": "compact",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "login",
+    "paths": {
+      "de": "anmelden",
+      "en": "login"
+    },
+    "header": "compact",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "admin",
+    "paths": {
+      "de": "verwaltung",
+      "en": "admin"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "editor",
+    "paths": {
+      "de": "gestaltung",
+      "en": "editor"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "faq",
+    "paths": {
+      "de": "hilfe",
+      "en": "faq"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "imprint",
+    "paths": {
+      "de": "impressum",
+      "en": "imprint"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "terms",
+    "paths": {
+      "de": "bedingungen",
+      "en": "terms"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "privacy",
+    "paths": {
+      "de": "datenschutz",
+      "en": "privacy"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  }
+]

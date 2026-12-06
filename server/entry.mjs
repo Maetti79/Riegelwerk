@@ -1,0 +1,308 @@
+import { internationalize } from "../framework/i18n.mjs";
+import { components, renderComponent } from "../framework/components.mjs";
+import { compile, runtime } from "../framework/language.mjs";
+import { httpContext } from "../framework/http.mjs";
+import { router, pageHeaders } from "../framework/router.mjs";
+import { resolveWatch } from "../framework/watch.mjs";
+import { files, fail } from "../framework/storage.mjs";
+import { makeShop } from "./shop.mjs";
+import { view, esc, designVars } from "../public/views.js";
+import { icon } from "../public/icons.js";
+import { assets, shopSource, viewSource, httpSource, catalogSeed, designDefault, shopRoutes, shopMessages } from "./assets.generated.mjs";
+const compiled = compile(shopSource),
+  routes = router(shopRoutes),
+  peers = new Set();
+const viewProgram = compile(viewSource),
+  httpProgram = compile(httpSource);
+let cachedViews;
+function contentViews() {
+  if (!cachedViews) cachedViews = (async () => {
+    const result = {};
+    for (const lang of ["de", "en"]) {
+      const vm = runtime(viewProgram, {
+        ui: components(),
+        i18n: {
+          text: internationalize(shopMessages, lang).get
+        }
+      });
+      const pages = {};
+      for (const [target, cls, args] of [["hero", "HeroCopy", []], ["faq", "ServicePage", []], ...["imprint", "terms", "privacy"].map(name => [name, "InfoPage", [name]])]) {
+        pages[target] = renderComponent(await vm.invoke(await vm.object(cls, []), "show", args));
+      }
+      result[lang] = pages;
+    }
+    return result;
+  })();
+  return cachedViews;
+}
+const actions = new Set(["state", "cart", "checkout", "register", "admin", "product", "design", "orderStatus"]);
+const json = (value, status = 200) => Response.json(value, {
+  status,
+  headers: {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  }
+});
+function safely(error) {
+  return {
+    error: error.code || "internal",
+    status: error.status || 500
+  };
+}
+function ident(req) {
+  const cookie = req.headers.get("cookie") || "";
+  const match = /(?:^|; *)wa_guest=([a-f0-9-]{36})(?:;|$)/.exec(cookie);
+  return {
+    id: req.headers.get("oai-authenticated-user-id") || "",
+    email: req.headers.get("oai-authenticated-user-email") || "",
+    guest: match?.[1] || crypto.randomUUID(),
+    fresh: !match
+  };
+}
+function checkOrigin(req) {
+  const h = req.headers.get("origin");
+  if (h && h !== new URL(req.url).origin) fail("origin", 403);
+}
+function cookies(headers, who, lang, req) {
+  if (who.fresh) headers.append("Set-Cookie", "wa_guest=" + who.guest + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000" + (new URL(req.url).protocol === "https:" ? "; Secure" : ""));
+  if (lang) headers.append("Set-Cookie", "wa_lang=" + lang + "; Path=/; SameSite=Lax; Max-Age=31536000");
+}
+async function instance(env, who) {
+  return makeShop(env, who, compiled, catalogSeed, designDefault);
+}
+async function invokeAction(env, who, name, input) {
+  if (!actions.has(name)) fail("missing", 404);
+  const shop = await instance(env, who);
+  const value = await shop.call(name, ["state", "admin"].includes(name) ? [] : [input]);
+  if (["product", "design"].includes(name)) {
+    const revision = await shop.revision();
+    for (const send of peers) {
+      try {
+        send({
+          type: "revision",
+          revision
+        });
+      } catch {
+        peers.delete(send);
+      }
+    }
+  }
+  return {
+    value,
+    commands: shop.commands
+  };
+}
+export function attachLive(env, who, send, subscribe, close) {
+  let field = null,
+    lastValue;
+  async function push(revision) {
+    if (field) {
+      const cmd = await resolveWatch(await instance(env, who), field);
+      if (cmd && cmd.value !== lastValue) {
+        lastValue = cmd.value;
+        send({
+          type: "commands",
+          commands: [cmd]
+        });
+      }
+    }
+    if (revision !== undefined) send({
+      type: "revision",
+      revision
+    });
+  }
+  const broadcast = m => push(m.revision).catch(() => peers.delete(broadcast));
+  peers.add(broadcast);
+  let chain = Promise.resolve(),
+    backlog = 0;
+  subscribe(raw => {
+    if (typeof raw !== "string" || raw.length > 65536 || backlog >= 24) {
+      close();
+      return;
+    }
+    backlog++;
+    chain = chain.then(async () => {
+      let m;
+      try {
+        m = JSON.parse(raw);
+        if (m.type === "sync") return push(await (await instance(env, who)).revision());
+        if (m.type === "watch") {
+          field = m.field;
+          lastValue = undefined;
+          return push();
+        }
+        if (m.type !== "action" || !Number.isSafeInteger(m.seq)) fail("form");
+        send({
+          type: "result",
+          seq: m.seq,
+          result: await invokeAction(env, who, m.name, m.input)
+        });
+      } catch (e) {
+        if (!e.code) console.error("Live action failed", e.message);
+        send({
+          type: "result",
+          seq: m?.seq,
+          error: safely(e).error
+        });
+      }
+    }).catch(() => peers.delete(broadcast)).finally(() => backlog--);
+  });
+  return () => peers.delete(broadcast);
+}
+export function localLive(env, req, send, subscribe, close) {
+  checkOrigin(req);
+  return attachLive(env, ident(req), send, subscribe, close);
+}
+function html(context) {
+  const v = view(context),
+    state = JSON.stringify(context).replace(/</g, "\\u003c"),
+    title = v.t(context.route.name === "home" ? "heroSmall" : context.route.name) + " · " + context.state.design.brand;
+  const styles = Object.entries(designVars(context.state.design)).map(([k, x]) => k + ":" + x).join(";");
+  return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '"><title>' + esc(title) + '</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/ui/framework.css"><link rel="stylesheet" href="/ui/shop.css"></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script type="module" src="/ui/app.js"></script></body></html>';
+}
+export async function workerFetch(req, env) {
+  try {
+    const url = new URL(req.url),
+      path = url.pathname,
+      who = ident(req);
+    if (req.method === "GET" && Object.hasOwn(assets, path)) {
+      const [type, data] = assets[path];
+      const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+      return new Response(bytes, {
+        headers: {
+          "Content-Type": type,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": path.startsWith("/img/") ? "public, max-age=86400" : "no-cache",
+          ...(path.startsWith("/download/") ? {
+            "Content-Disposition": 'attachment; filename="webassembler.zip"'
+          } : {})
+        }
+      });
+    }
+    if (path === "/" && req.method === "GET") {
+      const saved = /(?:^|; *)wa_lang=(de|en)(?:;|$)/.exec(req.headers.get("cookie") || "")?.[1];
+      const lang = saved || ((req.headers.get("Accept-Language") || "").toLowerCase().startsWith("en") ? "en" : "de");
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: "/" + lang + url.search,
+          "Cache-Control": "private, no-store",
+          "Vary": "Accept-Language, Cookie"
+        }
+      });
+    }
+    if (path === "/live") {
+      checkOrigin(req);
+      if ((req.headers.get("upgrade") || "").toLowerCase() !== "websocket") return json({
+        error: "upgrade"
+      }, 426);
+      const pair = new WebSocketPair(),
+        client = pair[0],
+        server = pair[1];
+      server.accept();
+      const cleanup = attachLive(env, who, m => server.send(JSON.stringify(m)), cb => server.addEventListener("message", e => cb(e.data)), () => server.close(1008));
+      server.addEventListener("close", cleanup);
+      server.addEventListener("error", cleanup);
+      return new Response(null, {
+        status: 101,
+        webSocket: client
+      });
+    }
+    if (path.startsWith("/media/") && req.method === "GET") {
+      const name = path.slice(7);
+      if (!/^[a-f0-9-]{36}\.(png|jpeg|webp)$/.test(name)) fail("missing", 404);
+      const f = await files(env.BUCKET).read(name);
+      if (!f) fail("missing", 404);
+      return new Response(f.body, {
+        headers: {
+          "Content-Type": f.httpMetadata.contentType,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "public,max-age=31536000,immutable"
+        }
+      });
+    }
+    if (path === "/api/revision" && req.method === "GET") return json({
+      revision: await (await instance(env, who)).revision()
+    });
+    if (path.startsWith("/api/")) {
+      if (req.method !== "POST") return json({
+        error: "method"
+      }, 405);
+      checkOrigin(req);
+      if (path === "/api/action") {
+        const raw = await req.text();
+        if (raw.length > 65536) fail("form", 413);
+        const {
+          name,
+          input
+        } = JSON.parse(raw);
+        const res = json({
+          result: await invokeAction(env, who, name, input)
+        });
+        cookies(res.headers, who, null, req);
+        return res;
+      }
+      if (path === "/api/upload") {
+        if (Number(req.headers.get("content-length")) > 2200000) fail("image", 413);
+        const shop = await instance(env, who);
+        if (!shop.admin) fail("adminOnly", 403);
+        const data = await req.formData();
+        return json({
+          path: await shop.call("upload", [data.get("file")])
+        });
+      }
+      return json({
+        error: "missing"
+      }, 404);
+    }
+    if (req.method !== "GET") return json({
+      error: "method"
+    }, 405);
+    const route = routes.match(path) || {
+      name: "missing",
+      lang: path.startsWith("/en") ? "en" : "de",
+      params: {},
+      headers: {
+        "Cache-Control": "no-store"
+      }
+    };
+    const shop = await instance(env, who);
+    const state = await shop.call("state");
+    let status = route.name === "missing" ? 404 : 200;
+    if (route.name === "product" && !state.products.some(p => p.id === route.params.id) || route.name === "receipt" && !state.orders.some(o => o.id === route.params.id) || route.name === "category" && !["light", "table", "living", "desk"].includes(route.params.id)) status = 404;
+    if (["admin", "editor"].includes(route.name) && !state.identity.admin) status = 403;
+    const management = route.name === "admin" && state.identity.admin ? await shop.call("admin") : null;
+    const headers = pageHeaders(route, {
+      "Content-Security-Policy": "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    });
+    const http = httpContext(req, headers, status);
+    const vm = runtime(httpProgram, {
+      http: http.operations
+    });
+    await vm.invoke(await vm.object("PageHeaders", []), "apply", [route.name, route.lang]);
+    status = http.status;
+    cookies(headers, who, route.lang, req);
+    return new Response(html({
+      route,
+      views: await contentViews(),
+      routes: shopRoutes,
+      messages: shopMessages,
+      state,
+      baseDesign: designDefault,
+      query: Object.fromEntries(url.searchParams),
+      management
+    }), {
+      status,
+      headers
+    });
+  } catch (e) {
+    if (!e.code) console.error("Request failed", e.message);
+    const error = safely(e);
+    return json({
+      error: error.error
+    }, error.status);
+  }
+}
+export default {
+  fetch: workerFetch
+};

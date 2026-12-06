@@ -1,0 +1,134 @@
+[
+  {
+    "id": "arc",
+    "name": "Arc",
+    "category": "light",
+    "price": 16900,
+    "kind": {
+      "de": "Tischleuchte",
+      "en": "Table lamp"
+    },
+    "material": {
+      "de": "Polierter Stahl",
+      "en": "Polished steel"
+    },
+    "description": {
+      "de": "Eine ruhige Silhouette aus poliertem Stahl. Der gewölbte Schirm lenkt das Licht auf Tisch und Arbeitsfläche.",
+      "en": "A quiet silhouette in polished steel. Its domed shade directs light down onto a desk or side table."
+    },
+    "size": "Ø 28 × 36 cm",
+    "image": "/img/arc.webp",
+    "active": true,
+    "rank": 0
+  },
+  {
+    "id": "ripple",
+    "name": "Ripple",
+    "category": "table",
+    "price": 3400,
+    "kind": {
+      "de": "Keramikbecher",
+      "en": "Ceramic cup"
+    },
+    "material": {
+      "de": "Glasierte Keramik",
+      "en": "Glazed ceramic"
+    },
+    "description": {
+      "de": "Das Relief liegt angenehm in der Hand. Eine tiefblaue Glasur sammelt sich in den Rillen.",
+      "en": "Ridges fit comfortably in the hand. A deep blue glaze settles into the grooves."
+    },
+    "size": "Ø 8 × 10 cm",
+    "image": "/img/ripple.webp",
+    "active": true,
+    "rank": 1
+  },
+  {
+    "id": "fold",
+    "name": "Fold",
+    "category": "living",
+    "price": 5900,
+    "kind": {
+      "de": "Ablageschale",
+      "en": "Catchall tray"
+    },
+    "material": {
+      "de": "Beschichtetes Metall",
+      "en": "Coated metal"
+    },
+    "description": {
+      "de": "Gefaltete Kanten geben Schlüsseln, Stiften und kleinen Fundstücken einen festen Platz.",
+      "en": "Folded edges give keys, pens and small finds a place of their own."
+    },
+    "size": "24 × 16 × 4 cm",
+    "image": "/img/fold.webp",
+    "active": true,
+    "rank": 2
+  },
+  {
+    "id": "column",
+    "name": "Column",
+    "category": "desk",
+    "price": 4600,
+    "kind": {
+      "de": "Stifthalter",
+      "en": "Pen holder"
+    },
+    "material": {
+      "de": "Gebürsteter Stahl",
+      "en": "Brushed steel"
+    },
+    "description": {
+      "de": "Ein kompakter Zylinder mit feinem Bürstenstrich für die Dinge, die auf dem Schreibtisch bleiben.",
+      "en": "A compact cylinder with a fine brushed finish for the tools that stay on your desk."
+    },
+    "size": "Ø 7 × 11 cm",
+    "image": "/img/column.webp",
+    "active": true,
+    "rank": 3
+  },
+  {
+    "id": "ember",
+    "name": "Ember",
+    "category": "living",
+    "price": 3800,
+    "kind": {
+      "de": "Kerzenhalter",
+      "en": "Candle holder"
+    },
+    "material": {
+      "de": "Glasierte Keramik",
+      "en": "Glazed ceramic"
+    },
+    "description": {
+      "de": "Warme Glasur und eine breite Standfläche rahmen eine einzelne Stabkerze.",
+      "en": "A warm glaze and broad base frame a single taper candle."
+    },
+    "size": "Ø 10 × 9 cm",
+    "image": "/img/ember.webp",
+    "active": true,
+    "rank": 4
+  },
+  {
+    "id": "flute",
+    "name": "Flute",
+    "category": "table",
+    "price": 2400,
+    "kind": {
+      "de": "Trinkglas",
+      "en": "Drinking glass"
+    },
+    "material": {
+      "de": "Geripptes Glas",
+      "en": "Ribbed glass"
+    },
+    "description": {
+      "de": "Feine vertikale Rillen brechen das Licht. Für Wasser, Saft oder den gedeckten Tisch.",
+      "en": "Fine vertical ribs catch the light. For water, juice or the dinner table."
+    },
+    "size": "Ø 8 × 11 cm",
+    "image": "/img/flute.webp",
+    "active": true,
+    "rank": 5
+  }
+]

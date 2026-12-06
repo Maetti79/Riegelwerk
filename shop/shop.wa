@@ -1,0 +1,70 @@
+interface PricePolicy
+  method total(items)
+end
+
+class CartPrice implements PricePolicy
+  method total(items)
+    let sum = 0
+    for each item in items
+      set sum = sum + item.price * item.qty
+    end
+    return sum
+  end
+end
+
+class Store
+  method catalog()
+    return db.list("products")
+  end
+  method state()
+    return shop.state()
+  end
+  method cart(input)
+    form.check("cart", input)
+    let cart = shop.cart(input)
+    ui.text("cart.count", shop.count(cart))
+    return cart
+  end
+  method checkout(input)
+    form.check("checkout", input)
+    let lines = shop.lines()
+    let policy = new CartPrice()
+    let total = policy.total(lines)
+    return shop.order(input, lines, total)
+  end
+  method register(input)
+    form.check("register", input)
+    return shop.register(input)
+  end
+  method admin()
+    auth.admin()
+    return shop.manage()
+  end
+  method product(input)
+    auth.admin()
+    form.check("product", input)
+    return shop.product(input)
+  end
+  method design(input)
+    auth.admin()
+    form.check("design", input)
+    return shop.design(input)
+  end
+  method upload(input)
+    auth.admin()
+    return upload.save(input)
+  end
+  method orderStatus(input)
+    auth.admin()
+    switch input.status
+      case "new"
+        return shop.status(input)
+      case "prepared"
+        return shop.status(input)
+      case "complete"
+        return shop.status(input)
+      default
+        return form.fail("status")
+    end
+  end
+end

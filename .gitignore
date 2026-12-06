@@ -1,0 +1,7 @@
+dist/
+.local/
+node_modules/
+*.tgz
+.env*
+server/assets.generated.mjs
+.openai/hosting.json

@@ -1,0 +1,31 @@
+interface View
+  method show()
+end
+
+class HeroCopy implements View
+  method show()
+    let label = ui.label(i18n.text("heroSmall"))
+    let title = ui.headline(i18n.text("heroTitle"), i18n.text("heroItalic"))
+    let intro = ui.paragraph(i18n.text("heroText"))
+    let link = ui.link(i18n.text("explore"), "#collection", "primary")
+    return ui.stack("hero-copy", [label, title, intro, link])
+  end
+end
+
+class ServicePage implements View
+  method show()
+    let one = ui.disclosure(i18n.text("q1"), i18n.text("a1"))
+    let two = ui.disclosure(i18n.text("q2"), i18n.text("a2"))
+    let three = ui.disclosure(i18n.text("q3"), i18n.text("a3"))
+    let four = ui.disclosure(i18n.text("q4"), i18n.text("a4"))
+    return [one, two, three, four]
+  end
+end
+
+class InfoPage
+  method show(name)
+    let heading = ui.title(i18n.text("legalDemo"), 2)
+    let body = ui.paragraph(i18n.text(name + "Body"))
+    return ui.stack("legal", [heading, body])
+  end
+end

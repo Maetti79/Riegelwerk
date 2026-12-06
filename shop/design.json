@@ -1,0 +1,19 @@
+{
+  "brand": "FORMWERK",
+  "logo": "",
+  "accent": "#293ccc",
+  "ink": "#20221e",
+  "paper": "#fcfbf8",
+  "surface": "#eeede8",
+  "font": "system",
+  "fontSize": 16,
+  "titleSize": 78,
+  "radius": 3,
+  "space": 16,
+  "margin": 44,
+  "padding": 16,
+  "shadow": "soft",
+  "header": "sticky",
+  "side": "auto",
+  "footer": "normal"
+}

@@ -1,0 +1,8 @@
+class PageHeaders
+  method apply(route, lang)
+    http.setHeader("Content-Language", lang)
+    if route == "checkout" then
+      http.setHeader("Cache-Control", "private, no-store")
+    end
+  end
+end
