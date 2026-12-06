@@ -1,0 +1,4 @@
+class Case
+ method run(a, a)
+ end
+end

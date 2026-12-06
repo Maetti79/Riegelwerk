@@ -10,7 +10,7 @@ const [command, path, target, argument = "[]", delay = "0", key] = process.argv.
 let env;
 try {
   if (!["check", "run", "jobs"].includes(command) || !path) throw Error("Usage: wa check file.wa | wa run file.wa Class.method '[args]' | wa jobs enqueue|status|run ...");
-  const source = command === "jobs" ? null : compile(await readFile(path, "utf8"));
+  const source = command === "jobs" ? null : compile(await readFile(path, "utf8"),path);
   if (command === "check") console.log([...source.classes.keys(), ...source.contracts.keys()].join(", "));else {
     env = localStorage(process.env.WA_DATA_DIR || fileURLToPath(new URL("../.local/", import.meta.url)));
     env.WA_SERVICES = process.env.WA_SERVICES || "{}";

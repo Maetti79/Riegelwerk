@@ -31,8 +31,15 @@
     "page": "page.html",
     "card": "card.html"
   },
-  "assets": {
-    "/img/": "../../public/img",
-    "/assets/": "assets"
+  "publicFiles": {
+    "/img/arc.webp": "../../public/img/arc.webp",
+    "/img/column.webp": "../../public/img/column.webp",
+    "/img/ember.webp": "../../public/img/ember.webp",
+    "/img/flute.webp": "../../public/img/flute.webp",
+    "/img/fold.webp": "../../public/img/fold.webp",
+    "/img/hero.webp": "../../public/img/hero.webp",
+    "/img/ripple.webp": "../../public/img/ripple.webp",
+    "/assets/catalog.css": "assets/catalog.css",
+    "/assets/catalog.js": "assets/catalog.js"
   }
 }

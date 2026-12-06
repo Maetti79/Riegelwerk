@@ -9,7 +9,7 @@ const read = name => fs.readFileSync(name, "utf8");
 const jsonFile = name => JSON.parse(read(name));
 const tree = dir => fs.readdirSync(dir, {
   withFileTypes: true
-}).flatMap(f => f.isDirectory() ? tree(path.join(dir, f.name)) : [path.join(dir, f.name)]);
+}).filter(f => f.name !== "__pycache__").flatMap(f => f.isDirectory() ? tree(path.join(dir, f.name)) : [path.join(dir, f.name)]);
 function zip(names) {
   const chunks = [],
     entries = [];
@@ -51,7 +51,7 @@ function zip(names) {
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...chunks, central, end]);
 }
-const folders = ["public", "framework", "server", "shop", "scripts", "drizzle", "db", "tests", "docs", "native", "examples", "editors", ".github", "deploy"];
+const folders = ["public", "framework", "server", "shop", "scripts", "drizzle", "db", "tests", "docs", "native", "examples", "editors", ".github", "deploy", "conformance"];
 const files = ["Makefile", "LICENSE", ".gitignore", "README.md", "package.json", "package-lock.json", ...folders.filter(f => fs.existsSync(f)).flatMap(tree)].filter(n => fs.existsSync(n) && !n.endsWith("assets.generated.mjs"));
 const archive = zip(files);
 fs.mkdirSync("dist/server", {
@@ -72,7 +72,7 @@ for (const file of tree("public")) {
       ".js": "text/javascript; charset=utf-8",
       ".css": "text/css; charset=utf-8",
       ".svg": "image/svg+xml",
-      ".webp": "image/webp"
+      ".webp": "image/webp", ".webm":"video/webm", ".ogg":"audio/ogg"
     }[ext];
   if (type) asset(name.startsWith("img/") || name === "icon.svg" ? "/" + name : "/ui/" + name, type, fs.readFileSync(file));
 }
@@ -80,6 +80,7 @@ for (const f of ["router.mjs", "i18n.mjs", "client.js", "ajax.js"]) asset("/fram
 asset("/download/webassembler.zip", "application/zip", archive);
 const vars = {
   assets,
+  assetVersion: jsonFile("shop/assets.json").version,
   shopSource: read("shop/shop.wa"),
   jobSource: read("shop/jobs.wa"),
   jobRegistry: jsonFile("shop/jobs.json"),

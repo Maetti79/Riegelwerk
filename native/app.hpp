@@ -19,9 +19,13 @@ struct Reply {
   std::optional<std::string> bytes;
 };
 
+class Vault;
+class Formwerk;
 class App {
   std::unique_ptr<sqlite3, decltype(&sqlite3_close)> db{nullptr, sqlite3_close};
   mutable std::mutex dbMutex, eventMutex, wakeMutex;
+  std::mutex logMutex;
+  int logFd = -1;
   std::condition_variable wake;
   std::jthread runner;
   std::deque<std::pair<uint64_t, Json>> events;
@@ -33,21 +37,39 @@ class App {
 
 public:
   fs::path root, data;
-  Json config;
+  std::map<std::string, fs::path> publicFiles;
+  Json config, settings;
+  std::string assetPrefix;
+  std::string sessionIndex(const std::string &) const;
   Program program;
+  std::unique_ptr<Vault> vault;
+  std::unique_ptr<Formwerk> shop;
+  Json fieldRecord(const std::string &, const std::string &, Json, bool) const;
   App(const fs::path &manifest, const fs::path &directory);
   ~App();
   App(const App &) = delete;
   Reply execute(const std::string &target, const Json &args, bool admin = false,
-                const std::string *upload = nullptr);
+                const std::string *upload = nullptr, const Host &extra = {});
   void startJobs();
+  void initLog();
+  Json failure(const std::exception &, const char *channel);
   uint64_t cursor() const;
   std::vector<Json> updates(uint64_t &since) const;
   void publish(Json value);
+  bool publishedMedia(const std::string &name);
   fs::path storagePath(const std::string &) const;
   std::string readAsset(const std::string &) const;
 };
+std::string readPublicFile(const fs::path &base, const fs::path &relative,
+                           size_t limit = 8 * 1024 * 1024);
+std::string transcodeRecording(const std::string &, const std::string &);
 Json integration(App &, const std::string &, const Json &);
-void serve(App &, const std::string &host, unsigned short port);
+void serve(App &, const std::string &host, unsigned short port,
+           const std::string &cert = "", const std::string &key = "",
+           bool restricted = false);
+void restrictFiles(const fs::path &, const fs::path &);
+Json privateSettings();
+void initSettings(const fs::path &);
+void mcpClient(const std::string &);
 void languageServer();
 } // namespace wa

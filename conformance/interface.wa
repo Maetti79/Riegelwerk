@@ -1,0 +1,5 @@
+interface Price
+ method total(x)
+end
+class Case implements Price
+end

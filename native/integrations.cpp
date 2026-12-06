@@ -352,6 +352,70 @@ Json zipFiles(App &app, const Json &a) {
   return {{"path", destination}, {"entries", names.size()}, {"bytes", used}};
 }
 } // namespace
+std::string transcodeRecording(const std::string &raw,
+                               const std::string &kind) {
+  const bool webm = raw.starts_with("\x1a\x45\xdf\xa3");
+  const bool mp4 = raw.size() > 8 && raw.substr(4, 4) == "ftyp";
+  if (!webm && !mp4)
+    throw RequestError(400, "mediaFormat");
+  std::vector<std::string> cmd = {"/usr/bin/ffmpeg",
+                                  "-nostdin",
+                                  "-v",
+                                  "error",
+                                  "-max_alloc",
+                                  "67108864",
+                                  "-protocol_whitelist",
+                                  "pipe",
+                                  "-threads",
+                                  "1",
+                                  "-max_pixels",
+                                  "2073600",
+                                  "-f",
+                                  webm ? "matroska" : "mov",
+                                  "-i",
+                                  "pipe:0",
+                                  "-map_metadata",
+                                  "-1",
+                                  "-t",
+                                  "60",
+                                  "-threads",
+                                  "1",
+                                  "-filter_threads",
+                                  "1"};
+  if (kind == "audio")
+    cmd.insert(cmd.end(), {"-map", "0:a:0", "-vn", "-ac", "1", "-c:a",
+                           "libmp3lame", "-b:a", "96k", "-f", "mp3"});
+  else
+    cmd.insert(cmd.end(), {"-map",
+                           "0:v:0",
+                           "-map",
+                           "0:a:0?",
+                           "-vf",
+                           "scale=640:360:force_original_aspect_ratio=decrease,"
+                           "pad=640:360:(ow-iw)/2:(oh-ih)/2",
+                           "-r",
+                           "20",
+                           "-pix_fmt",
+                           "yuv420p",
+                           "-c:v",
+                           "libx264",
+                           "-preset",
+                           "ultrafast",
+                           "-b:v",
+                           "650k",
+                           "-c:a",
+                           "aac",
+                           "-movflags",
+                           "frag_keyframe+empty_moov",
+                           "-f",
+                           "mp4"});
+  cmd.push_back("pipe:1");
+  try {
+    return process(cmd, raw, 12 * 1024 * 1024);
+  } catch (const std::exception &) {
+    throw RequestError(422, "mediaFormat");
+  }
+}
 Json integration(App &app, const std::string &op, const Json &a) {
   if (op == "file.list")
     return files(app, a.empty() ? "" : a[0].get<std::string>());
@@ -385,27 +449,28 @@ Json integration(App &app, const std::string &op, const Json &a) {
       fmt = "webp";
     else
       throw std::runtime_error("Unsupported image");
-    auto output = process({"/usr/bin/convert",
-                           "-limit",
-                           "memory",
-                           "64MiB",
-                           "-limit",
-                           "map",
-                           "0",
-                           "-limit",
-                           "disk",
-                           "0",
-                           "-limit",
-                           "width",
-                           "8192",
-                           "-limit",
-                           "height",
-                           "8192",
-                           fmt + ":-[0]",
-                           "-thumbnail",
-                           std::to_string(w) + "x" + std::to_string(h) + ">",
-                           "png:-"},
-                          src, limit);
+    auto output = process(
+        {fs::exists("/usr/bin/magick") ? "/usr/bin/magick" : "/usr/bin/convert",
+         "-limit",
+         "memory",
+         "64MiB",
+         "-limit",
+         "map",
+         "0",
+         "-limit",
+         "disk",
+         "0",
+         "-limit",
+         "width",
+         "8192",
+         "-limit",
+         "height",
+         "8192",
+         fmt + ":-[0]",
+         "-thumbnail",
+         std::to_string(w) + "x" + std::to_string(h) + ">",
+         "png:-"},
+        src, limit);
     if (output.size() < 24 || !output.starts_with("\x89PNG"))
       throw std::runtime_error("Invalid thumbnail");
     auto dim = [&](int i) {

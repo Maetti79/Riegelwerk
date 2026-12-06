@@ -25,7 +25,23 @@ class Store
     ui.text("cart.count", shop.count(cart))
     return cart
   end
+  method products()
+    return shop.products()
+  end
+  method basket()
+    return shop.basket()
+  end
+  method add(input)
+    form.check("add", input)
+    let cart = shop.add(input)
+    ui.text("cart.count", shop.count(cart))
+    return cart
+  end
+  method events(input)
+    return shop.events(input)
+  end
   method checkout(input)
+    auth.customer()
     form.check("checkout", input)
     let lines = shop.lines()
     let policy = new CartPrice()

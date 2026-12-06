@@ -1,0 +1,199 @@
+"""Black-box tests against the native Formwerk process and its on-disk database."""
+import concurrent.futures
+import contextlib
+import http.cookiejar
+import http.client
+import json
+import os
+from pathlib import Path
+import socket
+import sqlite3
+import ssl
+import subprocess
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+import uuid
+import zipfile
+import io
+from tests import Peer
+
+ROOT=Path(__file__).resolve().parents[1]
+BIN=ROOT/"build/wa"
+SHOP=ROOT/"shop/app.json"
+
+
+class Server:
+    def __init__(self, path, tls=False, manifest=SHOP, extra_env=None, passkeys=False):
+        self.root=path
+        self.keys=path/"keys"
+        self.data=path/"state"
+        self.manifest=manifest
+        self.env={**os.environ,"WA_KEY_DIR":str(self.keys),"PATH":str(path/"empty-path")}
+        self.env.update(extra_env or {})
+        port=0
+        if passkeys:
+            with socket.socket() as probe:
+                probe.bind(("127.0.0.1",0));port=probe.getsockname()[1]
+            self.env["WA_PUBLIC_ORIGIN"]="https://localhost:"+str(port)
+        self.tls=tls
+        if not self.keys.exists():
+            subprocess.run([BIN,"keys","init",self.keys],check=True,capture_output=True)
+        args=[BIN,"serve",manifest,"--data",self.data,"--port",str(port)]
+        if tls:
+            self.cert=path/"cert.pem"
+            if not self.cert.exists():
+                subprocess.run(["openssl","req","-x509","-newkey","ec","-pkeyopt","ec_paramgen_curve:prime256v1",
+                                "-nodes","-days","1","-subj","/CN=localhost","-addext","subjectAltName=DNS:localhost,IP:127.0.0.1",
+                                "-keyout",path/"server.key","-out",self.cert],capture_output=True,check=True)
+            args+=["--tls-cert",self.cert,"--tls-key",path/"server.key"]
+        self.process=subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=self.env,text=True)
+        line=self.process.stdout.readline()
+        if not line.startswith("Listening on "):
+            raise AssertionError(self.process.stderr.read())
+        self.port=int(line.strip().rsplit(":",1)[1])
+        self.origin=("https" if tls else "http")+("://localhost:" if passkeys else "://127.0.0.1:")+str(self.port)
+
+    def close(self):
+        if self.process.poll() is None:
+            self.process.terminate()
+        self.process.communicate(timeout=6)
+
+    def grant(self,email):
+        subprocess.run([BIN,"grant-admin",self.manifest,"--data",self.data,email],env=self.env,check=True,capture_output=True)
+
+
+class Client:
+    def __init__(self,server):
+        self.server=server;self.jar=http.cookiejar.CookieJar()
+        ctx=ssl.create_default_context(cafile=str(server.cert)) if server.tls else ssl.create_default_context()
+        self.op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar),urllib.request.HTTPSHandler(context=ctx))
+
+    def request(self,path,body=None):
+        data=None if body is None else json.dumps(body).encode()
+        request=urllib.request.Request(self.server.origin+path,data=data,headers={"Content-Type":"application/json"})
+        try:
+            response=self.op.open(request,timeout=8)
+        except urllib.error.HTTPError as error:
+            response=error
+        with response:
+            raw=response.read()
+            return response.status,json.loads(raw) if response.headers.get_content_type()=="application/json" else raw,response.headers
+
+    def action(self,name,value=None):
+        status,body,_=self.request("/api/action",{"name":name,"input":value})
+        if status!=200:
+            return status,body.get("error")
+        return status,body["result"]["value"]
+
+
+class StorefrontTests(unittest.TestCase):
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory()
+        self.path=Path(temp.name);self.addCleanup(temp.cleanup)
+
+    def start(self,tls=False):
+        server=Server(self.path,tls);self.addCleanup(server.close);return server
+
+    def test_native_order_account_admin_persistence_and_ciphertext(self):
+        server=self.start();buyer=Client(server);visitor=Client(server)
+        for path in ["/de","/en","/en/collection","/de/kategorien","/en/category/light","/en/search?q=arc","/en/object/ripple","/en/cart","/en/checkout","/en/register","/en/login","/en/faq","/en/imprint","/en/terms","/en/privacy"]:
+            self.assertEqual(buyer.request(path)[0],200,path)
+        self.assertEqual(visitor.action("admin")[0],403)
+        self.assertEqual(buyer.action("cart",{"id":"ripple","qty":2})[0],200)
+        guest_cookie=next(iter(buyer.jar)).value
+        credentials={"email":"owner-ci@example.test","password":"Native-password-731","name":"Secret Profile Alpha"}
+        self.assertEqual(buyer.request("/api/auth/signup",credentials)[0],200)
+        original_hash=next(iter(buyer.jar)).value
+        self.assertNotEqual(original_hash,guest_cookie)
+        self.assertEqual(buyer.action("state")[1]["cart"],{"ripple":2})
+        form={"name":"Secret Buyer Bravo","email":"receipt-ci@example.test","street":"Secret Shipping Street 41","postal":"41836","city":"Teststadt","country":"DE","terms":True,"key":str(uuid.uuid4()),"total":1}
+        def checkout(_):
+            conn=http.client.HTTPConnection("127.0.0.1",server.port)
+            try:
+                conn.request("POST","/api/action",json.dumps({"name":"checkout","input":form}),{"Content-Type":"application/json","Cookie":"wa_session="+original_hash})
+                response=conn.getresponse();return response.status,json.load(response)
+            finally:conn.close()
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            result=list(pool.map(checkout,range(4)))
+        self.assertEqual([x[0] for x in result],[200]*4)
+        ids={x[1]["result"]["value"]["id"] for x in result};self.assertEqual(len(ids),1);receipt=ids.pop()
+        state=buyer.action("state")[1];self.assertEqual(state["orders"][0]["total"],6800);self.assertEqual(state["cart"],{})
+        self.assertEqual(visitor.request("/en/order/"+receipt)[0],404)
+        self.assertEqual(buyer.request("/en/order/"+receipt)[0],200)
+        server.grant(credentials["email"])
+        self.assertEqual(buyer.request("/de/gestaltung")[0],200)
+        new_design={**state["design"],"brand":"Edition Studio","radius":12}
+        self.assertEqual(buyer.action("design",new_design),(200,True))
+        self.assertEqual(buyer.action("orderStatus",{"id":receipt,"status":"prepared"}),(200,True))
+        p=state["products"][0];self.assertEqual(buyer.action("product",{**p,"price":3200}),(200,True))
+        job=buyer.action("exportCatalog",{"key":"catalog-test"})[1]
+        for _ in range(50):
+            if buyer.action("jobStatus",{"id":job})[1]["state"]=="done":break
+            time.sleep(.1)
+        status,z,_=buyer.request("/api/exports/"+job);self.assertEqual(status,200)
+        with zipfile.ZipFile(io.BytesIO(z)) as archive:
+            self.assertTrue(any("products.json" in name for name in archive.namelist()))
+        self.assertEqual(visitor.request("/api/exports/"+job)[0],403)
+        files=list(server.data.glob("wa.sqlite*"))
+        for file in files:
+            raw=file.read_bytes()
+            for field in [credentials["email"],credentials["password"],credentials["name"],form["name"],form["street"],form["email"],original_hash]:
+                self.assertNotIn(field.encode(),raw,file.name)
+        with sqlite3.connect(server.data/"wa.sqlite") as db:
+            phc,contact=db.execute("select password_hash,contact from customer_accounts").fetchone()
+            self.assertTrue(phc.startswith("$argon2id$v=19$m=65536,t=3,p=4$"))
+            self.assertIn("kem",json.loads(contact));self.assertNotIn("Secret",contact)
+        self.assertEqual(buyer.request("/api/auth/logout",{})[0],200)
+        self.assertFalse(buyer.action("state")[1]["identity"]["signed"])
+        self.assertEqual(buyer.request("/api/auth/login",{**credentials,"password":"wrong-password"})[0],401)
+        server.close()
+        subprocess.run([BIN,"keys","rotate",server.keys],check=True,capture_output=True)
+        server=self.start();buyer=Client(server);buyer.request("/de")
+        self.assertEqual(buyer.request("/api/auth/login",credentials)[0],200)
+        state=buyer.action("state")[1];self.assertEqual(state["design"]["radius"],12)
+        self.assertEqual(state["orders"][0]["status"],"prepared");self.assertEqual(state["orders"][0]["street"],form["street"])
+        self.assertTrue(state["identity"]["admin"])
+
+    def test_salts_key_binding_and_authenticated_decryption(self):
+        server=self.start()
+        for i in [1,2]:
+            c=Client(server);c.request("/de");self.assertEqual(c.request("/api/auth/signup",{"email":f"person{i}@example.test","password":"same-password-value","name":"Private Name "+str(i)})[0],200)
+        with sqlite3.connect(server.data/"wa.sqlite") as db:
+            rows=db.execute("select id,contact,password_hash from customer_accounts order by id").fetchall()
+            self.assertNotEqual(rows[0][2],rows[1][2])
+            self.assertNotEqual(json.loads(rows[0][1])["kem"],json.loads(rows[1][1])["kem"])
+            for i in (0,1):db.execute("update customer_accounts set contact=? where id=?",(rows[1-i][1],rows[i][0]))
+        self.assertEqual(c.action("state")[0],500)
+        server.close()
+        subprocess.run([BIN,"keys","init",self.path/"wrong"],check=True,capture_output=True)
+        wrong=subprocess.run([BIN,"serve",SHOP,"--data",server.data],env={**server.env,"WA_KEY_DIR":str(self.path/"wrong")},capture_output=True,timeout=5)
+        self.assertNotEqual(wrong.returncode,0)
+        missing=subprocess.run([BIN,"serve",SHOP,"--data",server.data],env={k:v for k,v in server.env.items() if k!="WA_KEY_DIR"},capture_output=True,timeout=5)
+        self.assertNotEqual(missing.returncode,0)
+
+    def test_https_hybrid_wss_and_no_downgrade(self):
+        server=self.start(True);c=Client(server)
+        status,_,headers=c.request("/de")
+        self.assertEqual(status,200);self.assertIn("; Secure",headers["Set-Cookie"]);self.assertIn("HttpOnly",headers["Set-Cookie"])
+        cookie="wa_session="+next(iter(c.jar)).value
+        ctx=ssl.create_default_context(cafile=str(server.cert))
+        with socket.create_connection(("127.0.0.1",server.port)) as raw:
+            with ctx.wrap_socket(raw,server_hostname="localhost") as tls:
+                self.assertEqual(tls.version(),"TLSv1.3")
+                peer=Peer(server.port,connection=tls,cookie=cookie)
+                peer.send({"type":"action","seq":7,"name":"state"})
+                self.assertEqual(peer.read()["result"]["value"]["identity"]["signed"],False)
+                peer.close()
+        for opts,success in [(["-tls1_3","-groups","X25519MLKEM768"],True),(["-tls1_3","-groups","X25519"],False),(["-tls1_2"],False)]:
+            proc=subprocess.run(["openssl","s_client","-brief","-connect",f"127.0.0.1:{server.port}","-CAfile",str(server.cert),"-verify_return_error","-verify_hostname","localhost",*opts],input=b"",capture_output=True,timeout=6)
+            self.assertEqual(proc.returncode==0,success,proc.stderr)
+            if success:self.assertIn(b"X25519MLKEM768",proc.stderr)
+        only_cert=subprocess.run([BIN,"serve",SHOP,"--tls-cert",server.cert],env=server.env,capture_output=True,timeout=3)
+        self.assertNotEqual(only_cert.returncode,0)
+
+
+if __name__=="__main__":
+    unittest.main(verbosity=2)

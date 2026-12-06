@@ -1,0 +1,6 @@
+class Case
+  method run()
+    # a full comment
+    return "a#b" + "\"#"   # trailing comment
+  end
+end

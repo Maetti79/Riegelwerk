@@ -232,6 +232,7 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
       fail: code => fail(code)
     },
     auth: {
+      customer() { if (!identity.id) fail("login", 401); return true; },
       admin: checkAdmin
     },
     upload: {

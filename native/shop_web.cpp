@@ -1,0 +1,284 @@
+#include "formwerk.hpp"
+#include <algorithm>
+#include <regex>
+
+namespace wa {
+namespace {
+std::string esc(const std::string &value) {
+  std::string s;
+  for (char c : value)
+    s += c == '<'    ? "&lt;"
+         : c == '>'  ? "&gt;"
+         : c == '&'  ? "&amp;"
+         : c == '"'  ? "&quot;"
+         : c == '\'' ? "&#39;"
+                     : std::string(1, c);
+  return s;
+}
+std::string scriptJson(const Json &value) {
+  std::string s;
+  for (char c : value.dump())
+    s += c == '<' ? "\\u003c" : std::string(1, c);
+  return s;
+}
+Json input(const std::string &s) {
+  if (s.size() > 65536)
+    throw RequestError(413, "form");
+  auto v = Json::parse(s, nullptr, false);
+  if (!v.is_object())
+    throw RequestError(400, "form");
+  return v;
+}
+} // namespace
+Json Formwerk::renderContent() const {
+  Json out = Json::object();
+  for (std::string lang : {"de", "en"}) {
+    auto host = [&](const std::string &op, const Json &a) -> Json {
+      auto t = [&](size_t i) { return esc(a.at(i)); };
+      if (op == "i18n.text")
+        return messages.at(a.at(0).get<std::string>()).at(lang);
+      if (op == "ui.stack") {
+        std::string html = "<div class=\"" + t(0) + "\">";
+        for (const std::string child : a.at(1))
+          html += child;
+        return html + "</div>";
+      }
+      if (op == "ui.label")
+        return "<div class=\"eyebrow\"><span class=\"accent-rule\"></span>" +
+               t(0) + "</div>";
+      if (op == "ui.headline")
+        return "<h1>" + t(0) + "<br><em>" + t(1) + "</em></h1>";
+      if (op == "ui.paragraph")
+        return "<p>" + t(0) + "</p>";
+      if (op == "ui.link") {
+        auto href = a.at(1).get<std::string>();
+        if (!href.starts_with("#") &&
+            (!href.starts_with("/") || href.starts_with("//")))
+          href = "#";
+        return "<a href=\"" + esc(href) + "\" class=\"button btn " + t(2) +
+               "\">" + t(0) + "</a>";
+      }
+      if (op == "ui.title")
+        return "<h2>" + t(0) + "</h2>";
+      if (op == "ui.disclosure")
+        return "<details class=\"faq\"><summary>" + t(0) + "</summary><p>" +
+               t(1) + "</p></details>";
+      throw std::runtime_error("Unknown view component");
+    };
+    auto show = [&](const std::string &method, Json args = Json::array()) {
+      auto value = invoke(app.program, method, args, host);
+      if (value.is_string())
+        return value.get<std::string>();
+      std::string html;
+      for (const std::string child : value)
+        html += child;
+      return html;
+    };
+    out[lang]["hero"] = show("HeroCopy.show");
+    out[lang]["faq"] = show("ServicePage.show");
+    for (std::string key : {"imprint", "terms", "privacy"})
+      out[lang][key] = show("InfoPage.show", Json::array({key}));
+  }
+  return out;
+}
+std::string Formwerk::executePage(const Json &ctx,
+                                  const std::string &intro) const {
+  auto lang = ctx.at("route").at("lang").get<std::string>(),
+       name = ctx.at("route").at("name").get<std::string>();
+  auto title = esc(messages.at(name == "home" ? "heroSmall" : name).at(lang)) +
+               " · " + esc(ctx.at("state").at("design").at("brand"));
+  return "<!doctype html><html lang=\"" + lang +
+         "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" "
+         "content=\"width=device-width,initial-scale=1\"><title>" +
+         title +
+         "</title><link rel=\"icon\" href=\"/ui/icon.svg\"><link "
+         "rel=\"stylesheet\" href=\"" +
+         app.assetPrefix + "/ui/framework.css?v=" + app.assetPrefix.substr(3) +
+         "\"><link rel=\"stylesheet\" href=\"" + app.assetPrefix +
+         "/ui/shop.css?v=" + app.assetPrefix.substr(3) +
+         "\"></head><body><a class=\"skip\" href=\"#main\">" +
+         esc(messages.at("skip").at(lang)) +
+         "</a><div id=\"shop\"><main id=\"main\" tabindex=\"-1\" class=\"wrap "
+         "page\">" +
+         intro +
+         "</main></div><dialog class=\"window\" id=\"window\"><header><h2 "
+         "data-window-title></h2><button class=\"icon-button\" "
+         "data-window-close aria-label=\"" +
+         esc(messages.at("close").at(lang)) +
+         "\">×</button></header><div class=\"window-body\" "
+         "data-window-body></div></dialog><div class=\"notice\" "
+         "role=\"status\" id=\"notice\" hidden></div><div "
+         "class=\"loading-overlay\" id=\"loading\" role=\"status\" "
+         "hidden><span class=\"spinner\"></span></div><script "
+         "type=\"application/json\" id=\"initial-state\">" +
+         scriptJson(ctx) + "</script><script type=\"module\" src=\"" +
+         app.assetPrefix + "/ui/app.js?v=" + app.assetPrefix.substr(3) +
+         "\"></script></body></html>";
+}
+Reply Formwerk::page(const CustomerSession &me, const std::string &path,
+                     const Json &query) {
+  std::string lang = path == "/en" || path.starts_with("/en/") ? "en" : "de",
+              id;
+  Json route = {
+      {"name", "missing"}, {"lang", lang}, {"params", Json::object()}};
+  for (auto r : routes) {
+    std::string partial = r.at("paths").at(lang),
+                p = "/" + lang + (partial.empty() ? "" : "/" + partial);
+    auto slot = p.find("/:id");
+    if (slot != p.npos && path.starts_with(p.substr(0, slot + 1))) {
+      auto value = path.substr(slot + 1);
+      if (value.size() > 90 ||
+          !std::regex_match(value, std::regex("[A-Za-z0-9_-]+")))
+        continue;
+      id = value;
+      p = p.substr(0, slot + 1) + id;
+    }
+    if (path == p) {
+      route = r;
+      route["lang"] = lang;
+      route["params"] = id.empty() ? Json::object() : Json{{"id", id}};
+      break;
+    }
+  }
+  auto state = action(me, "state", nullptr).at("value");
+  auto name = route.at("name").get<std::string>();
+  Reply result;
+  auto has = [&](const char *collection) {
+    return std::any_of(state.at(collection).begin(), state.at(collection).end(),
+                       [&](const Json &item) { return item.at("id") == id; });
+  };
+  if (name == "missing" || (name == "product" && !has("products")) ||
+      (name == "receipt" && !has("orders")) ||
+      (name == "category" &&
+       !(id == "desk" || id == "light" || id == "living" || id == "table")))
+    result.status = 404;
+  if ((name == "admin" || name == "editor") && !me.admin)
+    result.status = 403;
+  Json management = name == "admin" && me.admin
+                        ? action(me, "admin", nullptr).at("value")
+                        : Json(nullptr);
+  std::string intro =
+      "<h1>" + esc(messages.at(name == "home" ? "heroSmall" : name).at(lang)) +
+      "</h1>";
+  if (name == "home")
+    intro = content.at(lang).at("hero");
+  if (content.at(lang).contains(name))
+    intro += content.at(lang).at(name).get<std::string>();
+  if (name == "home" || name == "catalog")
+    for (auto &product : state.at("products"))
+      intro += "<a href=\"/" + lang + "/" +
+               (lang == "de" ? "objekt/" : "object/") + esc(product.at("id")) +
+               "\">" + esc(product.at("name")) + "</a> ";
+  if (name == "product")
+    for (auto &p : state.at("products"))
+      if (p.at("id") == id)
+        intro = "<h1>" + esc(p.at("name")) + "</h1><p>" +
+                esc(p.at("description").at(lang)) + "</p>";
+  Json ctx = {
+      {"native", true},           {"route", route}, {"routes", routes},
+      {"messages", messages},     {"state", state}, {"baseDesign", design},
+      {"management", management}, {"query", query}, {"views", content}};
+  for (auto &[key, def] : operations.items())
+    ctx["actionNames"][def.at("handler").get<std::string>()] = key;
+  result.bytes = executePage(ctx, intro);
+  result.headers["Content-Type"] = "text/html; charset=utf-8";
+  auto pageHeaders =
+      app.execute("PageHeaders.apply", Json::array({name, lang}));
+  result.headers.insert(pageHeaders.headers.begin(), pageHeaders.headers.end());
+  return result;
+}
+Reply Formwerk::request(const std::string &method, const std::string &path,
+                        const Json &query, const std::string &body,
+                        const std::string &token, bool secure,
+                        const std::string &langHint, const std::string &peer,
+                        const std::string *upload) {
+  Reply r;
+  if (method == "GET" && path == "/") {
+    r.status = 302;
+    r.headers["Location"] = langHint == "en" ? "/en" : "/de";
+    return r;
+  }
+  if (method == "POST" && path == "/api/client-error") {
+    static std::mutex reportMutex;
+    static std::chrono::steady_clock::time_point last;
+    static std::string ref;
+    std::lock_guard lock(reportMutex);
+    auto now = std::chrono::steady_clock::now();
+    if (ref.empty() || now - last > std::chrono::seconds(1)) {
+      ref =
+          app.failure(std::runtime_error("client"), "browser").at("reference");
+      last = now;
+    }
+    r.value = {{"reference", ref}};
+    return r;
+  }
+  if (method == "GET" && path == "/api/revision") {
+    r.value = {{"revision", generation()}};
+    return r;
+  }
+  if (method == "GET" && path.starts_with("/media/")) {
+    auto id = path.substr(7);
+    if (!std::regex_match(id, std::regex("[a-f0-9]{32}\\.(png|jpeg|webp)")))
+      throw RequestError(404, "missing");
+    if (!app.publishedMedia(id))
+      throw RequestError(404, "missing");
+    r.bytes =
+        readPublicFile(app.data / "files", "uploads/" + id, 2 * 1024 * 1024);
+    r.headers["Content-Type"] = "image/" + id.substr(id.find('.') + 1);
+    return r;
+  }
+  if (method == "GET" && path == "/api/v1/actions") {
+    r.value = {{"actions", catalog(false)}};
+    return r;
+  }
+  if (method == "GET" && !path.starts_with("/api/") && path != "/de" &&
+      path != "/en" && !path.starts_with("/de/") && !path.starts_with("/en/"))
+    throw RequestError(404, "missing");
+  auto me = session(token, true);
+  if (method == "GET" && path.starts_with("/api/recordings/"))
+    return recordingFile(me, path.substr(16));
+  if (method == "GET" && path.starts_with("/api/invoices/") &&
+      path.ends_with(".pdf"))
+    return invoiceFile(me, path.substr(14, path.size() - 18));
+  if (method == "POST" && path.starts_with("/api/v1/actions/")) {
+    r = perform(me, path.substr(16), input(body), secure, peer);
+    if (me.fresh && !r.headers.contains("Set-Cookie"))
+      r.headers["Set-Cookie"] = cookie(me.token, secure);
+    return r;
+  }
+  if (method == "POST" && path.starts_with("/api/auth/"))
+    return perform(me, canonical(path.substr(10)), input(body), secure, peer);
+  if (method == "POST" && path == "/api/action") {
+    auto m = input(body);
+    if (!m.contains("name") || !m.at("name").is_string() ||
+        m.at("name") == "upload")
+      throw RequestError(400, "form");
+    r = perform(me, canonical(m.at("name")), m.value("input", Json(nullptr)),
+                secure, peer);
+    r.value = {{"result", r.value}};
+  } else if (method == "POST" && path == "/api/upload") {
+    r = perform(me, "media.upload", nullptr, secure, peer, upload);
+    r.value = {{"path", r.value.at("value")}};
+  } else if (method == "GET" && path.starts_with("/api/exports/")) {
+    auto id = path.substr(13);
+    auto job = action(me, "jobStatus", {{"id", id}}).at("value");
+    if (!job.is_object() || job.at("state") != "done" ||
+        job.at("name") != "catalog.export")
+      throw RequestError(404, "missing");
+    auto file = "exports/" + id + ".zip";
+    if (!std::regex_match(id, std::regex("[a-f0-9]{32}")) ||
+        job.at("result").at("path") != file)
+      throw RequestError(404, "missing");
+    r.bytes = readPublicFile(app.data / "files", file, 9 * 1024 * 1024);
+    r.headers["Content-Type"] = "application/zip";
+    r.headers["Content-Disposition"] =
+        "attachment; filename=formwerk-catalog.zip";
+  } else if (method == "GET" && !path.starts_with("/api/"))
+    r = page(me, path, query);
+  else
+    throw RequestError(404, "missing");
+  if (me.fresh && !r.headers.contains("Set-Cookie"))
+    r.headers["Set-Cookie"] = cookie(me.token, secure);
+  return r;
+}
+} // namespace wa

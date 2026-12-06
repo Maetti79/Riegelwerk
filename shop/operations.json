@@ -1,0 +1,200 @@
+{
+  "products.list": {
+    "handler": "products",
+    "access": "guest",
+    "kind": "query",
+    "description": "List the active products and their prices in cents."
+  },
+  "basket.get": {
+    "handler": "basket",
+    "access": "guest",
+    "kind": "query",
+    "description": "Read the current session's basket."
+  },
+  "basket.add": {
+    "handler": "add",
+    "access": "guest",
+    "kind": "action",
+    "description": "Add a quantity to the basket. Supply a fresh key per addition and reuse it only to retry.",
+    "form": "add"
+  },
+  "basket.set": {
+    "handler": "cart",
+    "access": "guest",
+    "kind": "action",
+    "description": "Set the absolute quantity. Use zero to remove the item.",
+    "form": "cart"
+  },
+  "shop.state": {
+    "handler": "state",
+    "access": "guest",
+    "kind": "query",
+    "description": "Read the storefront and the current customer's own state."
+  },
+  "account.register": {
+    "handler": "signup",
+    "access": "guest",
+    "kind": "action",
+    "description": "Create a customer account, sign in and adopt the guest basket.",
+    "form": "signup"
+  },
+  "account.login": {
+    "handler": "login",
+    "access": "guest",
+    "kind": "action",
+    "description": "Sign in and adopt the guest basket.",
+    "form": "login"
+  },
+  "account.logout": {
+    "handler": "logout",
+    "access": "guest",
+    "kind": "action",
+    "description": "End the current session."
+  },
+  "profile.save": {
+    "handler": "register",
+    "access": "customer",
+    "kind": "action",
+    "description": "Update the current customer's display name.",
+    "form": "register"
+  },
+  "order.place": {
+    "handler": "checkout",
+    "access": "customer",
+    "kind": "action",
+    "description": "Place a demo order for the signed-in customer. Reuse the key when retrying.",
+    "form": "checkout"
+  },
+  "events.list": {
+    "handler": "events",
+    "access": "guest",
+    "kind": "query",
+    "description": "Read up to 100 public and own events after a cursor.",
+    "form": "events"
+  },
+  "admin.overview": {
+    "handler": "admin",
+    "access": "admin",
+    "kind": "query",
+    "description": "Read products and orders for administration."
+  },
+  "product.save": {
+    "handler": "product",
+    "access": "admin",
+    "kind": "action",
+    "description": "Save a catalog product.",
+    "form": "product"
+  },
+  "design.save": {
+    "handler": "design",
+    "access": "admin",
+    "kind": "action",
+    "description": "Save the storefront design.",
+    "form": "design"
+  },
+  "order.status": {
+    "handler": "orderStatus",
+    "access": "admin",
+    "kind": "action",
+    "description": "Set the processing status of an order.",
+    "form": "orderStatus"
+  },
+  "catalog.export": {
+    "handler": "exportCatalog",
+    "access": "admin",
+    "kind": "task",
+    "description": "Queue a catalog ZIP export and return its task ID.",
+    "form": "exportCatalog"
+  },
+  "task.get": {
+    "handler": "jobStatus",
+    "access": "owner-or-admin",
+    "kind": "query",
+    "description": "Read the progress and result of an export task.",
+    "form": "jobStatus"
+  },
+  "media.upload": {
+    "handler": "upload",
+    "access": "admin",
+    "kind": "action",
+    "description": "Store a base64-encoded PNG, JPEG or WebP image.",
+    "form": "upload"
+  },
+  "invoice.get": {
+    "handler": "invoice.get",
+    "access": "customer",
+    "kind": "query",
+    "form": "jobStatus",
+    "description": "Get the PDF invoice link for an owned order."
+  },
+  "invoice.email": {
+    "handler": "invoice.email",
+    "access": "customer",
+    "kind": "task",
+    "form": "jobStatus",
+    "description": "Queue the invoice for delivery to the account email address."
+  },
+  "recording.start": {
+    "handler": "recording.start",
+    "access": "customer",
+    "kind": "action",
+    "description": "Start a private recording.",
+    "form": "recording.start"
+  },
+  "recording.append": {
+    "handler": "recording.append",
+    "access": "customer",
+    "kind": "action",
+    "description": "Append an ordered recording chunk.",
+    "form": "recording.append"
+  },
+  "recording.finish": {
+    "handler": "recording.finish",
+    "access": "customer",
+    "kind": "action",
+    "description": "Convert the complete recording to MP4 or MP3.",
+    "form": "recording.finish"
+  },
+  "recording.list": {
+    "handler": "recording.list",
+    "access": "customer",
+    "kind": "query",
+    "description": "List your private recordings.",
+    "form": "recording.list"
+  },
+  "recording.delete": {
+    "handler": "recording.delete",
+    "access": "customer",
+    "kind": "action",
+    "description": "Delete your recording and its data.",
+    "form": "recording.delete"
+  },
+  "passkey.enroll": {
+    "handler": "passkey.enroll",
+    "access": "customer",
+    "kind": "action",
+    "form": "passkey.enroll",
+    "description": "Begin registering a passkey after reauthentication."
+  },
+  "passkey.options": {
+    "handler": "passkey.options",
+    "access": "guest",
+    "kind": "action",
+    "form": "passkey.options",
+    "description": "Get WebAuthn options for a pending sign-in."
+  },
+  "passkey.verify": {
+    "handler": "passkey.verify",
+    "access": "guest",
+    "kind": "action",
+    "form": "passkey.verify",
+    "description": "Verify the browser authenticator response."
+  },
+  "account.complete": {
+    "handler": "complete",
+    "access": "guest",
+    "kind": "action",
+    "form": "account.complete",
+    "description": "Complete a verified passkey sign-in from its initiating session."
+  }
+}

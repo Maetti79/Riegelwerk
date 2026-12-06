@@ -1,798 +1,886 @@
 {
- "home": {
-  "de": "Startseite",
-  "en": "Home"
- },
- "catalog": {
-  "de": "Kollektion",
-  "en": "Collection"
- },
- "categories": {
-  "de": "Kategorien",
-  "en": "Categories"
- },
- "category": {
-  "de": "Kategorie",
-  "en": "Category"
- },
- "product": {
-  "de": "Produkt",
-  "en": "Product"
- },
- "search": {
-  "de": "Suche",
-  "en": "Search"
- },
- "cart": {
-  "de": "Warenkorb",
-  "en": "Cart"
- },
- "checkout": {
-  "de": "Kasse",
-  "en": "Checkout"
- },
- "receipt": {
-  "de": "Bestellung",
-  "en": "Order"
- },
- "account": {
-  "de": "Mein Konto",
-  "en": "My account"
- },
- "login": {
-  "de": "Anmelden",
-  "en": "Sign in"
- },
- "register": {
-  "de": "Registrieren",
-  "en": "Register"
- },
- "admin": {
-  "de": "Verwaltung",
-  "en": "Admin"
- },
- "editor": {
-  "de": "Layout-Editor",
-  "en": "Layout editor"
- },
- "faq": {
-  "de": "Service & FAQ",
-  "en": "Service & FAQ"
- },
- "imprint": {
-  "de": "Impressum",
-  "en": "Imprint"
- },
- "terms": {
-  "de": "Bedingungen",
-  "en": "Terms"
- },
- "privacy": {
-  "de": "Datenschutz",
-  "en": "Privacy"
- },
- "menu": {
-  "de": "Menü",
-  "en": "Menu"
- },
- "close": {
-  "de": "Schließen",
-  "en": "Close"
- },
- "service": {
-  "de": "Service",
-  "en": "Service"
- },
- "all": {
-  "de": "Alle Objekte",
-  "en": "All objects"
- },
- "light": {
-  "de": "Licht",
-  "en": "Lighting"
- },
- "table": {
-  "de": "Tisch",
-  "en": "Tableware"
- },
- "living": {
-  "de": "Wohnen",
-  "en": "Living"
- },
- "desk": {
-  "de": "Schreibtisch",
-  "en": "Desk"
- },
- "heroSmall": {
-  "de": "Die Studiokollektion",
-  "en": "The studio collection"
- },
- "heroTitle": {
-  "de": "Objekte mit",
-  "en": "Objects with"
- },
- "heroItalic": {
-  "de": "Charakter.",
-  "en": "character."
- },
- "heroText": {
-  "de": "Leuchten, Keramik und Alltagsobjekte. Ausgewählt für ihre Form, ihr Material und ihren Platz im Alltag.",
-  "en": "Lighting, ceramics and everyday objects. Selected for their form, their material and the place they hold in daily life."
- },
- "explore": {
-  "de": "Kollektion entdecken",
-  "en": "Explore collection"
- },
- "curated": {
-  "de": "Die Kollektion",
-  "en": "The collection"
- },
- "sort": {
-  "de": "Sortieren",
-  "en": "Sort by"
- },
- "featured": {
-  "de": "Kuratierte Auswahl",
-  "en": "Curated selection"
- },
- "low": {
-  "de": "Preis aufsteigend",
-  "en": "Price: low to high"
- },
- "high": {
-  "de": "Preis absteigend",
-  "en": "Price: high to low"
- },
- "nameSort": {
-  "de": "Name A–Z",
-  "en": "Name A–Z"
- },
- "objects": {
-  "de": "{n} Objekte",
-  "en": "{n} objects"
- },
- "oneObject": {
-  "de": "1 Objekt",
-  "en": "1 object"
- },
- "details": {
-  "de": "Details ansehen",
-  "en": "View details"
- },
- "previous": {
-  "de": "Zurück",
-  "en": "Back"
- },
- "more": {
-  "de": "Weitere Objekte",
-  "en": "More objects"
- },
- "material": {
-  "de": "Material",
-  "en": "Material"
- },
- "size": {
-  "de": "Maße",
-  "en": "Dimensions"
- },
- "qty": {
-  "de": "Anzahl",
-  "en": "Quantity"
- },
- "add": {
-  "de": "In den Warenkorb",
-  "en": "Add to cart"
- },
- "added": {
-  "de": "Zum Warenkorb hinzugefügt.",
-  "en": "Added to your cart."
- },
- "empty": {
-  "de": "Dein Warenkorb ist leer.",
-  "en": "Your cart is empty."
- },
- "shopAgain": {
-  "de": "Zur Kollektion",
-  "en": "Browse collection"
- },
- "sum": {
-  "de": "Gesamt",
-  "en": "Total"
- },
- "subtotal": {
-  "de": "Zwischensumme",
-  "en": "Subtotal"
- },
- "remove": {
-  "de": "Entfernen",
-  "en": "Remove"
- },
- "continue": {
-  "de": "Zur Kasse",
-  "en": "Continue to checkout"
- },
- "demoPay": {
-  "de": "Testbestellung aufgeben",
-  "en": "Place test order"
- },
- "demoNote": {
-  "de": "Dies ist ein Demoshop. Es erfolgen weder Zahlung noch Versand.",
-  "en": "This is a demo store. No payment is taken and no items are shipped."
- },
- "payment": {
-  "de": "Zahlungsart",
-  "en": "Payment method"
- },
- "demoMethod": {
-  "de": "Testzahlung · 0 € Belastung",
-  "en": "Test payment · no charge"
- },
- "delivery": {
-  "de": "Lieferadresse",
-  "en": "Delivery address"
- },
- "email": {
-  "de": "E-Mail-Adresse",
-  "en": "Email address"
- },
- "name": {
-  "de": "Vollständiger Name",
-  "en": "Full name"
- },
- "street": {
-  "de": "Straße und Hausnummer",
-  "en": "Street and number"
- },
- "postal": {
-  "de": "Postleitzahl",
-  "en": "Postal code"
- },
- "city": {
-  "de": "Ort",
-  "en": "City"
- },
- "country": {
-  "de": "Land",
-  "en": "Country"
- },
- "DE": {
-  "de": "Deutschland",
-  "en": "Germany"
- },
- "AT": {
-  "de": "Österreich",
-  "en": "Austria"
- },
- "NL": {
-  "de": "Niederlande",
-  "en": "Netherlands"
- },
- "accept": {
-  "de": "Ich akzeptiere die Bedingungen der Testbestellung.",
-  "en": "I accept the test order terms."
- },
- "thanks": {
-  "de": "Bestellung erfasst.",
-  "en": "Order received."
- },
- "orderNo": {
-  "de": "Bestellnummer",
-  "en": "Order number"
- },
- "orders": {
-  "de": "Bestellungen",
-  "en": "Orders"
- },
- "noOrders": {
-  "de": "Bisher liegen keine Bestellungen vor.",
-  "en": "No orders yet."
- },
- "new": {
-  "de": "Eingegangen",
-  "en": "Received"
- },
- "prepared": {
-  "de": "Vorbereitet",
-  "en": "Prepared"
- },
- "complete": {
-  "de": "Abgeschlossen",
-  "en": "Completed"
- },
- "date": {
-  "de": "Datum",
-  "en": "Date"
- },
- "signed": {
-  "de": "Angemeldet als",
-  "en": "Signed in as"
- },
- "signupInfo": {
-  "de": "Lege dein Shopprofil mit deiner bestätigten Anmeldeadresse an.",
-  "en": "Create your shop profile using your verified sign-in email."
- },
- "authInfo": {
-  "de": "Verwende dein ChatGPT-Konto für den Zugang zu deinem Shopprofil.",
-  "en": "Use your ChatGPT account to access your shop profile."
- },
- "authGo": {
-  "de": "Mit ChatGPT anmelden",
-  "en": "Sign in with ChatGPT"
- },
- "saveProfile": {
-  "de": "Shopprofil speichern",
-  "en": "Save shop profile"
- },
- "signout": {
-  "de": "Abmelden",
-  "en": "Sign out"
- },
- "products": {
-  "de": "Produkte",
-  "en": "Products"
- },
- "ordersTab": {
-  "de": "Bestellungen",
-  "en": "Orders"
- },
- "newProduct": {
-  "de": "Produkt anlegen",
-  "en": "New product"
- },
- "edit": {
-  "de": "Bearbeiten",
-  "en": "Edit"
- },
- "save": {
-  "de": "Speichern",
-  "en": "Save"
- },
- "saved": {
-  "de": "Gespeichert.",
-  "en": "Saved."
- },
- "cancel": {
-  "de": "Abbrechen",
-  "en": "Cancel"
- },
- "image": {
-  "de": "Bild",
-  "en": "Image"
- },
- "upload": {
-  "de": "Bild hochladen",
-  "en": "Upload image"
- },
- "uploadHint": {
-  "de": "JPEG, PNG oder WebP · bis 2 MB",
-  "en": "JPEG, PNG or WebP · up to 2 MB"
- },
- "brand": {
-  "de": "Markenname",
-  "en": "Brand name"
- },
- "logo": {
-  "de": "Logo",
-  "en": "Logo"
- },
- "reset": {
-  "de": "Standardwerte",
-  "en": "Defaults"
- },
- "appearance": {
-  "de": "Gestaltung",
-  "en": "Appearance"
- },
- "colors": {
-  "de": "Farbpalette",
-  "en": "Colour palette"
- },
- "accent": {
-  "de": "Akzent",
-  "en": "Accent"
- },
- "ink": {
-  "de": "Text",
-  "en": "Text"
- },
- "paper": {
-  "de": "Seitenfläche",
-  "en": "Page background"
- },
- "surface": {
-  "de": "Panel",
-  "en": "Panel"
- },
- "type": {
-  "de": "Typografie",
-  "en": "Typography"
- },
- "font": {
-  "de": "Schriftfamilie",
-  "en": "Font family"
- },
- "system": {
-  "de": "Sans Serif",
-  "en": "Sans serif"
- },
- "serif": {
-  "de": "Serif",
-  "en": "Serif"
- },
- "mono": {
-  "de": "Monospace",
-  "en": "Monospace"
- },
- "fontSize": {
-  "de": "Grundschrift",
-  "en": "Body size"
- },
- "titleSize": {
-  "de": "Titelgröße",
-  "en": "Title size"
- },
- "spacing": {
-  "de": "Abstände & Konturen",
-  "en": "Spacing & corners"
- },
- "radius": {
-  "de": "Eckenradius",
-  "en": "Corner radius"
- },
- "space": {
-  "de": "Elementabstand",
-  "en": "Element gap"
- },
- "margin": {
-  "de": "Außenabstand",
-  "en": "Outer margin"
- },
- "padding": {
-  "de": "Innenabstand",
-  "en": "Inner padding"
- },
- "shadow": {
-  "de": "Schatten",
-  "en": "Shadow"
- },
- "none": {
-  "de": "Kein",
-  "en": "None"
- },
- "soft": {
-  "de": "Sanft",
-  "en": "Soft"
- },
- "deep": {
-  "de": "Kräftig",
-  "en": "Deep"
- },
- "header": {
-  "de": "Seitenkopf",
-  "en": "Header"
- },
- "sticky": {
-  "de": "Sticky",
-  "en": "Sticky"
- },
- "fixed": {
-  "de": "Fixiert",
-  "en": "Fixed"
- },
- "normal": {
-  "de": "Im Seitenfluss",
-  "en": "In page flow"
- },
- "side": {
-  "de": "Seitenmenü",
-  "en": "Side menu"
- },
- "auto": {
-  "de": "Automatisch",
-  "en": "Automatic"
- },
- "expanded": {
-  "de": "Ausgeklappt",
-  "en": "Expanded"
- },
- "rail": {
-  "de": "Symbolleiste",
-  "en": "Icon rail"
- },
- "drawer": {
-  "de": "Schublade",
-  "en": "Drawer"
- },
- "preview": {
-  "de": "Live-Vorschau",
-  "en": "Live preview"
- },
- "palette": {
-  "de": "Design speichern",
-  "en": "Save design"
- },
- "logoReset": {
-  "de": "Logo entfernen",
-  "en": "Remove logo"
- },
- "rank": {
-  "de": "Position",
-  "en": "Position"
- },
- "id": {
-  "de": "Kennung",
-  "en": "ID"
- },
- "price": {
-  "de": "Preis (€)",
-  "en": "Price (€)"
- },
- "active": {
-  "de": "Im Shop sichtbar",
-  "en": "Visible in store"
- },
- "kind": {
-  "de": "Produkttyp",
-  "en": "Product type"
- },
- "description": {
-  "de": "Beschreibung",
-  "en": "Description"
- },
- "status": {
-  "de": "Status",
-  "en": "Status"
- },
- "noResults": {
-  "de": "Keine passenden Objekte gefunden.",
-  "en": "No matching objects found."
- },
- "searchPrompt": {
-  "de": "Objekte, Material oder Kategorie suchen",
-  "en": "Search objects, materials or categories"
- },
- "searchGo": {
-  "de": "Suchen",
-  "en": "Search"
- },
- "noAccess": {
-  "de": "Dieser Bereich ist für die Shop-Verwaltung reserviert.",
-  "en": "This area is reserved for shop administrators."
- },
- "missing": {
-  "de": "Seite nicht gefunden.",
-  "en": "Page not found."
- },
- "loading": {
-  "de": "Wird geladen …",
-  "en": "Loading…"
- },
- "support": {
-  "de": "Information",
-  "en": "Information"
- },
- "footerLine": {
-  "de": "Designobjekte für den Alltag.",
-  "en": "Design objects for everyday life."
- },
- "language": {
-  "de": "Sprache",
-  "en": "Language"
- },
- "accountNew": {
-  "de": "Shopprofil anlegen",
-  "en": "Create shop profile"
- },
- "noProfile": {
-  "de": "Du hast noch kein Shopprofil.",
-  "en": "You haven’t created a shop profile yet."
- },
- "allDesign": {
-  "de": "Gestaltung öffnen",
-  "en": "Open layout editor"
- },
- "backAdmin": {
-  "de": "Zur Verwaltung",
-  "en": "Back to admin"
- },
- "checkoutSummary": {
-  "de": "Bestellübersicht",
-  "en": "Order summary"
- },
- "catalogSearch": {
-  "de": "Kollektion durchsuchen",
-  "en": "Search collection"
- },
- "legalDemo": {
-  "de": "Angaben für diesen Demoshop",
-  "en": "Information for this demo store"
- },
- "imprintBody": {
-  "de": "Formwerk ist eine illustrative Shopmarke für die WebAssembler-Referenzanwendung. Dieser Shop bietet keine Waren zum Verkauf an. Vor einem öffentlichen Verkaufsstart müssen Betreibername, ladungsfähige Anschrift und Kontaktangaben ergänzt werden.",
-  "en": "Formwerk is an illustrative brand for the WebAssembler reference application. This shop does not offer goods for sale. Operator identity, postal address and contact information must be supplied before a commercial launch."
- },
- "termsBody": {
-  "de": "Bestellungen dienen ausschließlich dem Test des Bestellablaufs. Es findet keine Zahlung oder Lieferung statt. Preise und Produktdaten sind Beispieldaten.",
-  "en": "Orders are used to test the checkout flow. No payment or delivery takes place. Prices and product information are sample data."
- },
- "privacyBody": {
-  "de": "Der Shop speichert Profil, Warenkorb und eingegebene Testbestellungen. Hochgeladene Produktbilder und Logos werden im Dateispeicher abgelegt. Bitte verwende für Testbestellungen Beispieldaten. Betreiberangaben, Fristen und Kontakt für Datenschutzanfragen sind vor einem Verkaufsstart zu ergänzen.",
-  "en": "The shop stores profiles, carts and submitted test orders. Uploaded product photos and logos are kept in file storage. Please use sample addresses for test orders. Operator details, retention periods and a privacy contact must be supplied before commercial use."
- },
- "q1": {
-  "de": "Kann ich hier echte Produkte bestellen?",
-  "en": "Can I buy real products here?"
- },
- "a1": {
-  "de": "Du kannst den gesamten Bestellablauf ausprobieren. Die Produkte sind Muster, Zahlungen und Versand sind deaktiviert.",
-  "en": "You can try the full checkout flow. Products are samples, and payment and shipping are disabled."
- },
- "q2": {
-  "de": "Wo finde ich meine Bestellungen?",
-  "en": "Where can I find my orders?"
- },
- "a2": {
-  "de": "Unter „Mein Konto“ findest du die Bestellungen deiner aktuellen Anmeldung. Gäste sehen ihre Bestellungen im selben Browser.",
-  "en": "Open My account to see orders for your current sign-in. Guests can view their orders in the same browser."
- },
- "q3": {
-  "de": "Wie ändere ich die Sprache?",
-  "en": "How do I change the language?"
- },
- "a3": {
-  "de": "Oben im Seitenkopf kannst du zwischen Deutsch und Englisch wechseln. Dein Warenkorb bleibt erhalten.",
-  "en": "Use the language switcher in the header to choose German or English. Your cart stays with you."
- },
- "q4": {
-  "de": "Kann ich das Design ändern?",
-  "en": "Can I change the design?"
- },
- "a4": {
-  "de": "Als Administrator kannst du im Layout-Editor Farben, Typografie, Abstände und das Logo anpassen.",
-  "en": "Admins can use the layout editor to change colours, type, spacing and the logo."
- },
- "errGeneric": {
-  "de": "Die Aktion konnte nicht abgeschlossen werden.",
-  "en": "This action could not be completed."
- },
- "errField": {
-  "de": "Bitte prüfe das Feld „{field}“.",
-  "en": "Please check the {field} field."
- },
- "errNetwork": {
-  "de": "Verbindung unterbrochen. Bitte erneut versuchen.",
-  "en": "Connection interrupted. Please try again."
- },
- "errCart": {
-  "de": "Der Warenkorb oder ein Produkt wurde geändert. Bitte prüfe die aktuellen Angaben.",
-  "en": "The cart or a product changed. Please check the latest details."
- },
- "errImage": {
-  "de": "Bitte verwende ein JPEG-, PNG- oder WebP-Bild bis 2 MB.",
-  "en": "Choose a JPEG, PNG or WebP image up to 2 MB."
- },
- "errLogin": {
-  "de": "Bitte melde dich zuerst an.",
-  "en": "Please sign in first."
- },
- "errEmpty": {
-  "de": "Dein Warenkorb ist leer.",
-  "en": "Your cart is empty."
- },
- "unavailable": {
-  "de": "Nicht mehr verfügbar",
-  "en": "No longer available"
- },
- "brandDesign": {
-  "de": "Markenauftritt",
-  "en": "Brand identity"
- },
- "goAccount": {
-  "de": "Zum Konto",
-  "en": "Open account"
- },
- "detailsPanel": {
-  "de": "Objektdetails",
-  "en": "Object details"
- },
- "skip": {
-  "de": "Zum Inhalt",
-  "en": "Skip to content"
- },
- "plus": {
-  "de": "Menge erhöhen",
-  "en": "Increase quantity"
- },
- "minus": {
-  "de": "Menge verringern",
-  "en": "Decrease quantity"
- },
- "productName": {
-  "de": "Produktname",
-  "en": "Product name"
- },
- "files": {
-  "de": "Dateien",
-  "en": "Files"
- },
- "countryHint": {
-  "de": "Testbestellung ohne Versand",
-  "en": "Test order without shipping"
- },
- "designMenu": {
-  "de": "Ansichten",
-  "en": "Views"
- },
- "source": {
-  "de": "Framework-Quellcode",
-  "en": "Framework source"
- },
- "fit": {
-  "de": "Darstellung",
-  "en": "Display"
- },
- "invalidForm": {
-  "de": "Bitte fülle alle Pflichtfelder gültig aus.",
-  "en": "Please fill in all required fields correctly."
- },
- "pageNav": {
-  "de": "Hauptnavigation",
-  "en": "Main navigation"
- },
- "moreInfo": {
-  "de": "Details",
-  "en": "Details"
- },
- "uploadDone": {
-  "de": "Bild hochgeladen. Speichern übernimmt die Änderung.",
-  "en": "Image uploaded. Save to apply the change."
- },
- "cartChange": {
-  "de": "Warenkorb aktualisiert.",
-  "en": "Cart updated."
- },
- "contact": {
-  "de": "Kontakt",
-  "en": "Contact"
- },
- "reload": {
-  "de": "Neu laden",
-  "en": "Reload"
- },
- "noMedia": {
-  "de": "Kein eigenes Logo",
-  "en": "No custom logo"
- },
- "mobileLang": {
-  "de": "English",
-  "en": "Deutsch"
- },
- "book": {
-  "de": "Über diese Kollektion",
-  "en": "About the collection"
- },
- "footer": {
-  "de": "Fußbereich",
-  "en": "Footer"
- },
- "catalogExport": {
-  "de": "Katalog als ZIP exportieren",
-  "en": "Export catalogue as ZIP"
- },
- "archiveReady": {
-  "de": "ZIP herunterladen",
-  "en": "Download ZIP"
- },
- "workingExport": {
-  "de": "Katalog wird exportiert …",
-  "en": "Exporting catalogue…"
- },
- "jobFailed": {
-  "de": "Export fehlgeschlagen. Bitte erneut versuchen.",
-  "en": "Export failed. Please try again."
- },
- "jobPending": {
-  "de": "Der Export läuft weiter. Status erneut prüfen.",
-  "en": "The export is still running. Check its status again."
- }
+  "home": {
+    "de": "Startseite",
+    "en": "Home"
+  },
+  "catalog": {
+    "de": "Kollektion",
+    "en": "Collection"
+  },
+  "categories": {
+    "de": "Kategorien",
+    "en": "Categories"
+  },
+  "category": {
+    "de": "Kategorie",
+    "en": "Category"
+  },
+  "product": {
+    "de": "Produkt",
+    "en": "Product"
+  },
+  "search": {
+    "de": "Suche",
+    "en": "Search"
+  },
+  "cart": {
+    "de": "Warenkorb",
+    "en": "Cart"
+  },
+  "checkout": {
+    "de": "Kasse",
+    "en": "Checkout"
+  },
+  "receipt": {
+    "de": "Bestellung",
+    "en": "Order"
+  },
+  "account": {
+    "de": "Mein Konto",
+    "en": "My account"
+  },
+  "login": {
+    "de": "Anmelden",
+    "en": "Sign in"
+  },
+  "register": {
+    "de": "Registrieren",
+    "en": "Register"
+  },
+  "admin": {
+    "de": "Verwaltung",
+    "en": "Admin"
+  },
+  "editor": {
+    "de": "Layout-Editor",
+    "en": "Layout editor"
+  },
+  "faq": {
+    "de": "Service & FAQ",
+    "en": "Service & FAQ"
+  },
+  "imprint": {
+    "de": "Impressum",
+    "en": "Imprint"
+  },
+  "terms": {
+    "de": "Bedingungen",
+    "en": "Terms"
+  },
+  "privacy": {
+    "de": "Datenschutz",
+    "en": "Privacy"
+  },
+  "menu": {
+    "de": "Menü",
+    "en": "Menu"
+  },
+  "close": {
+    "de": "Schließen",
+    "en": "Close"
+  },
+  "service": {
+    "de": "Service",
+    "en": "Service"
+  },
+  "all": {
+    "de": "Alle Objekte",
+    "en": "All objects"
+  },
+  "light": {
+    "de": "Licht",
+    "en": "Lighting"
+  },
+  "table": {
+    "de": "Tisch",
+    "en": "Tableware"
+  },
+  "living": {
+    "de": "Wohnen",
+    "en": "Living"
+  },
+  "desk": {
+    "de": "Schreibtisch",
+    "en": "Desk"
+  },
+  "heroSmall": {
+    "de": "Die Studiokollektion",
+    "en": "The studio collection"
+  },
+  "heroTitle": {
+    "de": "Objekte mit",
+    "en": "Objects with"
+  },
+  "heroItalic": {
+    "de": "Charakter.",
+    "en": "character."
+  },
+  "heroText": {
+    "de": "Leuchten, Keramik und Alltagsobjekte. Ausgewählt für ihre Form, ihr Material und ihren Platz im Alltag.",
+    "en": "Lighting, ceramics and everyday objects. Selected for their form, their material and the place they hold in daily life."
+  },
+  "explore": {
+    "de": "Kollektion entdecken",
+    "en": "Explore collection"
+  },
+  "curated": {
+    "de": "Die Kollektion",
+    "en": "The collection"
+  },
+  "sort": {
+    "de": "Sortieren",
+    "en": "Sort by"
+  },
+  "featured": {
+    "de": "Kuratierte Auswahl",
+    "en": "Curated selection"
+  },
+  "low": {
+    "de": "Preis aufsteigend",
+    "en": "Price: low to high"
+  },
+  "high": {
+    "de": "Preis absteigend",
+    "en": "Price: high to low"
+  },
+  "nameSort": {
+    "de": "Name A–Z",
+    "en": "Name A–Z"
+  },
+  "objects": {
+    "de": "{n} Objekte",
+    "en": "{n} objects"
+  },
+  "oneObject": {
+    "de": "1 Objekt",
+    "en": "1 object"
+  },
+  "details": {
+    "de": "Details ansehen",
+    "en": "View details"
+  },
+  "previous": {
+    "de": "Zurück",
+    "en": "Back"
+  },
+  "more": {
+    "de": "Weitere Objekte",
+    "en": "More objects"
+  },
+  "material": {
+    "de": "Material",
+    "en": "Material"
+  },
+  "size": {
+    "de": "Maße",
+    "en": "Dimensions"
+  },
+  "qty": {
+    "de": "Anzahl",
+    "en": "Quantity"
+  },
+  "add": {
+    "de": "In den Warenkorb",
+    "en": "Add to cart"
+  },
+  "added": {
+    "de": "Zum Warenkorb hinzugefügt.",
+    "en": "Added to your cart."
+  },
+  "empty": {
+    "de": "Dein Warenkorb ist leer.",
+    "en": "Your cart is empty."
+  },
+  "shopAgain": {
+    "de": "Zur Kollektion",
+    "en": "Browse collection"
+  },
+  "sum": {
+    "de": "Gesamt",
+    "en": "Total"
+  },
+  "subtotal": {
+    "de": "Zwischensumme",
+    "en": "Subtotal"
+  },
+  "remove": {
+    "de": "Entfernen",
+    "en": "Remove"
+  },
+  "continue": {
+    "de": "Zur Kasse",
+    "en": "Continue to checkout"
+  },
+  "demoPay": {
+    "de": "Testbestellung aufgeben",
+    "en": "Place test order"
+  },
+  "demoNote": {
+    "de": "Dies ist ein Demoshop. Es erfolgen weder Zahlung noch Versand.",
+    "en": "This is a demo store. No payment is taken and no items are shipped."
+  },
+  "payment": {
+    "de": "Zahlungsart",
+    "en": "Payment method"
+  },
+  "demoMethod": {
+    "de": "Testzahlung · 0 € Belastung",
+    "en": "Test payment · no charge"
+  },
+  "delivery": {
+    "de": "Lieferadresse",
+    "en": "Delivery address"
+  },
+  "email": {
+    "de": "E-Mail-Adresse",
+    "en": "Email address"
+  },
+  "name": {
+    "de": "Vollständiger Name",
+    "en": "Full name"
+  },
+  "street": {
+    "de": "Straße und Hausnummer",
+    "en": "Street and number"
+  },
+  "postal": {
+    "de": "Postleitzahl",
+    "en": "Postal code"
+  },
+  "city": {
+    "de": "Ort",
+    "en": "City"
+  },
+  "country": {
+    "de": "Land",
+    "en": "Country"
+  },
+  "DE": {
+    "de": "Deutschland",
+    "en": "Germany"
+  },
+  "AT": {
+    "de": "Österreich",
+    "en": "Austria"
+  },
+  "NL": {
+    "de": "Niederlande",
+    "en": "Netherlands"
+  },
+  "accept": {
+    "de": "Ich akzeptiere die Bedingungen der Testbestellung.",
+    "en": "I accept the test order terms."
+  },
+  "thanks": {
+    "de": "Bestellung erfasst.",
+    "en": "Order received."
+  },
+  "orderNo": {
+    "de": "Bestellnummer",
+    "en": "Order number"
+  },
+  "orders": {
+    "de": "Bestellungen",
+    "en": "Orders"
+  },
+  "noOrders": {
+    "de": "Bisher liegen keine Bestellungen vor.",
+    "en": "No orders yet."
+  },
+  "new": {
+    "de": "Eingegangen",
+    "en": "Received"
+  },
+  "prepared": {
+    "de": "Vorbereitet",
+    "en": "Prepared"
+  },
+  "complete": {
+    "de": "Abgeschlossen",
+    "en": "Completed"
+  },
+  "date": {
+    "de": "Datum",
+    "en": "Date"
+  },
+  "signed": {
+    "de": "Angemeldet als",
+    "en": "Signed in as"
+  },
+  "signupInfo": {
+    "de": "Lege dein Shopprofil mit deiner bestätigten Anmeldeadresse an.",
+    "en": "Create your shop profile using your verified sign-in email."
+  },
+  "authInfo": {
+    "de": "Verwende dein ChatGPT-Konto für den Zugang zu deinem Shopprofil.",
+    "en": "Use your ChatGPT account to access your shop profile."
+  },
+  "authGo": {
+    "de": "Mit ChatGPT anmelden",
+    "en": "Sign in with ChatGPT"
+  },
+  "saveProfile": {
+    "de": "Shopprofil speichern",
+    "en": "Save shop profile"
+  },
+  "signout": {
+    "de": "Abmelden",
+    "en": "Sign out"
+  },
+  "products": {
+    "de": "Produkte",
+    "en": "Products"
+  },
+  "ordersTab": {
+    "de": "Bestellungen",
+    "en": "Orders"
+  },
+  "newProduct": {
+    "de": "Produkt anlegen",
+    "en": "New product"
+  },
+  "edit": {
+    "de": "Bearbeiten",
+    "en": "Edit"
+  },
+  "save": {
+    "de": "Speichern",
+    "en": "Save"
+  },
+  "saved": {
+    "de": "Gespeichert.",
+    "en": "Saved."
+  },
+  "cancel": {
+    "de": "Abbrechen",
+    "en": "Cancel"
+  },
+  "image": {
+    "de": "Bild",
+    "en": "Image"
+  },
+  "upload": {
+    "de": "Bild hochladen",
+    "en": "Upload image"
+  },
+  "uploadHint": {
+    "de": "JPEG, PNG oder WebP · bis 2 MB",
+    "en": "JPEG, PNG or WebP · up to 2 MB"
+  },
+  "brand": {
+    "de": "Markenname",
+    "en": "Brand name"
+  },
+  "logo": {
+    "de": "Logo",
+    "en": "Logo"
+  },
+  "reset": {
+    "de": "Standardwerte",
+    "en": "Defaults"
+  },
+  "appearance": {
+    "de": "Gestaltung",
+    "en": "Appearance"
+  },
+  "colors": {
+    "de": "Farbpalette",
+    "en": "Colour palette"
+  },
+  "accent": {
+    "de": "Akzent",
+    "en": "Accent"
+  },
+  "ink": {
+    "de": "Text",
+    "en": "Text"
+  },
+  "paper": {
+    "de": "Seitenfläche",
+    "en": "Page background"
+  },
+  "surface": {
+    "de": "Panel",
+    "en": "Panel"
+  },
+  "type": {
+    "de": "Typografie",
+    "en": "Typography"
+  },
+  "font": {
+    "de": "Schriftfamilie",
+    "en": "Font family"
+  },
+  "system": {
+    "de": "Sans Serif",
+    "en": "Sans serif"
+  },
+  "serif": {
+    "de": "Serif",
+    "en": "Serif"
+  },
+  "mono": {
+    "de": "Monospace",
+    "en": "Monospace"
+  },
+  "fontSize": {
+    "de": "Grundschrift",
+    "en": "Body size"
+  },
+  "titleSize": {
+    "de": "Titelgröße",
+    "en": "Title size"
+  },
+  "spacing": {
+    "de": "Abstände & Konturen",
+    "en": "Spacing & corners"
+  },
+  "radius": {
+    "de": "Eckenradius",
+    "en": "Corner radius"
+  },
+  "space": {
+    "de": "Elementabstand",
+    "en": "Element gap"
+  },
+  "margin": {
+    "de": "Außenabstand",
+    "en": "Outer margin"
+  },
+  "padding": {
+    "de": "Innenabstand",
+    "en": "Inner padding"
+  },
+  "shadow": {
+    "de": "Schatten",
+    "en": "Shadow"
+  },
+  "none": {
+    "de": "Kein",
+    "en": "None"
+  },
+  "soft": {
+    "de": "Sanft",
+    "en": "Soft"
+  },
+  "deep": {
+    "de": "Kräftig",
+    "en": "Deep"
+  },
+  "header": {
+    "de": "Seitenkopf",
+    "en": "Header"
+  },
+  "sticky": {
+    "de": "Sticky",
+    "en": "Sticky"
+  },
+  "fixed": {
+    "de": "Fixiert",
+    "en": "Fixed"
+  },
+  "normal": {
+    "de": "Im Seitenfluss",
+    "en": "In page flow"
+  },
+  "side": {
+    "de": "Seitenmenü",
+    "en": "Side menu"
+  },
+  "auto": {
+    "de": "Automatisch",
+    "en": "Automatic"
+  },
+  "expanded": {
+    "de": "Ausgeklappt",
+    "en": "Expanded"
+  },
+  "rail": {
+    "de": "Symbolleiste",
+    "en": "Icon rail"
+  },
+  "drawer": {
+    "de": "Schublade",
+    "en": "Drawer"
+  },
+  "preview": {
+    "de": "Live-Vorschau",
+    "en": "Live preview"
+  },
+  "palette": {
+    "de": "Design speichern",
+    "en": "Save design"
+  },
+  "logoReset": {
+    "de": "Logo entfernen",
+    "en": "Remove logo"
+  },
+  "rank": {
+    "de": "Position",
+    "en": "Position"
+  },
+  "id": {
+    "de": "Kennung",
+    "en": "ID"
+  },
+  "price": {
+    "de": "Preis (€)",
+    "en": "Price (€)"
+  },
+  "active": {
+    "de": "Im Shop sichtbar",
+    "en": "Visible in store"
+  },
+  "kind": {
+    "de": "Produkttyp",
+    "en": "Product type"
+  },
+  "description": {
+    "de": "Beschreibung",
+    "en": "Description"
+  },
+  "status": {
+    "de": "Status",
+    "en": "Status"
+  },
+  "noResults": {
+    "de": "Keine passenden Objekte gefunden.",
+    "en": "No matching objects found."
+  },
+  "searchPrompt": {
+    "de": "Objekte, Material oder Kategorie suchen",
+    "en": "Search objects, materials or categories"
+  },
+  "searchGo": {
+    "de": "Suchen",
+    "en": "Search"
+  },
+  "noAccess": {
+    "de": "Dieser Bereich ist für die Shop-Verwaltung reserviert.",
+    "en": "This area is reserved for shop administrators."
+  },
+  "missing": {
+    "de": "Seite nicht gefunden.",
+    "en": "Page not found."
+  },
+  "loading": {
+    "de": "Wird geladen …",
+    "en": "Loading…"
+  },
+  "support": {
+    "de": "Information",
+    "en": "Information"
+  },
+  "footerLine": {
+    "de": "Designobjekte für den Alltag.",
+    "en": "Design objects for everyday life."
+  },
+  "language": {
+    "de": "Sprache",
+    "en": "Language"
+  },
+  "accountNew": {
+    "de": "Shopprofil anlegen",
+    "en": "Create shop profile"
+  },
+  "noProfile": {
+    "de": "Du hast noch kein Shopprofil.",
+    "en": "You haven’t created a shop profile yet."
+  },
+  "allDesign": {
+    "de": "Gestaltung öffnen",
+    "en": "Open layout editor"
+  },
+  "backAdmin": {
+    "de": "Zur Verwaltung",
+    "en": "Back to admin"
+  },
+  "checkoutSummary": {
+    "de": "Bestellübersicht",
+    "en": "Order summary"
+  },
+  "catalogSearch": {
+    "de": "Kollektion durchsuchen",
+    "en": "Search collection"
+  },
+  "legalDemo": {
+    "de": "Angaben für diesen Demoshop",
+    "en": "Information for this demo store"
+  },
+  "imprintBody": {
+    "de": "Formwerk ist eine illustrative Shopmarke für die WebAssembler-Referenzanwendung. Dieser Shop bietet keine Waren zum Verkauf an. Vor einem öffentlichen Verkaufsstart müssen Betreibername, ladungsfähige Anschrift und Kontaktangaben ergänzt werden.",
+    "en": "Formwerk is an illustrative brand for the WebAssembler reference application. This shop does not offer goods for sale. Operator identity, postal address and contact information must be supplied before a commercial launch."
+  },
+  "termsBody": {
+    "de": "Bestellungen dienen ausschließlich dem Test des Bestellablaufs. Es findet keine Zahlung oder Lieferung statt. Preise und Produktdaten sind Beispieldaten.",
+    "en": "Orders are used to test the checkout flow. No payment or delivery takes place. Prices and product information are sample data."
+  },
+  "privacyBody": {
+    "de": "Der Shop speichert Profil, Warenkorb und eingegebene Testbestellungen. Hochgeladene Produktbilder und Logos werden im Dateispeicher abgelegt. Bitte verwende für Testbestellungen Beispieldaten. Betreiberangaben, Fristen und Kontakt für Datenschutzanfragen sind vor einem Verkaufsstart zu ergänzen.",
+    "en": "The shop stores profiles, carts and submitted test orders. Uploaded product photos and logos are kept in file storage. Please use sample addresses for test orders. Operator details, retention periods and a privacy contact must be supplied before commercial use."
+  },
+  "q1": {
+    "de": "Kann ich hier echte Produkte bestellen?",
+    "en": "Can I buy real products here?"
+  },
+  "a1": {
+    "de": "Du kannst den gesamten Bestellablauf ausprobieren. Die Produkte sind Muster, Zahlungen und Versand sind deaktiviert.",
+    "en": "You can try the full checkout flow. Products are samples, and payment and shipping are disabled."
+  },
+  "q2": {
+    "de": "Wo finde ich meine Bestellungen?",
+    "en": "Where can I find my orders?"
+  },
+  "a2": {
+    "de": "Unter „Mein Konto“ findest du die Bestellungen deiner aktuellen Anmeldung. Gäste sehen ihre Bestellungen im selben Browser.",
+    "en": "Open My account to see orders for your current sign-in. Guests can view their orders in the same browser."
+  },
+  "q3": {
+    "de": "Wie ändere ich die Sprache?",
+    "en": "How do I change the language?"
+  },
+  "a3": {
+    "de": "Oben im Seitenkopf kannst du zwischen Deutsch und Englisch wechseln. Dein Warenkorb bleibt erhalten.",
+    "en": "Use the language switcher in the header to choose German or English. Your cart stays with you."
+  },
+  "q4": {
+    "de": "Kann ich das Design ändern?",
+    "en": "Can I change the design?"
+  },
+  "a4": {
+    "de": "Als Administrator kannst du im Layout-Editor Farben, Typografie, Abstände und das Logo anpassen.",
+    "en": "Admins can use the layout editor to change colours, type, spacing and the logo."
+  },
+  "errGeneric": {
+    "de": "Die Aktion konnte nicht abgeschlossen werden.",
+    "en": "This action could not be completed."
+  },
+  "errField": {
+    "de": "Bitte prüfe das Feld „{field}“.",
+    "en": "Please check the {field} field."
+  },
+  "errNetwork": {
+    "de": "Verbindung unterbrochen. Bitte erneut versuchen.",
+    "en": "Connection interrupted. Please try again."
+  },
+  "errCart": {
+    "de": "Der Warenkorb oder ein Produkt wurde geändert. Bitte prüfe die aktuellen Angaben.",
+    "en": "The cart or a product changed. Please check the latest details."
+  },
+  "errImage": {
+    "de": "Bitte verwende ein JPEG-, PNG- oder WebP-Bild bis 2 MB.",
+    "en": "Choose a JPEG, PNG or WebP image up to 2 MB."
+  },
+  "errLogin": {
+    "de": "Bitte melde dich zuerst an.",
+    "en": "Please sign in first."
+  },
+  "errEmpty": {
+    "de": "Dein Warenkorb ist leer.",
+    "en": "Your cart is empty."
+  },
+  "unavailable": {
+    "de": "Nicht mehr verfügbar",
+    "en": "No longer available"
+  },
+  "brandDesign": {
+    "de": "Markenauftritt",
+    "en": "Brand identity"
+  },
+  "goAccount": {
+    "de": "Zum Konto",
+    "en": "Open account"
+  },
+  "detailsPanel": {
+    "de": "Objektdetails",
+    "en": "Object details"
+  },
+  "skip": {
+    "de": "Zum Inhalt",
+    "en": "Skip to content"
+  },
+  "plus": {
+    "de": "Menge erhöhen",
+    "en": "Increase quantity"
+  },
+  "minus": {
+    "de": "Menge verringern",
+    "en": "Decrease quantity"
+  },
+  "productName": {
+    "de": "Produktname",
+    "en": "Product name"
+  },
+  "files": {
+    "de": "Dateien",
+    "en": "Files"
+  },
+  "countryHint": {
+    "de": "Testbestellung ohne Versand",
+    "en": "Test order without shipping"
+  },
+  "designMenu": {
+    "de": "Ansichten",
+    "en": "Views"
+  },
+  "source": {
+    "de": "Framework-Quellcode",
+    "en": "Framework source"
+  },
+  "fit": {
+    "de": "Darstellung",
+    "en": "Display"
+  },
+  "invalidForm": {
+    "de": "Bitte fülle alle Pflichtfelder gültig aus.",
+    "en": "Please fill in all required fields correctly."
+  },
+  "pageNav": {
+    "de": "Hauptnavigation",
+    "en": "Main navigation"
+  },
+  "moreInfo": {
+    "de": "Details",
+    "en": "Details"
+  },
+  "uploadDone": {
+    "de": "Bild hochgeladen. Speichern übernimmt die Änderung.",
+    "en": "Image uploaded. Save to apply the change."
+  },
+  "cartChange": {
+    "de": "Warenkorb aktualisiert.",
+    "en": "Cart updated."
+  },
+  "contact": {
+    "de": "Kontakt",
+    "en": "Contact"
+  },
+  "reload": {
+    "de": "Neu laden",
+    "en": "Reload"
+  },
+  "noMedia": {
+    "de": "Kein eigenes Logo",
+    "en": "No custom logo"
+  },
+  "mobileLang": {
+    "de": "English",
+    "en": "Deutsch"
+  },
+  "book": {
+    "de": "Über diese Kollektion",
+    "en": "About the collection"
+  },
+  "footer": {
+    "de": "Fußbereich",
+    "en": "Footer"
+  },
+  "catalogExport": {
+    "de": "Katalog als ZIP exportieren",
+    "en": "Export catalogue as ZIP"
+  },
+  "archiveReady": {
+    "de": "ZIP herunterladen",
+    "en": "Download ZIP"
+  },
+  "workingExport": {
+    "de": "Katalog wird exportiert …",
+    "en": "Exporting catalogue…"
+  },
+  "jobFailed": {
+    "de": "Export fehlgeschlagen. Bitte erneut versuchen.",
+    "en": "Export failed. Please try again."
+  },
+  "jobPending": {
+    "de": "Der Export läuft weiter. Status erneut prüfen.",
+    "en": "The export is still running. Check its status again."
+  },
+  "password": {
+    "de": "Passwort",
+    "en": "Password"
+  },
+  "badCredentials": {
+    "de": "E-Mail oder Passwort ist falsch.",
+    "en": "Email or password is incorrect."
+  },
+  "accountExists": {
+    "de": "Konto konnte nicht angelegt werden.",
+    "en": "Could not create the account."
+  },
+  "tryLater": {
+    "de": "Bitte versuche es später erneut.",
+    "en": "Please try again later."
+  },
+  "reference": {
+    "en": "Reference",
+    "de": "Referenz"
+  },
+  "checkoutLogin": {
+    "en": "Sign in or create an account to place your order. Your basket will be saved.",
+    "de": "Melde dich an oder erstelle ein Konto, um zu bestellen. Dein Warenkorb bleibt erhalten."
+  },
+  "components": {
+    "de": "Komponenten",
+    "en": "Components"
+  },
+  "cards": {
+    "de": "Karten",
+    "en": "Cards"
+  },
+  "tableView": {
+    "de": "Tabelle",
+    "en": "Table"
+  },
+  "passkey": {
+    "en": "Passkey",
+    "de": "Passkey"
+  },
+  "invoicePdf": {
+    "de": "Rechnung als PDF",
+    "en": "Download invoice PDF"
+  },
+  "emailInvoice": {
+    "de": "Rechnung per E-Mail",
+    "en": "Email invoice"
+  },
+  "emailQueued": {
+    "de": "Versand eingereiht.",
+    "en": "Email queued."
+  },
+  "addPasskey": {
+    "de": "Passkey hinzufügen",
+    "en": "Add passkey"
+  },
+  "passkeyConfirm": {
+    "de": "Bestätige die Anmeldung mit deinem Passkey.",
+    "en": "Confirm sign-in with your passkey."
+  },
+  "passkeyDone": {
+    "de": "Bestätigt. Kehre zum anfragenden Client zurück.",
+    "en": "Confirmed. Return to the client that requested sign-in."
+  },
+  "confirm": {
+    "de": "Bestätigen",
+    "en": "Confirm"
+  },
+  "mailUnavailable": {
+    "de": "E-Mail-Versand ist derzeit nicht verfügbar. Das PDF kannst du herunterladen.",
+    "en": "Email is currently unavailable. You can download the PDF."
+  },
+  "securityFailure": {
+    "de": "Die Bestätigung ist fehlgeschlagen oder abgelaufen. Bitte melde dich erneut an.",
+    "en": "Confirmation failed or expired. Please sign in again."
+  },
+  "featureUnavailable": {
+    "de": "Diese Funktion ist derzeit nicht verfügbar.",
+    "en": "This feature is currently unavailable."
+  },
+  "mediaFormat": {
+    "de": "Die Aufnahme konnte nicht verarbeitet werden.",
+    "en": "The recording could not be processed."
+  },
+  "recordingLimit": {
+    "de": "Das Aufnahmelimit ist erreicht.",
+    "en": "The recording limit has been reached."
+  }
 }

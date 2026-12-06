@@ -1,0 +1,171 @@
+[
+  {
+    "id": "comments",
+    "args": [],
+    "value": "a#b\"#"
+  },
+  {
+    "id": "precedence",
+    "args": [],
+    "value": [
+      7,
+      9,
+      3,
+      -2,
+      2.5,
+      true
+    ]
+  },
+  {
+    "id": "shortCircuit",
+    "args": [],
+    "value": [
+      false,
+      true
+    ]
+  },
+  {
+    "id": "unicodeLength",
+    "args": [],
+    "value": [
+      7,
+      2
+    ]
+  },
+  {
+    "id": "missing",
+    "args": [
+      {}
+    ],
+    "value": null
+  },
+  {
+    "id": "switchList",
+    "args": [],
+    "value": "match"
+  },
+  {
+    "id": "eachWhile",
+    "args": [],
+    "value": 10
+  },
+  {
+    "id": "truthy",
+    "args": [],
+    "value": true
+  },
+  {
+    "id": "equality",
+    "args": [
+      {
+        "a": [
+          1
+        ],
+        "b": 2
+      },
+      {
+        "b": 2,
+        "a": [
+          1
+        ]
+      },
+      {
+        "a": [
+          1
+        ],
+        "b": 3
+      }
+    ],
+    "value": [
+      true,
+      true
+    ]
+  },
+  {
+    "id": "hashEscape",
+    "args": [],
+    "value": [
+      "\\",
+      "#"
+    ]
+  },
+  {
+    "id": "emptyReturn",
+    "args": [],
+    "value": null
+  },
+  {
+    "id": "strictDivide",
+    "args": [],
+    "error": "Non-finite result"
+  },
+  {
+    "id": "numericTypes",
+    "args": [],
+    "error": "Expected numeric operands"
+  },
+  {
+    "id": "unknownName",
+    "args": [],
+    "error": "Unknown name"
+  },
+  {
+    "id": "budget",
+    "args": [],
+    "error": "Execution budget exceeded"
+  },
+  {
+    "id": "badExpression",
+    "syntax": [
+      3,
+      17
+    ]
+  },
+  {
+    "id": "unterminated",
+    "syntax": [
+      3,
+      10
+    ]
+  },
+  {
+    "id": "badSignature",
+    "syntax": [
+      2,
+      9
+    ]
+  },
+  {
+    "id": "missingEnd",
+    "syntax": [
+      4,
+      1
+    ]
+  },
+  {
+    "id": "reserved",
+    "syntax": [
+      3,
+      12
+    ]
+  },
+  {
+    "id": "interface",
+    "syntax": [
+      4,
+      1
+    ]
+  },
+  {
+    "id": "instances",
+    "args": [
+      [
+        {
+          "price": 3400,
+          "qty": 2
+        }
+      ]
+    ],
+    "value": 13600
+  }
+]

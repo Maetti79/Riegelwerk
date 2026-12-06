@@ -196,5 +196,27 @@
     "headers": {
       "Cache-Control": "private, no-store"
     }
+  },
+  {
+    "name": "components",
+    "paths": {
+      "de": "komponenten",
+      "en": "components"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "passkey",
+    "paths": {
+      "de": "passkey",
+      "en": "passkey"
+    },
+    "header": "compact",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
   }
 ]

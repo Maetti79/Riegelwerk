@@ -1,0 +1,11 @@
+class InvoiceDelivery
+  method queue(id)
+    return job.enqueue("invoice.email", id, 0, id)
+  end
+  method status(id)
+    return job.status(id)
+  end
+  method run(id, context)
+    return mail.invoice(id)
+  end
+end

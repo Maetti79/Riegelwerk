@@ -1,0 +1,178 @@
+#include "formwerk.hpp"
+#include <openssl/evp.h>
+#include <regex>
+
+namespace wa {
+namespace {
+Json fieldSchema(const Json &rule) {
+  const auto tag = rule.at(0).get<std::string>();
+  if (tag == "int" || tag == "optionalInt")
+    return {{"type", "integer"}, {"minimum", rule[1]}, {"maximum", rule[2]}};
+  if (tag == "bool" || tag == "true") {
+    Json s = {{"type", "boolean"}};
+    if (tag == "true")
+      s["const"] = true;
+    return s;
+  }
+  if (tag == "locale")
+    return {{"type", "object"},
+            {"properties",
+             {{"de", {{"type", "string"}}}, {"en", {{"type", "string"}}}}},
+            {"required", {"de", "en"}}};
+  Json s = {{"type", "string"}};
+  if (tag == "text" || tag == "password") {
+    s["minLength"] = rule[1];
+    s["maxLength"] = rule[2];
+  } else if (tag == "oneOf") {
+    s["enum"] = Json::array();
+    for (size_t i = 1; i < rule.size(); ++i)
+      s["enum"].push_back(rule[i]);
+  } else if (tag == "email")
+    s["format"] = "email";
+  else if (tag == "uuid")
+    s["format"] = "uuid";
+  else if (tag == "slug")
+    s["pattern"] = "^[a-z0-9][a-z0-9-]{0,59}$";
+  else if (tag == "color")
+    s["pattern"] = "^#[a-fA-F0-9]{6}$";
+  else if (tag == "base64")
+    s["contentEncoding"] = "base64";
+  return s;
+}
+} // namespace
+std::string decode64(const std::string &data) {
+  if (data.empty() || data.size() > 2 * 1024 * 1024 || data.size() % 4)
+    throw RequestError(400, "encoding");
+  auto first = data.find('=');
+  if (first != data.npos && (data.size() - first > 2 ||
+                             data.find_first_not_of('=', first) != data.npos))
+    throw RequestError(400, "encoding");
+  auto len = data.find_first_not_of(
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=");
+  if (len != data.npos)
+    throw RequestError(400, "encoding");
+  std::string raw(data.size() / 4 * 3, '\0');
+  auto n = EVP_DecodeBlock(reinterpret_cast<unsigned char *>(raw.data()),
+                           reinterpret_cast<const unsigned char *>(data.data()),
+                           data.size());
+  if (n < 0)
+    throw RequestError(400, "encoding");
+  raw.resize(n - (first == data.npos ? 0 : data.size() - first));
+  return raw;
+}
+Json Formwerk::catalog(bool machine) const {
+  Json list = Json::array();
+  for (const auto &[name, op] : operations.items()) {
+    Json props = Json::object(), required = Json::array();
+    auto form = op.value("form", "");
+    if (!form.empty())
+      for (const auto &[key, rule] : schemas.at(form).items()) {
+        if (machine &&
+            (form == "login" || form == "signup" || form == "passkey.enroll") &&
+            (key == "email" || key == "password"))
+          continue;
+        props[key] = fieldSchema(rule);
+        if (rule[0] != "optionalInt")
+          required.push_back(key);
+      }
+    Json schema = {
+        {"type", "object"}, {"properties", props}, {"required", required}};
+    auto description = op.at("description").get<std::string>();
+    if (machine &&
+        (form == "login" || form == "signup" || form == "passkey.enroll"))
+      description += " Uses credentials configured in the MCP client.";
+    list.push_back({{"name", name},
+                    {"kind", op.at("kind")},
+                    {"access", op.at("access")},
+                    {"description", description},
+                    {"inputSchema", schema}});
+  }
+  return list;
+}
+Reply Formwerk::perform(const CustomerSession &me, const std::string &name,
+                        const Json &value, bool secure, const std::string &peer,
+                        const std::string *upload) {
+  if (!operations.contains(name))
+    throw RequestError(404, "missing");
+  const auto &op = operations.at(name);
+  auto handler = op.at("handler").get<std::string>();
+  if (op.at("access") == "customer" && me.user.empty())
+    throw RequestError(401, "login");
+  if (op.at("access") == "admin" && !me.admin)
+    throw RequestError(403, "adminOnly");
+  auto args = value.is_null() ? Json::object() : value;
+  if (!args.is_object())
+    throw RequestError(400, "form");
+  if (name.starts_with("passkey.")) {
+    Reply r;
+    r.value = {{"value", passkeyAction(me, name, args)},
+               {"commands", Json::array()}};
+    return r;
+  }
+  if (name.starts_with("recording.")) {
+    Reply r;
+    r.value = {{"value", recordingAction(me, name, args)},
+               {"commands", Json::array()}};
+    return r;
+  }
+  if (name.starts_with("invoice.") || (name == "task.get" && !me.admin)) {
+    Reply r;
+    r.value = {{"value", invoiceAction(me, name, args)},
+               {"commands", Json::array()}};
+    return r;
+  }
+  if (handler == "signup" || handler == "login" || handler == "complete" ||
+      handler == "logout") {
+    if ((handler == "login" || handler == "signup") &&
+        (!args.contains("email") || !args["email"].is_string() ||
+         !args.contains("password") || !args["password"].is_string()))
+      throw RequestError(400, "credentialsRequired");
+    if (handler == "signup" &&
+        (!args.contains("name") || !args["name"].is_string()))
+      throw RequestError(400, "field.name");
+    auto r = auth(me, handler, args, secure, peer);
+    r.value = {{"value", r.value.is_object()
+                             ? r.value
+                             : Json{{"signed", handler != "logout"}}},
+               {"commands", Json::array()}};
+    return r;
+  }
+  if (handler == "events" && args.contains("after") &&
+      (!args.at("after").is_number_integer() || args.at("after") < 0 ||
+       args.at("after") > 2147483647))
+    throw RequestError(400, "field.after");
+  if (handler == "exportCatalog" || handler == "jobStatus" ||
+      handler == "orderStatus") {
+    auto key = handler == "exportCatalog" ? "key" : "id";
+    if (!args.contains(key) || !args.at(key).is_string() ||
+        args.at(key).get_ref<const std::string &>().empty() ||
+        args.at(key).get_ref<const std::string &>().size() > 160)
+      throw RequestError(400, "form");
+  }
+  if (handler == "orderStatus" &&
+      (!args.contains("status") || !args.at("status").is_string()))
+    throw RequestError(400, "field.status");
+  std::optional<std::string> binary;
+  if (handler == "upload" && !upload) {
+    if (!args.contains("data") || !args.at("data").is_string())
+      throw RequestError(400, "image");
+    binary = decode64(args.at("data"));
+    upload = &*binary;
+  }
+  Reply r;
+  r.value = action(me, handler, args, upload);
+  if (handler == "upload")
+    r.value["value"] =
+        "/media/" +
+        fs::path(r.value.at("value").get<std::string>()).filename().string();
+  return r;
+}
+std::string Formwerk::canonical(const std::string &alias) const {
+  if (operations.contains(alias))
+    return alias;
+  for (const auto &[name, op] : operations.items())
+    if (op.at("handler") == alias)
+      return name;
+  throw RequestError(404, "missing");
+}
+} // namespace wa

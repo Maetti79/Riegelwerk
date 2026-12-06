@@ -1,0 +1,54 @@
+{
+  "sources": [
+    "shop.wa",
+    "views.wa",
+    "http.wa",
+    "jobs.wa",
+    "native-jobs.wa"
+  ],
+  "assetVersionFile": "assets.json",
+  "storefront": {
+    "routes": "routes.json",
+    "messages": "messages.json",
+    "design": "design.json",
+    "forms": "forms.json",
+    "operations": "operations.json"
+  },
+  "routes": {},
+  "actions": {},
+  "jobs": {
+    "catalog.export": "CatalogExport.run",
+    "invoice.email": "InvoiceDelivery.run"
+  },
+  "collections": [
+    "products"
+  ],
+  "seeds": {
+    "products": "catalog.json"
+  },
+  "publicFiles": {
+    "/ui/app.js": "../public/app.js",
+    "/ui/framework.css": "../public/framework.css",
+    "/ui/icon.svg": "../public/icon.svg",
+    "/ui/icons.js": "../public/icons.js",
+    "/ui/shop.css": "../public/shop.css",
+    "/ui/views.js": "../public/views.js",
+    "/img/arc.webp": "../public/img/arc.webp",
+    "/img/column.webp": "../public/img/column.webp",
+    "/img/ember.webp": "../public/img/ember.webp",
+    "/img/flute.webp": "../public/img/flute.webp",
+    "/img/fold.webp": "../public/img/fold.webp",
+    "/img/hero.webp": "../public/img/hero.webp",
+    "/img/ripple.webp": "../public/img/ripple.webp",
+    "/framework/client.js": "../framework/client.js",
+    "/framework/ajax.js": "../framework/ajax.js",
+    "/framework/i18n.mjs": "../framework/i18n.mjs",
+    "/framework/router.mjs": "../framework/router.mjs",
+    "/ui/qr.js": "../public/qr.js",
+    "/ui/capture.js": "../public/capture.js",
+    "/ui/passkeys.js": "../public/passkeys.js",
+    "/ui/components.js": "../public/components.js",
+    "/ui/demo/studio.webm": "../public/demo/studio.webm",
+    "/ui/demo/chime.ogg": "../public/demo/chime.ogg"
+  }
+}

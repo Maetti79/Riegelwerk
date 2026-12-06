@@ -1,0 +1,9 @@
+class Case
+  method run()
+    if [] then
+      return not false
+    else
+      return false
+    end
+  end
+end

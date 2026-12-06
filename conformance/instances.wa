@@ -1,0 +1,21 @@
+interface Policy
+  method total(items)
+end
+class Price implements Policy
+  method init(factor)
+    set self.factor = factor
+  end
+  method total(items)
+    let total = 0
+    for each item in items
+      set total = total + item.price * item.qty * self.factor
+    end
+    return total
+  end
+end
+class Case
+  method run(items)
+    let pricing = new Price(2)
+    return pricing.total(items)
+  end
+end

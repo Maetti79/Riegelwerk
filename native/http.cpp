@@ -1,11 +1,15 @@
 #include "app.hpp"
+#include "formwerk.hpp"
 #include <boost/asio.hpp>
+#include <boost/asio/ssl.hpp>
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
 #include <boost/beast/websocket.hpp>
+#include <boost/beast/websocket/ssl.hpp>
 #include <curl/curl.h>
 #include <iostream>
 #include <poll.h>
+#include <regex>
 #include <semaphore>
 #include <sys/socket.h>
 #include <utility>
@@ -54,7 +58,10 @@ Json query(const std::string &s) {
 }
 std::string mime(const fs::path &path) {
   static const std::map<std::string, std::string> types{
+      {".mjs", "text/javascript; charset=utf-8"},
       {".css", "text/css; charset=utf-8"},
+      {".webm", "video/webm"},
+      {".ogg", "audio/ogg"},
       {".js", "text/javascript; charset=utf-8"},
       {".svg", "image/svg+xml"},
       {".webp", "image/webp"},
@@ -78,9 +85,9 @@ Res response(int status, std::string type, std::string body) {
   r.prepare_payload();
   return r;
 }
-void origin(const Req &req) {
+void origin(const Req &req, bool tls) {
   auto o = value(req[http::field::origin]), h = value(req[http::field::host]);
-  if (!o.empty() && o != "http://" + h && o != "https://" + h)
+  if (!o.empty() && o != (tls ? "https://" : "http://") + h)
     throw RequestError(403, "Origin refused");
 }
 bool authorized(const Req &req) {
@@ -133,7 +140,20 @@ std::string uploaded(const Req &req) {
     throw RequestError(400, "Expected one file field");
   return data.substr(split + 4, tail - split - 4);
 }
-Res dispatch(App &app, const Req &req) {
+void shopHost(App &app, const Req &req, bool tls) {
+  if (!app.shop)
+    return;
+  const auto host = value(req[http::field::host]);
+  auto configured = app.settings.value("publicOrigin", "");
+  if (configured.empty() && getenv("WA_PUBLIC_ORIGIN"))
+    configured = getenv("WA_PUBLIC_ORIGIN");
+  if ((tls ? "https://" : "http://") + host != configured &&
+      !std::regex_match(
+          host,
+          std::regex(R"((127\.0\.0\.1|localhost|\[::1\])(:[0-9]{1,5})?)")))
+    throw RequestError(403, "origin");
+}
+Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
   auto target = value(req.target());
   if (target.size() > 4096 || !target.starts_with("/") ||
       target.starts_with("//"))
@@ -141,7 +161,101 @@ Res dispatch(App &app, const Req &req) {
   auto split = target.find('?');
   auto path = target.substr(0, split), method = value(req.method_string());
   if (method == "POST")
-    origin(req);
+    origin(req, tls);
+  if (app.shop && path == "/mcp") {
+    const auto host = value(req[http::field::host]);
+    const auto expected = (tls ? "https://" : "http://") + host;
+    auto conf = app.settings.value("publicOrigin", "");
+    const char *configured =
+        conf.empty() ? std::getenv("WA_PUBLIC_ORIGIN") : conf.c_str();
+
+    if (!((configured && expected == configured) ||
+          std::regex_match(
+              host,
+              std::regex(R"((127\.0\.0\.1|localhost|\[::1\])(:[0-9]{1,5})?)"))))
+      throw RequestError(403, "origin");
+    auto incoming = value(req[http::field::origin]);
+    if (!incoming.empty() && incoming != expected)
+      throw RequestError(403, "origin");
+    if (method != "POST") {
+      auto r = response(405, "text/plain", "");
+      r.set("Allow", "POST");
+      return r;
+    }
+    if (!value(req[http::field::content_type]).starts_with("application/json"))
+      throw RequestError(415, "form");
+    auto accept = value(req[http::field::accept]);
+    if (accept.find("application/json") == accept.npos ||
+        accept.find("text/event-stream") == accept.npos)
+      throw RequestError(406, "accept");
+    auto version = value(req["MCP-Protocol-Version"]);
+    if (!version.empty() && !mcpVersion(version))
+      throw RequestError(400, "version");
+    auto auth = value(req[http::field::authorization]);
+    auto token = Formwerk::tokenFromCookie(value(req[http::field::cookie]));
+    if (auth.starts_with("Bearer ")) {
+      token = auth.substr(7);
+      app.shop->session(token, false);
+    }
+    auto result = app.shop->mcp(req.body(), token, tls, peer, auth);
+    auto res = response(result.status, "application/json",
+                        result.bytes ? *result.bytes : result.value.dump());
+    for (const auto &[key, v] : result.headers)
+      res.set(key, v);
+    return res;
+  }
+  bool versioned =
+      !app.assetPrefix.empty() && path.starts_with(app.assetPrefix + "/");
+  if (versioned) {
+    path = path.substr(app.assetPrefix.size());
+    if (!app.publicFiles.contains(path))
+      throw RequestError(404, "missing");
+  }
+  if (method == "GET" && app.publicFiles.contains(path)) {
+    const auto &file = app.publicFiles.at(path);
+    auto res = response(200, mime(file),
+                        readPublicFile(file.parent_path(), file.filename()));
+    if (versioned)
+      res.set("Cache-Control", "public, max-age=31536000, immutable");
+    return res;
+  }
+  if (app.shop && !path.starts_with("/ui/") && !path.starts_with("/img/")) {
+    const auto cookies = value(req[http::field::cookie]);
+    auto token = Formwerk::tokenFromCookie(cookies);
+    auto auth = value(req[http::field::authorization]);
+    if (auth.starts_with("Bearer ")) {
+      token = auth.substr(7);
+      app.shop->session(token, false);
+    }
+    auto lang = cookies.find("wa_lang=de") != cookies.npos   ? "de"
+                : cookies.find("wa_lang=en") != cookies.npos ? "en"
+                : value(req[http::field::accept_language]).starts_with("en")
+                    ? "en"
+                    : "de";
+    if (method == "POST" && path != "/api/upload" &&
+        !value(req[http::field::content_type]).starts_with("application/json"))
+      throw RequestError(415, "form");
+    std::optional<std::string> upload;
+    if (method == "POST" && path == "/api/upload")
+      upload = uploaded(req);
+    auto result = app.shop->request(
+        method, path,
+        split == target.npos ? Json::object() : query(target.substr(split + 1)),
+        req.body(), token, tls, lang, peer, upload ? &*upload : nullptr);
+    auto res =
+        response(result.status, "application/json",
+                 result.bytes ? std::move(*result.bytes) : result.value.dump());
+    res.set(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; connect-src 'self'; img-src "
+        "'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; "
+        "base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    if (tls)
+      res.set("Strict-Transport-Security", "max-age=31536000");
+    for (const auto &[key, v] : result.headers)
+      res.set(key, v);
+    return res;
+  }
   if (method == "POST" && path == "/api/action") {
     auto body = Json::parse(req.body(), nullptr, false);
     return response(
@@ -198,36 +312,18 @@ Res dispatch(App &app, const Req &req) {
     res.prepare_payload();
     return res;
   }
-  if (method == "GET") {
-    auto mounts = app.config.value("assets", Json::object());
-    for (const auto &[prefix, dir] : mounts.items())
-      if (path.starts_with(prefix)) {
-        auto name = decode(path.substr(prefix.size()));
-        if (name.empty() || name.find('\0') != name.npos)
-          throw RequestError(404, "Missing asset");
-        auto root = fs::canonical(app.root / dir.get<std::string>());
-        auto file = fs::weakly_canonical(root / name);
-        auto rel = file.lexically_relative(root);
-        if (rel.empty() || rel.is_absolute() || *rel.begin() == ".." ||
-            !fs::is_regular_file(file))
-          throw RequestError(404, "Missing asset");
-        return response(200, mime(file), readText(file, 8 * 1024 * 1024));
-      }
-  }
   throw RequestError(404, "Not found");
 }
-void logError(const std::exception &e) {
-  if (auto p = dynamic_cast<const Error *>(&e))
-    std::cerr << p->where.file << ":" << p->where.line << ":" << p->where.column
-              << ": ";
-  std::cerr << e.what() << "\n";
-}
-void socketLoop(App &app, tcp::socket socket, const Req &request) {
+template <class Stream>
+void socketLoop(App &app, Stream &socket, asio::io_context &liveIO,
+                const Req &request) {
   bool admin = authorized(request);
-  asio::io_context liveIO;
-  auto protocol = socket.local_endpoint().protocol();
-  ws::stream<tcp::socket> stream(
-      tcp::socket(liveIO, protocol, socket.release()));
+  const auto token =
+      Formwerk::tokenFromCookie(value(request[http::field::cookie]));
+  if (app.shop)
+    app.shop->session(token, false);
+  Json watched = nullptr;
+  ws::stream<Stream &> stream(socket);
   stream.read_message_max(65536);
   stream.accept(request);
   auto send = [&](const Json &j) {
@@ -241,8 +337,14 @@ void socketLoop(App &app, tcp::socket socket, const Req &request) {
   bool pending = false, complete = false;
   boost::system::error_code readError;
   for (;;) {
-    for (auto &event : app.updates(cursor))
-      send(event);
+    for (auto &event : app.updates(cursor)) {
+      if (app.shop) {
+        send({{"type", "revision"}, {"revision", app.shop->generation()}});
+        if (auto cmd = app.shop->watch(watched))
+          send({{"type", "commands"}, {"commands", Json::array({*cmd})}});
+      } else
+        send(event);
+    }
     if (!pending) {
       buffer.consume(buffer.size());
       complete = false;
@@ -269,7 +371,29 @@ void socketLoop(App &app, tcp::socket socket, const Req &request) {
         throw RequestError(400, "Expected JSON");
       seq = msg.value("seq", Json(nullptr));
       auto type = msg.value("type", "");
-      if (type == "sync")
+      if (app.shop) {
+        auto me = app.shop->session(token, false);
+        if (type == "sync") {
+          send({{"type", "revision"}, {"revision", app.shop->generation()}});
+        } else if (type == "watch") {
+          watched = msg.value("field", Json(nullptr));
+          if (auto cmd = app.shop->watch(watched))
+            send({{"type", "commands"}, {"commands", Json::array({*cmd})}});
+        } else if (type == "action" && msg.contains("name") &&
+                   msg["name"].is_string()) {
+          auto name = app.shop->canonical(msg["name"]);
+          if (name.starts_with("account."))
+            throw RequestError(400, "useHttp");
+          send({{"type", "result"},
+                {"seq", seq},
+                {"result",
+                 app.shop
+                     ->perform(me, name, msg.value("input", Json(nullptr)),
+                               false, "")
+                     .value}});
+        } else
+          throw RequestError(400, "form");
+      } else if (type == "sync")
         send({{"type", "sync"}, {"revision", app.cursor()}});
       else if (type == "action")
         send({{"type", "result"},
@@ -277,23 +401,16 @@ void socketLoop(App &app, tcp::socket socket, const Req &request) {
               {"result", action(app, msg, admin)}});
       else
         throw RequestError(400, "Unknown message");
-    } catch (const RequestError &e) {
-      send({{"type", "error"},
-            {"seq", seq},
-            {"status", e.status},
-            {"error", e.what()}});
     } catch (const std::exception &e) {
-      logError(e);
-      send({{"type", "error"}, {"seq", seq}, {"error", "Action failed"}});
+      auto body = app.failure(e, "websocket");
+      body["type"] = "error";
+      body["seq"] = seq;
+      send(body);
     }
   }
 }
-void session(App &app, tcp::socket socket) {
-  timeval timeout{10, 0};
-  setsockopt(socket.native_handle(), SOL_SOCKET, SO_RCVTIMEO, &timeout,
-             sizeof(timeout));
-  setsockopt(socket.native_handle(), SOL_SOCKET, SO_SNDTIMEO, &timeout,
-             sizeof(timeout));
+template <class Stream>
+void session(App &app, Stream &socket, asio::io_context &local, bool tls) {
   beast::flat_buffer buf;
   http::request_parser<http::string_body> parser;
   parser.header_limit(16384);
@@ -310,24 +427,50 @@ void session(App &app, tcp::socket socket) {
   auto req = parser.release();
   Res res;
   try {
+    shopHost(app, req, tls);
     if (req.target() == "/live" && ws::is_upgrade(req)) {
-      origin(req);
-      socketLoop(app, std::move(socket), req);
+      origin(req, tls);
+      socketLoop(app, socket, local, req);
       return;
     }
-    res = dispatch(app, req);
-  } catch (const RequestError &e) {
-    res = response(e.status, "application/json",
-                   Json{{"error", e.what()}}.dump());
+    res = dispatch(app, req, tls,
+                   beast::get_lowest_layer(socket)
+                       .remote_endpoint()
+                       .address()
+                       .to_string());
   } catch (const std::exception &e) {
-    logError(e);
-    res = response(500, "application/json", R"({"error":"Request failed"})");
+    auto body = app.failure(e, "http");
+    res = response(body.at("status"), "application/json", body.dump());
+    res.set("X-Request-ID", body.at("reference").get<std::string>());
   }
-  if (socket.is_open())
+  if (tls)
+    res.set("Strict-Transport-Security", "max-age=31536000");
+  if (beast::get_lowest_layer(socket).is_open())
     http::write(socket, res, ec);
 }
 } // namespace
-void serve(App &app, const std::string &host, unsigned short port) {
+void serve(App &app, const std::string &host, unsigned short port,
+           const std::string &cert, const std::string &key, bool restricted) {
+  std::unique_ptr<asio::ssl::context> tls;
+  if (!cert.empty()) {
+    tls = std::make_unique<asio::ssl::context>(asio::ssl::context::tls_server);
+    auto *ctx = tls->native_handle();
+    if (SSL_CTX_set_min_proto_version(ctx, TLS1_3_VERSION) != 1 ||
+        SSL_CTX_set_max_proto_version(ctx, TLS1_3_VERSION) != 1)
+      throw std::runtime_error("TLS 1.3 unavailable");
+    if (SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768") != 1)
+      throw std::runtime_error("X25519MLKEM768 requires OpenSSL 3.5 or newer");
+    tls->set_password_callback([](auto, auto) { return std::string(); });
+    tls->use_certificate_chain_file(cert);
+    tls->use_private_key_file(key, asio::ssl::context::pem);
+    if (SSL_CTX_check_private_key(ctx) != 1)
+      throw std::runtime_error("Certificate and key do not match");
+  }
+  if (app.shop && !restricted && !asio::ip::make_address(host).is_loopback())
+    throw std::runtime_error("Public storefront requires --sandbox PROJECT");
+  if (app.shop && !tls && !asio::ip::make_address(host).is_loopback())
+    throw std::runtime_error(
+        "Public storefront listeners require TLS certificates");
   asio::io_context io;
   tcp::acceptor acceptor(io);
   tcp::endpoint address(asio::ip::make_address(host), port);
@@ -337,6 +480,7 @@ void serve(App &app, const std::string &host, unsigned short port) {
   acceptor.listen(64);
   asio::thread_pool pool(32);
   std::counting_semaphore<32> slots(32);
+  app.initLog();
   app.startJobs();
   std::cout << "Listening on " << host << ":"
             << acceptor.local_endpoint().port() << std::endl;
@@ -345,13 +489,49 @@ void serve(App &app, const std::string &host, unsigned short port) {
     acceptor.accept(socket);
     if (!slots.try_acquire()) {
       boost::system::error_code ec;
+      if (tls)
+        continue;
       auto r = response(503, "text/plain", "Server busy");
       http::write(socket, r, ec);
       continue;
     }
-    asio::post(pool, [&app, &slots, s = std::move(socket)]() mutable {
+    asio::post(pool, [&app, &slots, &tls, s = std::move(socket)]() mutable {
       try {
-        session(app, std::move(s));
+        asio::io_context local;
+        auto protocol = s.local_endpoint().protocol();
+        tcp::socket transport(local, protocol, s.release());
+        timeval timeout{10, 0};
+        for (int option : {SO_RCVTIMEO, SO_SNDTIMEO})
+          setsockopt(transport.native_handle(), SOL_SOCKET, option, &timeout,
+                     sizeof(timeout));
+        if (tls) {
+          asio::ssl::stream<tcp::socket> stream(std::move(transport), *tls);
+          // Bound stalled handshakes independently of HTTP timeouts.
+          asio::steady_timer timer(local, std::chrono::seconds(8));
+          boost::system::error_code handshake;
+          timer.async_wait([&](auto ec) {
+            if (!ec)
+              stream.lowest_layer().close();
+          });
+          stream.async_handshake(asio::ssl::stream_base::server, [&](auto ec) {
+            handshake = ec;
+            timer.cancel();
+          });
+          local.run();
+          if (!handshake) {
+            local.restart();
+            session(app, stream, local, true);
+            local.restart();
+            timer.expires_after(std::chrono::milliseconds(500));
+            timer.async_wait([&](auto ec) {
+              if (!ec)
+                stream.lowest_layer().close();
+            });
+            stream.async_shutdown([&](auto) { timer.cancel(); });
+            local.run();
+          }
+        } else
+          session(app, transport, local, false);
       } catch (const std::exception &) {
       }
       slots.release();

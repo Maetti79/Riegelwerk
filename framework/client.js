@@ -53,7 +53,7 @@ export function channel({
       if (!task) return;
       pending.delete(m.seq);
       clearTimeout(task.timer);
-      m.error ? task.reject(Error(m.error)) : task.resolve(m.result);
+      m.error ? task.reject(Object.assign(Error(m.error),{reference:m.reference})) : task.resolve(m.result);
     };
     ws.onclose = () => {
       for (const t of pending.values()) {

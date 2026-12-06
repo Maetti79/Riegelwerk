@@ -1,4 +1,5 @@
 const lines = {
+  table: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M3 14h18M10 4v16"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.6"/><path d="m16 16 4.5 4.5"/>',
   bag: '<path d="M5 8h14l1.2 12H3.8L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
   user: '<circle cx="12" cy="8" r="3.3"/><path d="M4.6 20a7.4 7.4 0 0 1 14.8 0"/>',

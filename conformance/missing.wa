@@ -1,0 +1,5 @@
+class Case
+  method run(record)
+    return record.missing.field
+  end
+end

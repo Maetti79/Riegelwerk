@@ -7,3 +7,8 @@ server/assets.generated.mjs
 .openai/hosting.json
 build/
 .wa-data/
+__pycache__/
+*.pyc
+.wa-keys/
+*.pem
+*.key

@@ -54,12 +54,12 @@ def req(port, path, body=None, admin=False):
 
 
 class Peer:
-    def __init__(self, port):
-        self.socket = socket.create_connection(("127.0.0.1", port), timeout=4)
+    def __init__(self, port, connection=None, cookie=""):
+        self.socket = connection or socket.create_connection(("127.0.0.1", port), timeout=4)
         self.stream = self.socket.makefile("rb")
         key = base64.b64encode(os.urandom(16)).decode()
         hello = (f"GET /live HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\n"
-                 f"Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n\r\n")
+                 f"Cookie: {cookie}\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n\r\n")
         self.socket.sendall(hello.encode())
         assert b" 101 " in self.stream.readline()
         while self.stream.readline() != b"\r\n":
@@ -74,9 +74,10 @@ class Peer:
 
     def send(self, value):
         body = json.dumps(value, separators=(",", ":")).encode()
-        assert len(body) < 126
+        assert len(body) <= 65535
+        size = bytes([128 | len(body)]) if len(body)<126 else bytes([254])+struct.pack("!H",len(body))
         mask = os.urandom(4)
-        self.socket.sendall(bytes([0x81, 128 | len(body)]) + mask +
+        self.socket.sendall(bytes([0x81]) + size + mask +
                             bytes(b ^ mask[i % 4] for i, b in enumerate(body)))
 
     def close(self):

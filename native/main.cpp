@@ -1,21 +1,47 @@
 #include "app.hpp"
+#include "formwerk.hpp"
+#include "vault.hpp"
 #include <charconv>
 #include <csignal>
 #include <curl/curl.h>
 #include <iostream>
+#include <sys/stat.h>
 
 int main(int argc, char **argv) {
   using namespace wa;
   try {
+    umask(0077);
     std::signal(SIGPIPE, SIG_IGN);
     if (argc == 2 && std::string(argv[1]) == "lsp") {
       languageServer();
       return 0;
     }
+    if (argc == 4 && std::string(argv[1]) == "config" &&
+        std::string(argv[2]) == "init") {
+      initSettings(argv[3]);
+      return 0;
+    }
+    if (argc == 4 && std::string(argv[1]) == "keys") {
+      std::string op = argv[2];
+      if (op != "init" && op != "rotate")
+        throw std::runtime_error("Use wa keys init|rotate DIRECTORY");
+      wa::Vault::initialize(argv[3], op == "rotate");
+      std::cout << "Key store ready\n";
+      return 0;
+    }
+    if (argc == 6 && std::string(argv[1]) == "grant-admin" &&
+        std::string(argv[3]) == "--data") {
+      App shop(argv[2], argv[4]);
+      if (!shop.shop)
+        throw std::runtime_error("Storefront required");
+      shop.shop->grant(argv[5]);
+      return 0;
+    }
     if (argc < 3)
       throw std::runtime_error(
           "Usage: wa check FILE | wa run FILE Class.method '[args]' | wa serve "
-          "APP.json [--host IP] [--port PORT] [--data DIR] | wa lsp");
+          "APP.json [--host IP] [--port PORT] [--data DIR] [--tls-cert "
+          "chain.pem --tls-key key.pem] | wa lsp");
     std::string cmd = argv[1], file = argv[2];
     if (cmd == "check") {
       auto p = compile(readText(file), file);
@@ -24,6 +50,10 @@ int main(int argc, char **argv) {
     }
     if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK)
       throw std::runtime_error("HTTP initialization failed");
+    if (cmd == "mcp" && argc == 3) {
+      mcpClient(file);
+      return 0;
+    }
     if (cmd == "run" && (argc == 4 || argc == 5)) {
       auto args = Json::parse(argc == 5 ? argv[4] : "[]");
       if (file.ends_with(".json")) {
@@ -36,7 +66,7 @@ int main(int argc, char **argv) {
     }
     if (cmd != "serve")
       throw std::runtime_error("Unknown command or invalid arguments");
-    std::string host = "127.0.0.1", data = ".wa-data";
+    std::string host = "127.0.0.1", data = "", cert, key, sandbox;
     unsigned port = 8080;
     for (int i = 3; i < argc; i += 2) {
       if (i + 1 == argc)
@@ -46,6 +76,14 @@ int main(int argc, char **argv) {
         host = v;
       else if (k == "--data")
         data = v;
+      else if (k == "--config")
+        setenv("WA_CONFIG", v.c_str(), 1);
+      else if (k == "--sandbox")
+        sandbox = v;
+      else if (k == "--tls-cert" && !v.empty())
+        cert = v;
+      else if (k == "--tls-key" && !v.empty())
+        key = v;
       else if (k == "--port") {
         auto [end, ec] = std::from_chars(v.data(), v.data() + v.size(), port);
         if (ec != std::errc{} || end != v.data() + v.size() || port > 65535)
@@ -53,8 +91,17 @@ int main(int argc, char **argv) {
       } else
         throw std::runtime_error("Unknown option " + k);
     }
+    if (cert.empty() != key.empty())
+      throw std::runtime_error("Specify both --tls-cert and --tls-key");
+    if (data.empty())
+      data = privateSettings()
+                 .value("database", Json::object())
+                 .value("directory", ".wa-data");
+    if (!sandbox.empty())
+      restrictFiles(sandbox, data);
     App application(file, data);
-    serve(application, host, static_cast<unsigned short>(port));
+    serve(application, host, static_cast<unsigned short>(port), cert, key,
+          !sandbox.empty());
   } catch (const Error &e) {
     std::cerr << e.where.file << ":" << e.where.line << ":" << e.where.column
               << ": " << e.what() << "\n";

@@ -1,0 +1,123 @@
+"""Exercise the same operations through REST, MCP, WebSocket and stdio."""
+import base64
+import http.client
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import tempfile
+import unittest
+import uuid
+from test_storefront import BIN, ROOT, SHOP, Client, Server
+from tests import Peer
+
+CREDS={"name":"New Customer","email":"new@example.test","password":"unique-private-passphrase!"}
+def order():
+    return dict(name="New Customer", email="shipping@example.test", street="Street 42", postal="10115",
+                city="Berlin", country="DE", terms=True, key=str(uuid.uuid4()))
+
+class ActionTests(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.path=Path(tmp.name)
+        self.addCleanup(tmp.cleanup)
+        self.server=Server(self.path)
+        self.addCleanup(self.server.close)
+        self.client=Client(self.server)
+        self.basic="Basic "+base64.b64encode((CREDS["email"]+":"+CREDS["password"]).encode()).decode()
+
+    def api(self,name,args=None):
+        return self.client.request("/api/v1/actions/"+name,{} if args is None else args)
+
+    def mcp(self,method,params,cookie="",basic=False,ident=1):
+        conn=http.client.HTTPConnection("127.0.0.1",self.server.port)
+        headers={"Accept":"application/json, text/event-stream","Content-Type":"application/json"}
+        if cookie:headers["Cookie"]=cookie
+        if basic:headers["Authorization"]=self.basic
+        msg={"jsonrpc":"2.0","method":method,"params":params}
+        if ident is not None:msg["id"]=ident
+        try:
+            conn.request("POST","/mcp",json.dumps(msg),headers)
+            res=conn.getresponse();data=res.read();return res.status,json.loads(data) if data else None,res.getheader("Set-Cookie","").split(";")[0]
+        finally:conn.close()
+
+    def test_api_guest_register_login_and_events(self):
+        listing=self.client.request("/api/v1/actions")[1]["actions"]
+        self.assertEqual(next(x for x in listing if x["name"]=="order.place")["access"],"customer")
+        self.assertTrue(self.api("products.list")[1]["value"])
+        add={"id":"ripple","qty":2,"key":str(uuid.uuid4())}
+        self.assertEqual(self.api("basket.add",add)[1]["value"],{"ripple":2})
+        self.assertEqual(self.api("basket.add",add)[1]["value"],{"ripple":2})
+        status,body,_=self.api("order.place",order())
+        self.assertEqual(status,401);self.assertEqual(body["next"],["account.login","account.register"])
+        self.assertEqual(self.api("account.register",CREDS)[0],200)
+        self.assertEqual(self.api("basket.get")[1]["value"],{"ripple":2})
+        form=order();receipt=self.api("order.place",form)[1]["value"]
+        self.assertEqual(self.api("order.place",form)[1]["value"],receipt)
+        events=self.api("events.list")[1]["value"]
+        self.assertEqual([e["name"] for e in events["events"]],["basket.updated","account.registered","order.placed"])
+        self.assertEqual(self.api("events.list",{"after":events["cursor"]})[1]["value"]["events"],[])
+        self.assertEqual(self.api("account.logout")[0],200)
+        self.assertEqual(self.api("events.list")[1]["value"]["events"],[])
+        self.assertEqual(self.api("account.login",{"email":CREDS["email"],"password":CREDS["password"]})[0],200)
+        self.assertTrue(self.api("shop.state")[1]["value"]["orders"])
+
+    def test_mcp_signup_checkout_and_api_interop(self):
+        p={"clientInfo":{"name":"native-test","version":"1"},"capabilities":{},"protocolVersion":"2025-11-25"}
+        self.assertEqual(self.mcp("initialize",p)[1]["result"]["protocolVersion"],p["protocolVersion"])
+        self.assertEqual(self.mcp("notifications/initialized",{},ident=None)[0],202)
+        tools=self.mcp("tools/list",{})[1]["result"]["tools"]
+        self.assertEqual(next(t for t in tools if t["name"]=="account.register")["inputSchema"]["required"],["name"])
+        def call(name,args,cookie="",basic=False):
+            _,rpc,new=self.mcp("tools/call",{"name":name,"arguments":args},cookie,basic)
+            return rpc["result"],new
+        _,guest=call("products.list",{})
+        self.assertTrue(guest)
+        self.assertFalse(call("basket.add",{"id":"arc","qty":1,"key":str(uuid.uuid4())},guest)[0]["isError"])
+        denied=call("order.place",order(),guest)[0]["structuredContent"]
+        self.assertEqual(denied["status"],401)
+        self.assertEqual(call("admin.overview",{},guest)[0]["structuredContent"]["status"],403)
+        ok,signed=call("account.register",{"name":CREDS["name"]},guest,True)
+        self.assertFalse(ok["isError"]);self.assertNotEqual(signed,guest)
+        self.assertEqual(call("basket.get",{},signed)[0]["structuredContent"]["value"],{"arc":1})
+        conn=http.client.HTTPConnection("127.0.0.1",self.server.port)
+        conn.request("POST","/api/v1/actions/order.place",json.dumps(order()),{"Content-Type":"application/json","Cookie":signed})
+        res=conn.getresponse();self.assertEqual(res.status,200);self.assertIn("id",json.load(res)["value"]);conn.close()
+        self.assertFalse(call("account.logout",{},signed)[0]["isError"])
+        self.assertFalse(call("account.login",{},basic=True)[0]["isError"])
+
+    def test_stdio_client_and_websocket_gate(self):
+        env={**os.environ,"WA_MCP_EMAIL":CREDS["email"],"WA_MCP_PASSWORD":CREDS["password"]}
+        def tool(i,name,args):return {"jsonrpc":"2.0","id":i,"method":"tools/call","params":{"name":name,"arguments":args}}
+        msgs=[{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"stdio","version":"1"},"protocolVersion":"2025-11-25"}},
+              tool(1,"basket.add",{"id":"ripple","qty":1,"key":str(uuid.uuid4())}),tool(2,"account.register",{"name":"Local client"}),tool(3,"basket.get",{}),
+              tool(4,"account.logout",{}),tool(5,"account.login",{}),tool(6,"order.place",order())]
+        res=subprocess.run([BIN,"mcp",self.server.origin],input="".join(json.dumps(m)+"\n" for m in msgs),capture_output=True,env=env,text=True,timeout=15,check=True)
+        replies=[json.loads(line)["result"] for line in res.stdout.splitlines()]
+        self.assertEqual(len(replies),len(msgs));self.assertTrue(all(not r.get("isError") for r in replies))
+        self.assertEqual(replies[3]["structuredContent"]["value"],{"ripple":1})
+        self.assertNotIn(CREDS["password"],res.stdout+res.stderr)
+        self.client.request("/de");cookie="wa_session="+next(iter(self.client.jar)).value
+        peer=Peer(self.server.port,cookie=cookie)
+        try:
+            peer.send({"type":"action","seq":5,"name":"order.place","input":order()})
+            err=peer.read();self.assertEqual(err["status"],401);self.assertIn("reference",err)
+        finally:peer.close()
+
+    def test_only_declared_files_and_private_log(self):
+        self.assertEqual(self.client.request("/ui/app.js")[0],200)
+        self.assertEqual(self.client.request("/img/arc.webp")[0],200)
+        for path in ["/ui/notes.txt","/ui/operations.json","/uploads/wa.sqlite","/error.log","/framework/parser.mjs","/shop/app.json","/img/"]:
+            self.assertEqual(self.client.request(path)[0],404,path)
+        code,err,_=self.api("account.login",{"email":CREDS["email"],"password":CREDS["password"]})
+        self.assertEqual(code,401)
+        log=self.server.data/"error.log"
+        self.assertEqual(log.stat().st_mode & 0o777,0o600)
+        lines=[json.loads(l) for l in log.read_text().splitlines()]
+        self.assertIn(err["reference"],[r["reference"] for r in lines])
+        self.assertNotIn(CREDS["password"],log.read_text());self.assertNotIn(CREDS["email"],log.read_text())
+        self.assertEqual(set(lines[-1]),{"time","channel","reference","status","code"})
+
+if __name__=="__main__":
+    unittest.main(verbosity=2)

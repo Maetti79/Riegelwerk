@@ -1,0 +1,212 @@
+#include "formwerk.hpp"
+#include "sql.hpp"
+#include "vault.hpp"
+#include <algorithm>
+#include <regex>
+
+namespace wa {
+namespace {
+std::string normalizeEmail(const Json &value) {
+  if (!value.is_string())
+    throw RequestError(400, "field.email");
+  auto s = value.get<std::string>();
+  if (s.size() > 254 ||
+      !std::regex_match(
+          s, std::regex(R"([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63})")))
+    throw RequestError(400, "field.email");
+  std::transform(s.begin(), s.end(), s.begin(),
+                 [](unsigned char c) { return std::tolower(c); });
+  return s;
+}
+std::string fingerprint(const Vault &vault, const std::string &email) {
+  return vault.index("formwerk.account.email.v1", email);
+}
+std::string contactKey(const std::string &id) {
+  return "formwerk/account/" + id + "/contact/v1";
+}
+void throttle(sqlite3 *db, const std::string &key, int limit) {
+  Query(db, "DELETE FROM login_limits WHERE until<=unixepoch()").row();
+  Query(db,
+        "INSERT INTO login_limits VALUES(?,1,unixepoch()+300) ON CONFLICT(id) "
+        "DO UPDATE SET attempts=attempts+1",
+        {key})
+      .row();
+  Query q(db, "SELECT attempts FROM login_limits WHERE id=?", {key});
+  q.row();
+  if (sqlite3_column_int(q.s, 0) > limit)
+    throw RequestError(429, "busy");
+}
+} // namespace
+std::string Formwerk::tokenFromCookie(const std::string &cookie) {
+  static const std::regex re("(?:^|; *)wa_session=([a-f0-9]{64})(?:;|$)");
+  std::smatch m;
+  return std::regex_search(cookie, m, re) ? m[1].str() : "";
+}
+std::string Formwerk::cookie(const std::string &token, bool secure) const {
+  return "wa_session=" + token + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
+         (token.empty() ? "0" : "604800") + (secure ? "; Secure" : "");
+}
+CustomerSession Formwerk::session(const std::string &token, bool create) const {
+  Connection c(app.data / "wa.sqlite");
+  CustomerSession me;
+  if (!token.empty()) {
+    Query q(c.db,
+            "SELECT s.owner,coalesce(u.id,''),u.contact,u.admin FROM "
+            "customer_sessions s LEFT JOIN customer_accounts u ON "
+            "s.owner='u:'||u.id WHERE s.hash=? AND s.expires>unixepoch()",
+            {app.sessionIndex(token)});
+    if (q.row()) {
+      me.token = token;
+      me.owner = q.text(0);
+      me.user = q.text(1);
+      me.admin = sqlite3_column_int(q.s, 3) == 1;
+      if (!me.user.empty()) {
+        auto contact =
+            app.vault->open(contactKey(me.user), Json::parse(q.text(2)));
+        me.email = contact.at("email");
+        me.name = contact.at("name");
+      }
+      return me;
+    }
+  }
+  if (!create)
+    throw RequestError(401, "login");
+  me.owner = "g:" + randomHex(16);
+  me.token = randomHex(32);
+  me.fresh = true;
+  Query(c.db, "DELETE FROM customer_sessions WHERE expires<=unixepoch()").row();
+  Query(c.db, "INSERT INTO customer_sessions VALUES(?,?,unixepoch()+604800)",
+        {app.sessionIndex(me.token), me.owner})
+      .row();
+  return me;
+}
+Reply Formwerk::auth(const CustomerSession &me, const std::string &mode,
+                     const Json &input, bool secure, const std::string &peer) {
+  Connection c(app.data / "wa.sqlite");
+  Reply reply;
+  if (mode == "logout") {
+    Query(c.db, "DELETE FROM customer_sessions WHERE hash=?",
+          {app.sessionIndex(me.token)})
+        .row();
+    reply.headers["Set-Cookie"] = cookie("", secure);
+    reply.value = true;
+    return reply;
+  }
+  if (mode != "login" && mode != "signup" && mode != "complete")
+    throw RequestError(404, "missing");
+  if (!me.user.empty() || !input.is_object())
+    throw RequestError(400, "form");
+  std::string id, encoded, contact, email, idx;
+  if (mode != "complete") {
+    email = normalizeEmail(input.value("email", Json(nullptr)));
+    idx = fingerprint(*app.vault, email);
+    std::string password = input.value("password", std::string());
+    if (password.size() < 1 || password.size() > 1024 ||
+        (mode == "signup" && password.size() < 12))
+      throw RequestError(400, "field.password");
+    throttle(c.db, app.vault->index("auth.peer", peer), 80);
+    throttle(c.db, app.vault->index("auth.identifier", idx), 20);
+    if (mode == "signup") {
+      std::string name = input.value("name", std::string());
+      if (name.size() < 2 || name.size() > 100 ||
+          name.find_first_not_of(" \t\n\r") == name.npos)
+        throw RequestError(400, "field.name");
+      id = randomHex(16);
+      encoded = hashPassword(password);
+      contact =
+          app.vault->seal(contactKey(id), {{"email", email}, {"name", name}})
+              .dump();
+    } else {
+      {
+        Query q(c.db,
+                "SELECT id,password_hash FROM customer_accounts WHERE "
+                "email_index=?",
+                {idx});
+        if (q.row()) {
+          id = q.text(0);
+          encoded = q.text(1);
+        }
+      }
+      static const std::string dummy = hashPassword(randomHex(24));
+      if (!verifyPassword(password, id.empty() ? dummy : encoded) || id.empty())
+        throw RequestError(401, "credentials");
+    }
+  }
+  Transaction tx(c);
+  if (mode == "login") {
+    Query k(c.db, "SELECT id FROM passkeys WHERE user=? LIMIT 1", {id});
+    if (k.row()) {
+      reply.value = newChallenge(c.db, me, id, false);
+      tx.commit();
+      return reply;
+    }
+  }
+  if (mode == "complete") {
+    auto ticket = input.value("ticket", "");
+    Query q(c.db,
+            "SELECT user FROM webauthn_requests WHERE id=? AND guest=? AND "
+            "mode='get' AND ok=1 AND expires>unixepoch()",
+            {tokenHash(ticket), app.sessionIndex(me.token)});
+    if (!q.row())
+      throw RequestError(401, "passkeyPending");
+    id = q.text(0);
+    Query(c.db, "DELETE FROM webauthn_requests WHERE id=?", {tokenHash(ticket)})
+        .row();
+  }
+  Query(c.db,
+        "DELETE FROM customer_sessions WHERE hash=? AND owner=? AND "
+        "expires>unixepoch()",
+        {app.sessionIndex(me.token), me.owner})
+      .row();
+  if (sqlite3_changes(c.db) != 1)
+    throw RequestError(401, "login");
+  if (mode == "signup") {
+    Query(c.db,
+          "INSERT OR IGNORE INTO "
+          "customer_accounts(id,email_index,password_hash,contact,admin) "
+          "VALUES(?,?,?,?,0)",
+          {id, idx, encoded, contact})
+        .row();
+    if (sqlite3_changes(c.db) != 1)
+      throw RequestError(409, "accountExists");
+  }
+  auto owner = "u:" + id;
+  Query(c.db, "UPDATE shop_events SET owner=? WHERE owner=?", {owner, me.owner})
+      .row();
+  Query(c.db, "INSERT INTO shop_events(owner,name,detail) VALUES(?,?,'{}')",
+        {owner,
+         mode == "signup" ? "account.registered" : "account.authenticated"})
+      .row();
+  Query(c.db,
+        "INSERT OR IGNORE INTO basket_requests SELECT ?,key,product,qty FROM "
+        "basket_requests WHERE owner=?",
+        {owner, me.owner})
+      .row();
+  Query(c.db, "DELETE FROM basket_requests WHERE owner=?", {me.owner}).row();
+  Query(c.db,
+        "INSERT INTO basket(owner,product,qty) SELECT ?,product,qty FROM "
+        "basket WHERE owner=? ON CONFLICT(owner,product) DO UPDATE SET "
+        "qty=min(99,basket.qty+excluded.qty)",
+        {owner, me.owner})
+      .row();
+  Query(c.db, "DELETE FROM basket WHERE owner=?", {me.owner}).row();
+  Query(c.db, "UPDATE purchases SET owner=? WHERE owner=?", {owner, me.owner})
+      .row();
+  auto next = randomHex(32);
+  Query(c.db, "INSERT INTO customer_sessions VALUES(?,?,unixepoch()+604800)",
+        {app.sessionIndex(next), owner})
+      .row();
+  tx.commit();
+  reply.headers["Set-Cookie"] = cookie(next, secure);
+  reply.value = true;
+  return reply;
+}
+void Formwerk::grant(const std::string &email) {
+  Connection c(app.data / "wa.sqlite");
+  Query(c.db, "UPDATE customer_accounts SET admin=1 WHERE email_index=?",
+        {fingerprint(*app.vault, normalizeEmail(email))})
+      .row();
+  if (sqlite3_changes(c.db) != 1)
+    throw std::runtime_error("Account not found");
+}
+} // namespace wa

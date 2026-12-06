@@ -2,26 +2,27 @@
 
 WebAssembler führt eine eigene Sprache für Webanwendungen aus. Der native Linux-Server ist ein C++20-Programm. Ein Aufruf von `wa serve` öffnet den HTTP-Port, lädt die registrierten `.wa`-Dateien und startet den Job-Runner. Der Browser erhält zunächst HTML und CSS und kann danach benannte Aktionen über WebSocket oder HTTP auslösen.
 
-## Den C++-Server starten
+## Formwerk nativ starten
 
-Nach der Installation der Systempakete aus der [Bauanleitung](docs/native.md):
+Der vollständige Referenzshop läuft im C++-Prozess. Kundenkonten mit optionalem Passkey, Warenkorb, Bestellung, Rechnung, SMTP-Jobs und Layout-Editor verwenden SQLite. Frontend, API und MCP teilen sich die benannten Shop-Aktionen. Ein Gast kann einkaufen und muss sich vor dem Bestellen anmelden oder registrieren.
+
+Installiere die Systempakete aus dem [Betriebshandbuch](docs/operations.md), dann:
 
 ```sh
 make -j2
-./build/wa serve examples/catalog/app.json --port 8080
+private=$(mktemp -d)
+./build/wa keys init "$private/keys"
+export WA_KEY_DIR="$private/keys"
+./build/wa serve shop/app.json --port 8080 --data "$private/data"
 ```
 
-Der native Beispielkatalog läuft unter `http://127.0.0.1:8080/de` und `/en`. HTML, Produktdaten und Preisberechnung kommen aus WA. Änderungen am Katalog landen in SQLite und werden an verbundene Tabs gesendet. Der Server kann den Katalog mit einem WA-Job als ZIP exportieren.
+Shop unter `/de` und `/en`, Komponenten unter `/de/komponenten` und `/en/components`. Der Produktkatalog bietet Suche, Filter, Sortierung sowie Karten- und Tabellenansicht. Die interaktive Testseite zeigt Formularzustände, Spinner, Modals, Tour, Drag-and-drop, Galerie, QR-Code sowie Kamera- und Audiosteuerung.
 
-```sh
-./build/wa run shop/shop.wa CartPrice.total '[[{"price":3400,"qty":2}]]'
-```
-
-Die Ausgabe ist `6800` Cent. Dieselbe Regel läuft im nativen Katalog und im Formwerk-Shop. [Native Befehle und Hosting](docs/native.md) · [Sprachspezifikation und Editor](docs/language.md)
+[API und MCP](docs/actions.md) · [TLS, Dateisandbox, Schlüssel und SMTP](docs/operations.md) · [Sprache und Editor](docs/language.md) · [Interaktive Komponenten-Demo](https://webassembler-komponenten.maetti79.chatgpt.site)
 
 ## Formwerk mit dem Worker-Adapter starten
 
-Der vollständige Referenzshop mit Konten, Warenkorb, Checkout und Layout-Editor verwendet weiterhin den Worker-Adapter. Der folgende Startweg dient dieser Variante.
+Der frühere Worker-Adapter bleibt als Vergleichsimplementierung vorhanden. Dieser Entwicklungsweg verwendet Node.
 
 Node.js 24 oder neuer und npm werden benötigt.
 
@@ -68,7 +69,7 @@ WA-Programme können HTTP- und SOAP-Dienste aufrufen, JSON verarbeiten, Bilder v
 
 Die Produktliste lässt sich nach Kategorie, Suchbegriff, Name und Preis filtern bzw. sortieren. Im Checkout entsteht eine persistente Testbestellung mit Preis-Snapshot und Bestellnummer. Mehrfache Übermittlung derselben Anforderung liefert dieselbe Bestellung. Es gibt keine Zahlungsabwicklung, Steuerberechnung, Bestandsreservierung oder Versandbuchung. Impressum, Bedingungen und Datenschutz beschreiben den privaten Demoshop und benötigen vor einem kommerziellen Einsatz Betreiberangaben und angepasste Texte.
 
-Die gehostete Anmeldung erfolgt über ChatGPT. Die Shopregistrierung ergänzt ein Profil. Gäste können in einer für Gäste erreichbaren Installation einkaufen. Ihr Warenkorb wird beim Anmelden mit dem Konto zusammengeführt. Bei einer privat veröffentlichten Site greift die Plattformanmeldung bereits vor dem Shop.
+Die gehostete Anmeldung erfolgt über ChatGPT. Die Shopregistrierung ergänzt ein Profil. Gäste können Produkte auswählen und den Warenkorb füllen. Die Bestellung erfordert eine Anmeldung. Ihr Warenkorb wird beim Anmelden mit dem Konto zusammengeführt. Bei einer privat veröffentlichten Site greift die Plattformanmeldung bereits vor dem Shop.
 
 Im Adminbereich lassen sich Produkte und DE/EN-Texte anlegen oder ändern, Bilder hochladen, Produkte ausblenden und Bestellstatus setzen. Im Layout-Editor lassen sich Name, Logo, Schrift, Palette, Radius, Abstände, Schatten, Seitenkopf, Fußbereich und Seitenmenü ändern. Die Vorschau reagiert auf die Eingaben. Speichern übernimmt das Design für den Shop.
 

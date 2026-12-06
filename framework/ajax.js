@@ -19,7 +19,7 @@ export function ajaxClient(fetcher = fetch, origin = location.origin) {
     const response = await fetcher(url.href, options);
     if (response.status === 204) return null;
     const value = await response.json();
-    if (!response.ok) throw Error(value?.error || "HTTP " + response.status);
+    if (!response.ok) throw Object.assign(Error(value?.error || "network"), {reference:value?.reference});
     return value;
   }
   return {

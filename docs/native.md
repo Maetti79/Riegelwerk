@@ -4,16 +4,9 @@ Ein Linux-Prozess bedient HTTP und WebSocket, interpretiert die WA-Anwendung und
 
 ## Bauen und ausführen
 
-Auf Debian 13 oder Ubuntu 24.04:
+[Installation, nativer Formwerk-Shop, TLS und Dienstbetrieb](operations.md) · [Benannte Aktionen, API und MCP](actions.md)
 
-```sh
-sudo apt-get install g++ make pkg-config libboost-dev nlohmann-json3-dev libsqlite3-dev libarchive-dev libcurl4-openssl-dev libxml2-dev imagemagick curl wget python3
-make -j2
-make test
-./build/wa serve examples/catalog/app.json --host 127.0.0.1 --port 8080 --data .wa-data
-```
-
-Öffne `http://127.0.0.1:8080/de` oder `/en`. HTML, Produktfotos, CSS, JSON und die Verbindung unter `/live` kommen direkt aus dem C++-Prozess. Der Katalog stammt beim ersten Start aus `shop/catalog.json`. Preise und Jobs liegen in SQLite. Der Dateispeicher liegt unterhalb des mit `--data` angegebenen Ordners. Der Prozess verwendet HTTP/1.1. Öffentliches HTTPS erfordert einen terminierenden Reverse Proxy. Der native Server ist derzeit für bis zu 32 gleichzeitige Verbindungen pro Prozess ausgelegt.
+Für das kleinere Katalogbeispiel starte `./build/wa serve examples/catalog/app.json --port 8080`. Es dient als eigenständiges WA-Beispiel. Der HTTP/1.1-Server hält bis zu 32 gleichzeitige Verbindungen pro Prozess. Live-Updates erreichen verbundene Clients desselben Prozesses.
 
 Die Preisregel aus dem bisherigen Shop ist unverändert ausführbar:
 
@@ -27,7 +20,7 @@ Die CLI liefert `6800`, die HTTP-Antwort `{"result":6800}`. Preise werden aus de
 
 ## Eine Anwendung schreiben
 
-Das Manifest registriert Quelldateien, Routen, Aktionen, Jobhandler, zugängliche Datensammlungen und öffentliche Asset-Verzeichnisse. Eine Route zeigt auf eine WA-Methode mit einem Requestparameter. Dieser enthält `method`, `path`, `query` und den als JSON gelesenen `body`. Ein abschließender Routenparameter wie `/exports/:id` steht unter `request.params.id`. Eine Aktion erhält `input`. Eine Jobmethode erhält `payload` und `context`. Verzeichnis- und Quellpfade im Manifest beziehen sich auf dessen Verzeichnis. Kopierbare Beispiele stehen in [app.json](../examples/catalog/app.json) und [catalog.wa](../examples/catalog/catalog.wa).
+Das Manifest registriert Quelldateien, Routen, Aktionen, Jobhandler, zugängliche Datensammlungen und einzelne öffentliche Asset-Dateien unter `publicFiles`. Eine Route zeigt auf eine WA-Methode mit einem Requestparameter. Dieser enthält `method`, `path`, `query` und den als JSON gelesenen `body`. Ein abschließender Routenparameter wie `/exports/:id` steht unter `request.params.id`. Eine Aktion erhält `input`. Eine Jobmethode erhält `payload` und `context`. Verzeichnis- und Quellpfade im Manifest beziehen sich auf dessen Verzeichnis. Kopierbare Beispiele stehen in [app.json](../examples/catalog/app.json) und [catalog.wa](../examples/catalog/catalog.wa).
 
 ```text
 class Hello
@@ -56,6 +49,6 @@ Im nativen Manifest stehen HTTP-Dienste unter `services` und feste Programme unt
 
 ## Administration und Live-Verhalten
 
-Native Verwaltungsaktionen benötigen ein vom Betreiber gesetztes `WA_ADMIN_TOKEN` mit mindestens 32 Zeichen und den passenden Bearer-Token des Clients. Das Beispiel prüft die Rolle vor Preisänderungen, Exporten und Jobstatus. Ein Preisupdate speichert die Änderung und sendet an alle verbundenen Tabs eine Aktualisierung. Eine neue Verbindung lädt den aktuellen Katalog erneut. Der Broadcast umfasst die Verbindungen desselben Prozesses. Die Datenbank bewahrt den Zustand bei Neustarts.
+Verwaltungsaktionen im kleinen Katalogbeispiel benötigen ein vom Betreiber gesetztes `WA_ADMIN_TOKEN` mit mindestens 32 Zeichen und den passenden Bearer-Token des Clients. Das Beispiel prüft die Rolle vor Preisänderungen, Exporten und Jobstatus. Ein Preisupdate speichert die Änderung und sendet an alle verbundenen Tabs eine Aktualisierung. Eine neue Verbindung lädt den aktuellen Katalog erneut. Der Broadcast umfasst die Verbindungen desselben Prozesses. Die Datenbank bewahrt den Zustand bei Neustarts.
 
-Der native Katalog zeigt Rendering, Übersetzung, Preisberechnung, Live-Änderungen und den Export an einem echten Ablauf. Registrierung, Warenkorb, transaktionaler Checkout und Layout-Editor des vollständigen Formwerk-Shops laufen weiterhin im Worker-Adapter. Die native Datenbank hat ihr eigenes Schema. Der C++-Server benötigt für den Produktivbetrieb ein natives Hostingziel.
+Die Verwaltungsrechte des vollständigen Shops sind einem Kundenkonto zugeordnet. Details zu Registrierung, Adminvergabe, Konfiguration und Datenmigration stehen im [Betriebshandbuch](operations.md).

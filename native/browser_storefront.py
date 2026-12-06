@@ -1,0 +1,57 @@
+"""Exercise the browser UI against the compiled server. Chromium is a test dependency."""
+import os
+import tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+from test_storefront import Server
+
+
+def run():
+    with tempfile.TemporaryDirectory() as tmp:
+        server=Server(Path(tmp),tls=True)
+        try:
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN","/usr/bin/chromium"),args=["--no-sandbox","--disable-dev-shm-usage"])
+                context=browser.new_context(ignore_https_errors=True)
+                page=context.new_page()
+                errors=[]
+                page.on("pageerror",lambda e: errors.append(str(e)))
+                page.goto(server.origin+"/de/objekt/ripple")
+                form=page.locator('form[data-form="add"]')
+                form.locator('[name="qty"]').fill("2")
+                form.locator("button").click()
+                expect(page.locator('[data-bind="cart.count"]')).to_have_text("2")
+                page.goto(server.origin+"/de/kasse")
+                expect(page.locator('[data-form="checkout"]')).to_have_count(0)
+                page.locator('a[href*="registrieren?next=checkout"]').click()
+                form=page.locator('[data-form="signup"]')
+                email="browser-testing@example.test"
+                for k,v in {"name":"Browser Test","email":email,"password":"Browser-only test passphrase"}.items():
+                    form.locator(f'[name="{k}"]').fill(v)
+                form.locator("button").click();page.wait_for_url("**/de/kasse")
+                page.goto(server.origin+"/de/kasse");form=page.locator('[data-form="checkout"]')
+                for k,v in {"name":"Browser Test","email":email,"street":"Studio 21","city":"Berlin","postal":"10115"}.items():
+                    form.locator(f'[name="{k}"]').fill(v)
+                form.locator('[name="terms"]').check()
+                form.locator('button[type="submit"],button.btn.primary').last.click()
+                page.wait_for_url("**/de/bestellung/*")
+                expect(page.locator(".total")).to_contain_text("68,00")
+                server.grant(email)
+                page.goto(server.origin+"/de/gestaltung");design=page.locator('[data-form="design"]')
+                design.locator('[name="brand"]').fill("Native Edition")
+                design.locator('button.btn.primary').click()
+                expect(page.locator("#notice")).to_be_visible()
+                page.reload()
+                expect(page.locator('[name="brand"]')).to_have_value("Native Edition")
+                page.goto(server.origin+"/de/verwaltung")
+                page.locator('[data-act="catalogExport"]').click()
+                expect(page.locator('[data-export-status] a')).to_be_visible(timeout=15000)
+                assert not errors,errors
+                browser.close()
+        finally:
+            server.close()
+
+
+if __name__=="__main__":
+    run()
+    print("Native HTTPS browser shop: signup, purchase, layout save and ZIP export passed")

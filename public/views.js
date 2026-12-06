@@ -1,3 +1,4 @@
+import { componentPage } from "./components.js";
 import { icon, brandMark } from "./icons.js";
 import { router } from "../framework/router.mjs";
 import { internationalize } from "../framework/i18n.mjs";
@@ -62,7 +63,7 @@ export function view(context) {
   const formInput = (name, label, type = "text", value = "", opts = "") => '<label class="field"><span>' + esc(t(label)) + '</span><input name="' + esc(name) + '" type="' + type + '" value="' + esc(value) + '" ' + opts + '></label>';
   const select = (name, label, keys, value) => '<label class="field"><span>' + esc(t(label)) + '</span><select name="' + name + '">' + keys.map(k => '<option value="' + esc(k) + '" ' + (k === value ? "selected" : "") + '>' + esc(t(k)) + '</option>').join("") + '</select></label>';
   const wordmark = () => '<span class="wordmark">' + (d.logo ? '<img class="custom-logo" src="' + esc(d.logo) + '" alt="">' : brandMark()) + esc(d.brand) + '</span>';
-  const linksNav = () => T("catalog") + T("categories") + A("faq", t("service"));
+  const linksNav = () => T("catalog") + T("categories") + A("faq", t("service")) + T("components");
   function switchLang() {
     const other = lang === "de" ? "en" : "de",
       dest = r.name === "missing" ? "/" + other : L(r.name, r.params?.id, other);
@@ -96,16 +97,21 @@ export function view(context) {
     const list = productSet(),
       active = r.name === "category" ? r.params.id : query.category;
     const chip = k => {
-      const u = new URL(L(r.name === "home" ? "home" : "catalog"), "https://shop.local");
+      const u = new URL(L(r.name === "home" ? "home" : r.name === "search" ? "search" : "catalog"), "https://shop.local");
       if (k) u.searchParams.set("category", k);
+      if (query.view==="table")u.searchParams.set("view","table");
       if (query.sort) u.searchParams.set("sort", query.sort);
       if (query.q) u.searchParams.set("q", query.q);
       return '<a href="' + esc(u.pathname + u.search + (home ? "#collection" : "")) + '" class="chip ' + ((active || "") === (k || "") ? "selected" : "") + '">' + esc(t(k || "all")) + '</a>';
     };
+    const table=query.view==="table";
+    const viewLink=(mode,label,symbol)=>{const u=new URLSearchParams(query);u.set("view",mode);return '<a class="chip '+((table?"table":"cards")===mode?"selected":"")+'" href="'+esc(L(r.name,r.params?.id)+"?"+u.toString()+(home?"#collection":""))+'">'+icon(symbol)+esc(t(label))+'</a>';};
+    const switcher='<div class="kit-actions view-choice">'+viewLink("cards","cards","grid")+viewLink("table","tableView","table")+'</div>';
+    const result=table?'<div class="wa-table-wrap"><table class="wa-table"><thead><tr>'+["name","category","material","price"].map(k=>'<th scope="col">'+esc(t(k))+'</th>').join("")+'</tr></thead><tbody>'+list.map(p=>'<tr><th scope="row">'+A("product",esc(p.name),"under",p.id)+'</th><td>'+esc(t(p.category))+'</td><td>'+esc(p.material[lang])+'</td><td>'+money(p.price)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="product-grid">'+list.map(card).join("")+'</div>';
     const heading = home ? t("curated") : r.name === "category" ? t(r.params.id) : t(r.name);
     return '<section class="collection wrap" id="collection"><div class="section-title"><' + (home ? "h2" : "h1") + '>' + esc(heading) + '</' + (home ? "h2" : "h1") + '><span class="count">' + t(list.length === 1 ? "oneObject" : "objects", {
       n: list.length
-    }) + '</span></div>' + (r.name === "search" ? searchForm() : "") + '<div class="filter-row"><div class="chips">' + ["", ...cats].map(chip).join("") + '</div><label class="sort">' + icon("sliders") + '<span>' + t("sort") + '</span><select aria-label="' + t("sort") + '" data-sort>' + ["featured", "low", "high", "nameSort"].map(k => '<option ' + (query.sort === k ? "selected" : "") + ' value="' + k + '">' + esc(t(k)) + '</option>').join("") + '</select></label></div><div class="product-grid">' + list.map(card).join("") + '</div>' + (!list.length ? '<div class="empty"><p>' + t("noResults") + '</p>' + T("catalog", "btn") + '</div>' : "") + '</section>';
+    }) + '</span></div>' + (r.name === "search" ? searchForm() : "") + '<div class="filter-row"><div class="chips">' + ["", ...cats].map(chip).join("") + '</div><label class="sort">' + icon("sliders") + '<span>' + t("sort") + '</span><select aria-label="' + t("sort") + '" data-sort>' + ["featured", "low", "high", "nameSort"].map(k => '<option ' + (query.sort === k ? "selected" : "") + ' value="' + k + '">' + esc(t(k)) + '</option>').join("") + '</select></label>'+switcher+'</div>'+result + (!list.length ? '<div class="empty"><p>' + t("noResults") + '</p>' + T("catalog", "btn") + '</div>' : "") + '</section>';
   }
   function hero() {
     return '<section class="hero wrap">' + context.views[lang].hero + '<div class="hero-photo"><img fetchpriority="high" src="/img/hero.webp" alt="' + esc(lang === "de" ? "Chromleuchte und blauer Keramikbecher im Seitenlicht" : "Chrome lamp and blue ceramic cup in side light") + '">' + (items.some(p => p.id === "arc") ? A("product", '<span class="dot"></span> Arc <span class="photo-sep">/</span> ' + esc(items.find(p => p.id === "arc").kind[lang]), "photo-tag", "arc") : "") + '</div></section>';
@@ -152,18 +158,27 @@ export function view(context) {
   }
   function checkout() {
     if (!cartRows().length) return cart();
+    if (!s.identity.signed) return '<section class="wrap page narrow"><h1>'+t("checkout")+'</h1><p>'+t("checkoutLogin")+'</p><a class="btn primary" href="'+L("login")+'?next=checkout">'+t("login")+'</a> <a class="btn" href="'+L("register")+'?next=checkout">'+t("register")+'</a></section>';
     return '<section class="wrap page"><h1>' + t("checkout") + '</h1><div class="split"><form class="stack" data-form="checkout"><h2>' + t("delivery") + '</h2>' + formInput("name", "name", "text", s.profile?.name || "", 'required autocomplete="name"') + formInput("email", "email", "email", s.identity.email || "", 'required autocomplete="email"') + formInput("street", "street", "text", "", 'required autocomplete="street-address"') + '<div class="fields-two">' + formInput("postal", "postal", "text", "", 'required autocomplete="postal-code"') + formInput("city", "city", "text", "", 'required autocomplete="address-level2"') + '</div>' + select("country", "country", ["DE", "AT", "NL"], "DE") + '<div class="panel"><b>' + t("payment") + '</b><p>' + t("demoMethod") + '</p><small>' + t("demoNote") + '</small></div><label class="checkbox"><input type="checkbox" required name="terms">' + t("accept") + '</label>' + T("terms", "under") + '<button class="btn primary">' + t("demoPay") + '</button></form>' + summary() + '</div></section>';
   }
   const orderCard = o => '<div class="order-card">' + A("receipt", esc(o.id), "card-name", o.id) + '<span>' + i18n.date(o.created) + '</span><span>' + esc(t(o.status)) + '</span><b>' + money(o.total) + '</b></div>';
   function receipt() {
     const o = s.orders.find(x => x.id === r.params.id);
+    const invoice=context.native&&o?'<div class="kit-actions"><a class="btn" download href="/api/invoices/'+esc(o.id)+'.pdf">'+t("invoicePdf")+'</a><button class="btn" data-invoice="'+esc(o.id)+'">'+t("emailInvoice")+'</button></div>':"";
     if (!o) return missing();
-    return '<section class="wrap page narrow"><div class="eyebrow">' + t("receipt") + '</div><h1>' + t("thanks") + '</h1><section class="panel"><h2>' + esc(o.id) + '</h2><p>' + i18n.date(o.created) + ' · ' + t(o.status) + '</p>' + o.items.map(x => '<div class="receipt-line"><span>' + esc(x.name) + ' × ' + x.qty + '</span>' + money(x.price * x.qty) + '</div>').join("") + '<div class="total"><b>' + t("sum") + '</b><b>' + money(o.total) + '</b></div><p>' + t("demoNote") + '</p>' + A("account", t("goAccount"), "btn") + '</section></section>';
+    return '<section class="wrap page narrow"><div class="eyebrow">' + t("receipt") + '</div><h1>' + t("thanks") + '</h1><section class="panel"><h2>' + esc(o.id) + '</h2><p>' + i18n.date(o.created) + ' · ' + t(o.status) + '</p>' + o.items.map(x => '<div class="receipt-line"><span>' + esc(x.name) + ' × ' + x.qty + '</span>' + money(x.price * x.qty) + '</div>').join("") + '<div class="total"><b>' + t("sum") + '</b><b>' + money(o.total) + '</b></div><p>' + t("demoNote") + '</p>'+invoice+'' + A("account", t("goAccount"), "btn") + '</section></section>';
   }
   function account() {
-    const authLink = '<a class="btn primary" target="_top" href="/signin-with-chatgpt?return_to=' + encodeURIComponent(L(r.name === "register" ? "register" : "account")) + '">' + t("authGo") + '</a>';
+    const authLink = '<a class="btn primary" target="_top" href="/signin-with-chatgpt?return_to=' + encodeURIComponent(L(query.next==="checkout"?"checkout":r.name === "register" ? "register" : "account")) + '">' + t("authGo") + '</a>';
     let body = "";
     if (r.name === "register" && s.identity.signed) body = '<p>' + t("signupInfo") + '</p><form data-form="register" class="stack">' + formInput("name", "name", "text", s.profile?.name || "", 'required minlength="2" autocomplete="name"') + '<p>' + esc(s.identity.email) + '</p><button class="btn primary">' + t("saveProfile") + '</button></form>';else if (!s.identity.signed) body = '<p>' + t("authInfo") + '</p>' + authLink + ' ' + (r.name === "register" ? T("login", "btn") : T("register", "btn"));else body = '<p>' + t("signed") + ' <b>' + esc(s.identity.email) + '</b></p>' + (s.profile ? '<h2>' + esc(s.profile.name) + '</h2>' : A("register", t("accountNew"), "btn primary")) + ' <a class="btn" target="_top" href="/signout-with-chatgpt?return_to=' + encodeURIComponent(L("home")) + '">' + t("signout") + '</a>';
+    if(context.native && !s.identity.signed){
+      const signup=r.name==="register";
+      body='<form data-form="'+(signup?"signup":"login")+'" class="stack">'+(signup?formInput("name","name","text","","required minlength=2 maxlength=100 autocomplete=name"):"")+formInput("email","email","email","","required autocomplete=email")+formInput("password","password","password","",signup?'required minlength=12 autocomplete=new-password':'required autocomplete=current-password')+'<button class="btn primary">'+t(signup?"register":"login")+'</button></form><p>'+'<a class="under" href="'+L(signup?"login":"register")+(context.query?.next==="checkout"?"?next=checkout":"")+'">'+t(signup?"login":"register")+'</a>'+'</p>';
+    }else if(context.native && s.identity.signed && r.name!=="register"){
+      body='<p>'+esc(s.identity.email)+'</p><h2>'+esc(s.profile?.name)+'</h2>'+T("register","btn")+' <button class="btn" data-act="logout">'+t("signout")+'</button>';
+    }
+    if(context.native&&s.identity.signed&&r.name==="account")body+='<form class="stack" data-form="passkey"><h3>'+t("addPasskey")+'</h3>'+formInput("password","password","password","","required autocomplete=current-password")+'<button class="btn">'+t("addPasskey")+'</button></form>';
     return '<section class="wrap page narrow"><h1>' + t(r.name) + '</h1><div class="panel">' + body + (s.identity.admin ? '<p>' + T("admin", "under") + ' · ' + T("editor", "under") + '</p>' : "") + '</div>' + (r.name === "account" ? '<h2 class="related-title">' + t("orders") + '</h2>' + (s.orders.map(orderCard).join("") || '<p>' + t("noOrders") + '</p>') : "") + '</section>';
   }
   function infos() {
@@ -173,7 +188,8 @@ export function view(context) {
     return '<section class="wrap page narrow"><h1>' + t("missing") + '</h1>' + T("catalog", "btn primary") + '</section>';
   }
   function adminMenu() {
-    return '<aside class="side-panel" data-mode="' + esc(d.side) + '"><button class="side-toggle btn" data-act="side">' + icon("menu") + t("designMenu") + '</button><nav>' + A("admin", icon("box") + '<span>' + t("admin") + '</span>', r.name === "admin" ? "current" : "") + A("editor", icon("sliders") + '<span>' + t("editor") + '</span>', r.name === "editor" ? "current" : "") + '<a href="/download/webassembler.zip" download>' + icon("file") + '<span>' + t("source") + '</span></a></nav></aside>';
+    const source = context.native ? '<a href="https://github.com/Maetti79/WebAssembler" target="_blank" rel="noopener">' : '<a href="/download/webassembler.zip" download>';
+    return '<aside class="side-panel" data-mode="' + esc(d.side) + '"><button class="side-toggle btn" data-act="side">' + icon("menu") + t("designMenu") + '</button><nav>' + A("admin", icon("box") + '<span>' + t("admin") + '</span>', r.name === "admin" ? "current" : "") + A("editor", icon("sliders") + '<span>' + t("editor") + '</span>', r.name === "editor" ? "current" : "") + source + icon("file") + '<span>' + t("source") + '</span></a></nav></aside>';
   }
   function productForm(p) {
     p = p || {
@@ -223,6 +239,8 @@ export function view(context) {
     switch (r.name) {
       case "home":
         return hero() + catalog(true);
+      case "passkey":return '<section class="wrap page narrow"><h1>Passkey</h1><p>'+t("passkeyConfirm")+'</p><button class="btn primary" data-act="confirmPasskey">'+t("confirm")+'</button></section>';
+      case "components": return componentPage(lang,context.native&&s.identity.signed);
       case "catalog":
       case "search":
         return catalog();

@@ -1,0 +1,5 @@
+class Case
+ method run()
+  let self.constructor = 2
+ end
+end

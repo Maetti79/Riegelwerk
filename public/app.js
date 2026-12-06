@@ -1,3 +1,5 @@
+import {passkeyClient} from "./passkeys.js";
+import {mountComponents} from "./components.js";
 import { view, designVars } from "./views.js";
 import { router } from "../framework/router.mjs";
 import { channel, busyGuard, openWindow } from "../framework/client.js";
@@ -29,6 +31,8 @@ function message(e) {
   return ui.t({
     image: "errImage",
     login: "errLogin",
+    mailUnavailable:"mailUnavailable",passkeyFailed:"securityFailure",passkeyPending:"securityFailure",passkeyUnavailable:"featureUnavailable",mediaFormat:"mediaFormat",recordingLimit:"recordingLimit",
+    credentials:"badCredentials",accountExists:"accountExists",busy:"tryLater",
     adminOnly: "noAccess",
     emptyCart: "errEmpty",
     cartChanged: "errCart",
@@ -39,8 +43,18 @@ function message(e) {
     missing: "missing"
   }[code] || "errGeneric");
 }
+let reporting=false;
+async function unexpected(){
+  if(reporting)return;reporting=true;
+  let reference;
+  try{if(ctx.native){const r=await fetch("/api/client-error",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});if(r.ok)reference=(await r.json()).reference;}}catch{}
+  failure(Object.assign(Error("internal"),{reference}));
+  setTimeout(()=>{reporting=false;},2000);
+}
+addEventListener("error",event=>{if(event.target===window)void unexpected();});
+addEventListener("unhandledrejection",event=>{event.preventDefault();void unexpected();});
 function failure(e) {
-  const msg = message(e);
+  const msg = message(e) + (e?.reference ? " · " + ui.t("reference") + " " + e.reference : "");
   notify(msg, true);
   const form = (dialog.open ? dialog : root).querySelector('form:focus-within') || (dialog.open ? dialog : root).querySelector('form');
   if (form) {
@@ -93,12 +107,15 @@ async function exportCatalog(start=true){
     exportNotice("jobPending");
   }catch(e){failure(e);}finally{exportBusy=false;}
 }
+let unmountDemo=()=>{};
 function render() {
+  unmountDemo();
   ui = view(ctx);
   document.documentElement.lang = ctx.route.lang;
   document.title = (ctx.route.name === "home" ? ui.t("heroSmall") : ui.t(ctx.route.name)) + " · " + ctx.state.design.brand;
   variables(ctx.state.design);
   root.innerHTML = ui.header() + '<main id="main" tabindex="-1">' + ui.content() + '</main>' + ui.footer();
+  unmountDemo=mountComponents(root,notify,ctx.native&&ctx.state.identity.signed?call:null);
   document.querySelector(".skip").textContent = ui.t("skip");
   dialog.querySelector("[data-window-close]").setAttribute("aria-label", ui.t("close"));
   document.querySelector("#loading").setAttribute("aria-label", ui.t("loading"));
@@ -129,7 +146,7 @@ const wire = channel({
   }
 });
 async function call(name, input) {
-  const response = await wire.call(name, input);
+  const response = await wire.call(ctx.native ? (ctx.actionNames[name] || name) : name, input);
   apply(response.commands);
   return response.value;
 }
@@ -227,11 +244,19 @@ document.addEventListener("click", e => {
   if (!b) return;
   if (b.hasAttribute("data-qty")) return run(() => qty(b.dataset.id, Number(b.dataset.qty)));
   if (b.hasAttribute("data-edit")) return modal("edit", ui.productForm(ctx.management.products.find(p => p.id === b.dataset.edit)), true);
+  if(b.dataset.invoice)return run(async()=>{await call("invoice.email",{id:b.dataset.invoice});notify(ui.t("emailQueued"));});
   switch (b.dataset.act) {
+    case "confirmPasskey":return run(async()=>{const ticket=location.hash.slice(1);await passkeyClient().confirm(ticket);
+      if(sessionStorage.getItem("wa-passkey-ticket")===ticket){await passkeyClient().complete(ticket);sessionStorage.removeItem("wa-passkey-ticket");location.assign(ui.L(ctx.query.next==="checkout"?"checkout":"account"));}
+      else notify(ui.t("passkeyDone"));});
     case "menu":
       return modal("menu", ui.menu());
     case "search":
       return modal("search", ui.searchForm());
+    case "logout": return run(async()=>{
+      const res=await fetch("/api/v1/actions/account.logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+      if(!res.ok)throw Error("network");location.assign(ui.L("home"));
+    });
     case "catalogExport": return exportCatalog();
     case "new":
       return modal("newProduct", ui.productForm(), true);
@@ -301,7 +326,7 @@ document.addEventListener("change", e => {
         body: fd
       });
       const data = await res.json();
-      if (!res.ok) throw Error(data.error);
+      if (!res.ok) throw Object.assign(Error(data.error),{reference:data.reference});
       const group = el.closest(".upload-box");
       group.querySelector("input[type=hidden]").value = data.path;
       const img = group.querySelector("img");
@@ -310,6 +335,11 @@ document.addEventListener("change", e => {
       notify(ui.t("uploadDone"));
     });
   }
+});
+for(const kind of ["dragover","dragleave","drop"])document.addEventListener(kind,event=>{
+  const box=event.target.closest(".upload-box");const input=box?.querySelector("input[data-upload]");
+  if(!input)return;event.preventDefault();box.classList.toggle("over",kind==="dragover");
+  if(kind==="drop"&&event.dataTransfer.files.length===1){input.files=event.dataTransfer.files;input.dispatchEvent(new Event("change",{bubbles:true}));}
 });
 document.addEventListener("invalid", e => {
   if (e.target.matches("input,select,textarea")) e.target.setCustomValidity(ui.t("invalidForm"));
@@ -328,9 +358,16 @@ document.addEventListener("submit", e => {
     return;
   }
   return run(async () => {
+    if(mode==="passkey"){await passkeyClient().enroll(v.password);f.reset();notify(ui.t("saved"));return;}
+    if(ctx.native && (mode==="signup" || mode==="login")){
+      const res=await fetch("/api/v1/actions/"+(mode==="signup"?"account.register":"account.login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(v)});
+      if(!res.ok){const err=await res.json();throw Object.assign(Error(err.error),{reference:err.reference});}const result=(await res.json()).value;if(result.requiresPasskey){sessionStorage.setItem("wa-passkey-ticket",result.ticket);location.assign(ui.L("passkey")+(ctx.query.next==="checkout"?"?next=checkout":"")+"#"+result.ticket);return;}
+      location.assign(ui.L(ctx.query.next==="checkout"?"checkout":"account"));return;
+    }
     if (mode === "add") {
       const id = f.dataset.id;
-      await qty(id, Math.min(99, (ctx.state.cart[id] || 0) + Number(v.qty)));
+      if(ctx.native){ctx.state.cart=await call("basket.add",{id,qty:Number(v.qty),key:crypto.randomUUID()});render();}
+      else await qty(id, Math.min(99, (ctx.state.cart[id] || 0) + Number(v.qty)));
       notify(ui.t("added"));
     } else if (mode === "checkout") {
       const answer = await call("checkout", {
@@ -377,6 +414,7 @@ document.addEventListener("submit", e => {
 });
 addEventListener("popstate", () => navigate(location.href, false));
 syncLocation();
+if(ctx.native)render();else unmountDemo=mountComponents(root,notify,ctx.native&&ctx.state.identity.signed?call:null);
 wire.watch(ctx.state.revision);
 variables(ctx.state.design);
 watches();

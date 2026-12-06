@@ -1,0 +1,5 @@
+class Case
+  method run()
+    return [false and unknown, true or unknown]
+  end
+end

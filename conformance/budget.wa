@@ -1,0 +1,7 @@
+class Case
+  method run()
+    while true
+      let a = 1
+    end
+  end
+end

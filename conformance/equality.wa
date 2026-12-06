@@ -1,0 +1,5 @@
+class Case
+  method run(x, y, z)
+    return [x==y,x!=z]
+  end
+end

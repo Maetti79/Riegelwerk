@@ -1,0 +1,5 @@
+class Case
+  method run()
+    return (3 + )
+  end
+end

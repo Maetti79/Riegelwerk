@@ -1,238 +1,15 @@
-// Trusted application source is compiled once. Expressions never enter JavaScript eval.
-const safeName = /^[A-Za-z_][A-Za-z_0-9]*$/;
+export {compile} from "./parser.mjs";
 const forbidden = new Set(["__proto__", "prototype", "constructor"]);
-const binaryRank = {
-  or: 1,
-  and: 2,
-  "==": 3,
-  "!=": 3,
-  "<": 4,
-  "<=": 4,
-  ">": 4,
-  ">=": 4,
-  "+": 5,
-  "-": 5,
-  "*": 6,
-  "/": 6
-};
-function expression(source) {
-  const tokens = [];
-  const lexer = /\s*(?:"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?|[A-Za-z_]\w*|==|!=|<=|>=|[\[\]()+*/.<>,!-])/gy;
-  let pos = 0;
-  while (pos < source.length) {
-    lexer.lastIndex = pos;
-    const match = lexer.exec(source);
-    if (!match) throw Error("Invalid expression: " + source.slice(pos));
-    tokens.push(match[0].trim());
-    pos = lexer.lastIndex;
-  }
-  let i = 0;
-  function expect(t) {
-    if (tokens[i++] !== t) throw Error("Expected " + t);
-  }
-  function args() {
-    expect("(");
-    const out = [];
-    if (tokens[i] !== ")") {
-      do {
-        out.push(parse(0));
-        if (tokens[i] !== ",") break;
-        i++;
-      } while (true);
-    }
-    expect(")");
-    return out;
-  }
-  function parse(min) {
-    let t = tokens[i++],
-      node;
-    if (t === "[") {
-      const items = [];
-      if (tokens[i] !== "]") {
-        do {
-          items.push(parse(0));
-          if (tokens[i] !== ",") break;
-          i++;
-        } while (true);
-      }
-      expect("]");
-      node = {
-        op: "list",
-        items
-      };
-    } else if (t === "(") {
-      node = parse(0);
-      expect(")");
-    } else if (t === "not" || t === "-" || t === "!") node = {
-      op: "unary",
-      t,
-      expr: parse(7)
-    };else if (t === "new") {
-      const type = tokens[i++];
-      node = {
-        op: "new",
-        type,
-        args: args()
-      };
-    } else if (t && (/^["\d]/.test(t) || ["true", "false", "null"].includes(t))) node = {
-      op: "value",
-      value: JSON.parse(t)
-    };else if (t && safeName.test(t) && !forbidden.has(t)) node = {
-      op: "name",
-      name: t
-    };else throw Error("Expected value");
-    while (tokens[i] === ".") {
-      i++;
-      const key = tokens[i++];
-      if (!key || !safeName.test(key) || forbidden.has(key)) throw Error("Invalid member");
-      node = tokens[i] === "(" ? {
-        op: "call",
-        base: node,
-        key,
-        args: args()
-      } : {
-        op: "member",
-        base: node,
-        key
-      };
-    }
-    while ((binaryRank[tokens[i]] || 0) > min) {
-      t = tokens[i++];
-      node = {
-        op: "binary",
-        t,
-        left: node,
-        right: parse(binaryRank[t])
-      };
-    }
-    return node;
-  }
-  const ast = parse(0);
-  if (i !== tokens.length) throw Error("Unexpected expression token");
-  return ast;
-}
-const signature = /^method (\w+)\(([^)]*)\)$/;
-function params(s) {
-  const a = s.trim() ? s.split(",").map(x => x.trim()) : [];
-  if (new Set(a).size !== a.length || a.some(x => !safeName.test(x) || forbidden.has(x) || x === "self")) throw Error("Invalid parameter");
-  return a;
-}
-export function compile(source) {
-  const lines = source.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith("#"));
-  const classes = new Map(),
-    contracts = new Map();
-  let i = 0;
-  function takeEnd() {
-    if (lines[i++] !== "end") throw Error("Missing end near line " + i);
-  }
-  function block() {
-    const out = [];
-    while (i < lines.length && !/^(end|else|case(?: |$)|default)$/.test(lines[i]) && !lines[i].startsWith("case ")) {
-      const line = lines[i++];
-      let m;
-      if (m = /^if (.+) then$/.exec(line)) {
-        const test = expression(m[1]),
-          yes = block(),
-          no = lines[i] === "else" ? (i++, block()) : [];
-        takeEnd();
-        out.push({
-          op: "if",
-          test,
-          yes,
-          no
-        });
-      } else if (m = /^for each (\w+) in (.+)$/.exec(line)) {
-        const seq = expression(m[2]),
-          body = block();
-        takeEnd();
-        out.push({
-          op: "each",
-          name: m[1],
-          seq,
-          body
-        });
-      } else if (m = /^while (.+)$/.exec(line)) {
-        const test = expression(m[1]),
-          body = block();
-        takeEnd();
-        out.push({
-          op: "while",
-          test,
-          body
-        });
-      } else if (m = /^switch (.+)$/.exec(line)) {
-        const test = expression(m[1]),
-          cases = [];
-        let fallback = [];
-        while (lines[i]?.startsWith("case ")) {
-          const match = expression(lines[i++].slice(5));
-          cases.push({
-            match,
-            body: block()
-          });
-        }
-        if (lines[i] === "default") {
-          i++;
-          fallback = block();
-        }
-        takeEnd();
-        out.push({
-          op: "switch",
-          test,
-          cases,
-          fallback
-        });
-      } else if (m = /^(?:let|set) (\w+|self\.\w+) = (.+)$/.exec(line)) {
-        out.push({
-          op: "assign",
-          name: m[1],
-          expr: expression(m[2])
-        });
-      } else if (line === "return" || line.startsWith("return ")) out.push({
-        op: "return",
-        expr: expression(line.slice(7) || "null")
-      });else out.push({
-        op: "eval",
-        expr: expression(line)
-      });
-    }
-    return out;
-  }
-  while (i < lines.length) {
-    const head = /^(class|interface) (\w+)(?: implements (\w+(?:,\s*\w+)*))?$/.exec(lines[i++]);
-    if (!head) throw Error("Expected class or interface at " + i);
-    const [, kind, name, list] = head,
-      methods = new Map();
-    if (classes.has(name) || contracts.has(name)) throw Error("Duplicate type " + name);
-    while (i < lines.length && lines[i] !== "end") {
-      const m = signature.exec(lines[i++]);
-      if (!m || methods.has(m[1])) throw Error("Invalid or duplicate method on " + name);
-      const keys = params(m[2]),
-        body = kind === "class" ? block() : [];
-      if (kind === "class") takeEnd();
-      methods.set(m[1], {
-        keys,
-        body
-      });
-    }
-    takeEnd();
-    (kind === "class" ? classes : contracts).set(name, {
-      methods,
-      implements: (list || "").split(/,\s*/).filter(Boolean)
-    });
-  }
-  for (const [name, type] of classes) for (const iface of type.implements) {
-    const contract = contracts.get(iface);
-    if (!contract) throw Error("Unknown interface " + iface);
-    for (const [method, spec] of contract.methods) if (type.methods.get(method)?.keys.length !== spec.keys.length) throw Error(name + " must implement " + method);
-  }
-  return {
-    classes,
-    contracts
-  };
-}
 export function runtime(program, capabilities = {}, limit = 10000) {
   let steps = 0;
+  const utf8=new TextEncoder();
+  function equal(a,b) {
+    if(a===b)return true;
+    if(!a || !b || typeof a!=="object" || typeof b!=="object" || owned.has(a) || owned.has(b) || Array.isArray(a)!==Array.isArray(b))return false;
+    const keys=Object.keys(a);return keys.length===Object.keys(b).length && keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+  }
+  function number(v){if(typeof v!=="number" || !Number.isFinite(v))throw Error("Expected numeric operands");return v;}
+  function finite(v){if(!Number.isFinite(v))throw Error("Non-finite result");return v;}
   const owned = new WeakSet(),
     capSet = new Set(Object.values(capabilities));
   function step() {
@@ -262,12 +39,13 @@ export function runtime(program, capabilities = {}, limit = 10000) {
     }
     if (n.op === "unary") {
       const v = await value(n.expr, scope);
-      return n.t === "-" ? -v : !v;
+      return n.t === "-" ? -number(v) : !v;
     }
     if (n.op === "member") {
       const v = await value(n.base, scope);
+      if(typeof v==="string" && n.key==="length")return utf8.encode(v).length;
       const record = owned.has(v) ? v.fields : v;
-      return record && Object.hasOwn(record, n.key) ? record[n.key] : null;
+      return record != null && Object.hasOwn(record, n.key) ? record[n.key] : null;
     }
     if (n.op === "new" || n.op === "call") {
       const a = [];
@@ -287,9 +65,9 @@ export function runtime(program, capabilities = {}, limit = 10000) {
       case "or":
         return Boolean(b);
       case "==":
-        return a === b;
+        return equal(a,b);
       case "!=":
-        return a !== b;
+        return !equal(a,b);
       case "<":
         return a < b;
       case ">":
@@ -299,13 +77,14 @@ export function runtime(program, capabilities = {}, limit = 10000) {
       case ">=":
         return a >= b;
       case "+":
-        return a + b;
+        if(typeof a==="string" || typeof b==="string")return [a,b].map(x=>typeof x==="string"?x:JSON.stringify(x)).join("");
+        return finite(number(a)+number(b));
       case "-":
-        return a - b;
+        return finite(number(a)-number(b));
       case "*":
-        return a * b;
+        return finite(number(a)*number(b));
       case "/":
-        return a / b;
+        return finite(number(a)/number(b));
     }
   }
   async function run(body, s) {
@@ -323,7 +102,7 @@ export function runtime(program, capabilities = {}, limit = 10000) {
       } else if (n.op === "eval") await value(n.expr, s);else if (n.op === "if") result = await run((await value(n.test, s)) ? n.yes : n.no, s);else if (n.op === "switch") {
         const v = await value(n.test, s);
         let body = n.fallback;
-        for (const c of n.cases) if ((await value(c.match, s)) === v) {
+        for (const c of n.cases) if (equal(await value(c.match, s), v)) {
           body = c.body;
           break;
         }

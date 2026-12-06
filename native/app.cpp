@@ -1,36 +1,14 @@
 #include "app.hpp"
+#include "formwerk.hpp"
+#include "sql.hpp"
+#include "vault.hpp"
 #include <fstream>
 #include <random>
 #include <regex>
+#include <unistd.h>
 
 namespace wa {
 namespace {
-struct Query {
-  sqlite3_stmt *s = nullptr;
-  Query(sqlite3 *db, const char *q,
-        const std::vector<std::string> &values = {}) {
-    if (sqlite3_prepare_v2(db, q, -1, &s, nullptr) != SQLITE_OK)
-      throw std::runtime_error(sqlite3_errmsg(db));
-    for (size_t i = 0; i < values.size(); ++i)
-      if (sqlite3_bind_text(s, i + 1, values[i].data(), values[i].size(),
-                            SQLITE_TRANSIENT) != SQLITE_OK) {
-        sqlite3_finalize(s);
-        throw std::runtime_error("SQL parameter error");
-      }
-  }
-  Query(const Query &) = delete;
-  ~Query() { sqlite3_finalize(s); }
-  bool row() {
-    int r = sqlite3_step(s);
-    if (r != SQLITE_DONE && r != SQLITE_ROW)
-      throw std::runtime_error(sqlite3_errmsg(sqlite3_db_handle(s)));
-    return r == SQLITE_ROW;
-  }
-  std::string text(int i) {
-    auto v = sqlite3_column_text(s, i);
-    return v ? reinterpret_cast<const char *>(v) : "";
-  }
-};
 std::string uuid() {
   unsigned char raw[16];
   sqlite3_randomness(sizeof(raw), raw);
@@ -78,8 +56,53 @@ bool inside(const fs::path &parent, const fs::path &p) {
 App::App(const fs::path &manifest, const fs::path &directory) {
   root = fs::canonical(manifest).parent_path();
   config = Json::parse(readText(manifest));
+  settings = privateSettings();
+  if (settings.contains("services"))
+    for (const auto &[name, service] : settings.at("services").items())
+      config["services"][name] = service;
+  if (settings.contains("database") &&
+      settings.at("database").value("driver", "") != "sqlite")
+    throw std::runtime_error("Expected SQLite configuration");
+  if (config.contains("assetVersionFile")) {
+    int version =
+        Json::parse(
+            readText(root / config["assetVersionFile"].get<std::string>()))
+            .at("version");
+    if (version < 1)
+      throw std::runtime_error("Invalid asset version");
+    assetPrefix = "/v/" + std::to_string(version);
+  }
+  if (config.contains("assets"))
+    throw std::runtime_error(
+        "Replace directory asset mounts with an explicit publicFiles map");
+  auto files = config.value("publicFiles", Json::object());
+  for (const auto &[url, rel] : files.items()) {
+    auto file = (root / rel.get<std::string>()).lexically_normal();
+    if (!std::regex_match(
+            url,
+            std::regex(
+                R"(/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*\.(css|js|mjs|svg|webp|png|jpg|ico|webm|ogg))")) ||
+        file.extension() != fs::path(url).extension() ||
+        file.filename().string().starts_with(".") ||
+        rel.get<std::string>().starts_with("/"))
+      throw std::runtime_error("Invalid public asset declaration");
+    publicFiles.emplace(url, file);
+  }
   fs::create_directories(directory / "files");
   data = fs::canonical(directory);
+  if (config.contains("storefront") ||
+      !config.value("sensitiveFields", Json::object()).empty()) {
+    auto configured = settings.value("keyDirectory", "");
+    const char *keys =
+        configured.empty() ? std::getenv("WA_KEY_DIR") : configured.c_str();
+    if (!keys || !*keys)
+      throw std::runtime_error("Set WA_KEY_DIR to the private key directory");
+    auto dir = fs::canonical(keys);
+    if (dir == data || inside(data, dir))
+      throw std::runtime_error(
+          "Keep the key store outside the database directory");
+    vault = std::make_unique<Vault>(dir);
+  }
   for (auto &src : config.at("sources")) {
     auto file = root / src.get<std::string>();
     auto item = compile(readText(file), file.string());
@@ -110,6 +133,7 @@ App::App(const fs::path &manifest, const fs::path &directory) {
   sqlite3_busy_timeout(raw, 5000);
   const char *ddl =
       "PRAGMA journal_mode=WAL;"
+      "CREATE TABLE IF NOT EXISTS published_media(name TEXT PRIMARY KEY);"
       "CREATE TABLE IF NOT EXISTS seeded(name TEXT PRIMARY KEY);"
       "CREATE TABLE IF NOT EXISTS records(collection TEXT,id TEXT,data TEXT "
       "NOT NULL,PRIMARY KEY(collection,id));"
@@ -119,6 +143,16 @@ App::App(const fs::path &manifest, const fs::path &directory) {
       "CREATE INDEX IF NOT EXISTS runnable ON jobs(state,due);";
   if (sqlite3_exec(raw, ddl, nullptr, nullptr, nullptr) != SQLITE_OK)
     throw std::runtime_error(sqlite3_errmsg(raw));
+  if (vault) {
+    Query(raw, "CREATE TABLE IF NOT EXISTS vault_meta(id INTEGER PRIMARY KEY, "
+               "check_value TEXT)")
+        .row();
+    auto marker = vault->index("wa-database", "v1");
+    Query(raw, "INSERT OR IGNORE INTO vault_meta VALUES(1,?)", {marker}).row();
+    Query q(raw, "SELECT check_value FROM vault_meta WHERE id=1");
+    if (!q.row() || q.text(0) != marker)
+      throw std::runtime_error("Wrong key store for this database");
+  }
   auto seeds = config.value("seeds", Json::object());
   Query(raw, "BEGIN IMMEDIATE").row();
   try {
@@ -129,7 +163,8 @@ App::App(const fs::path &manifest, const fs::path &directory) {
       auto rows = Json::parse(readText(root / path.get<std::string>()));
       for (const auto &row : rows)
         Query(raw, "INSERT OR IGNORE INTO records VALUES(?,?,?)",
-              {collection, row.at("id"), row.dump()})
+              {collection, row.at("id"),
+               fieldRecord(collection, row.at("id"), row, true).dump()})
             .row();
       Query(raw, "INSERT INTO seeded VALUES(?)", {collection}).row();
     }
@@ -138,6 +173,8 @@ App::App(const fs::path &manifest, const fs::path &directory) {
     sqlite3_exec(raw, "ROLLBACK", nullptr, nullptr, nullptr);
     throw;
   }
+  if (config.contains("storefront"))
+    shop = std::make_unique<Formwerk>(*this, config.at("storefront"));
 }
 App::~App() {
   if (runner.joinable()) {
@@ -145,6 +182,13 @@ App::~App() {
     wake.notify_all();
     runner.join();
   }
+  if (logFd >= 0)
+    close(logFd);
+}
+bool App::publishedMedia(const std::string &name) {
+  std::lock_guard lock(dbMutex);
+  return Query(db.get(), "SELECT 1 FROM published_media WHERE name=?", {name})
+      .row();
 }
 fs::path App::storagePath(const std::string &name) const {
   fs::path rel(name);
@@ -165,6 +209,20 @@ std::string App::readAsset(const std::string &name) const {
     throw std::runtime_error("Unknown template");
   return readText(root / pages.at(name).get<std::string>());
 }
+Json App::fieldRecord(const std::string &table, const std::string &id,
+                      Json data, bool write) const {
+  auto policy = config.value("sensitiveFields", Json::object());
+  if (!policy.contains(table))
+    return data;
+  for (const std::string field : policy.at(table)) {
+    if (!data.contains(field))
+      continue;
+    auto domain = Json::array({"record", table, id, field}).dump();
+    data[field] = write ? vault->seal(domain, data.at(field))
+                        : vault->open(domain, data.at(field));
+  }
+  return data;
+}
 Json App::record(const std::string &op, const Json &a) {
   auto collection = a.at(0).get<std::string>();
   auto allowed = config.value("collections", Json::array());
@@ -175,13 +233,14 @@ Json App::record(const std::string &op, const Json &a) {
   if (op == "db.list") {
     Query q(
         raw,
-        "SELECT data FROM records WHERE collection=? ORDER BY id LIMIT 1001",
+        "SELECT data,id FROM records WHERE collection=? ORDER BY id LIMIT 1001",
         {collection});
     Json r = Json::array();
     while (q.row()) {
       if (r.size() == 1000)
         throw std::runtime_error("Collection too large");
-      r.push_back(Json::parse(q.text(0)));
+      r.push_back(
+          fieldRecord(collection, q.text(1), Json::parse(q.text(0)), false));
     }
     return r;
   }
@@ -191,11 +250,14 @@ Json App::record(const std::string &op, const Json &a) {
   if (op == "db.read") {
     Query q(raw, "SELECT data FROM records WHERE collection=? AND id=?",
             {collection, id});
-    return q.row() ? Json::parse(q.text(0)) : Json(nullptr);
+    return q.row() ? fieldRecord(collection, id, Json::parse(q.text(0)), false)
+                   : Json(nullptr);
   }
   if (op == "db.save") {
-    auto v = a.at(2).dump();
-    if (v.size() > 1024 * 1024)
+    if (a.at(2).dump().size() > 1024 * 1024)
+      throw std::runtime_error("Record too large");
+    auto v = fieldRecord(collection, id, a.at(2), true).dump();
+    if (v.size() > 4 * 1024 * 1024)
       throw std::runtime_error("Record too large");
     Query(raw,
           "INSERT INTO records VALUES(?,?,?) ON CONFLICT(collection,id) DO "
@@ -217,7 +279,7 @@ Json App::jobs(const std::string &op, const Json &a) {
   auto raw = db.get();
   auto name = a.at(0).get<std::string>();
   if (op == "job.status") {
-    Query q(raw, "SELECT state,attempt,result,error FROM jobs WHERE id=?",
+    Query q(raw, "SELECT state,attempt,result,error,name FROM jobs WHERE id=?",
             {name});
     if (!q.row())
       return nullptr;
@@ -225,7 +287,11 @@ Json App::jobs(const std::string &op, const Json &a) {
     return {{"id", name},
             {"state", q.text(0)},
             {"attempt", sqlite3_column_int(q.s, 1)},
-            {"result", r.empty() ? Json(nullptr) : Json::parse(r)},
+            {"name", q.text(4)},
+            {"result",
+             r.empty() ? Json(nullptr)
+             : vault   ? vault->open("jobs/" + name + "/result", Json::parse(r))
+                       : Json::parse(r)},
             {"error", q.text(3)}};
   }
   if (op != "job.enqueue" ||
@@ -238,6 +304,12 @@ Json App::jobs(const std::string &op, const Json &a) {
       key.size() > 160)
     throw std::runtime_error("Invalid job arguments");
   auto id = uuid();
+  if (vault) {
+    payload =
+        vault->seal("jobs/" + id + "/payload", Json::parse(payload)).dump();
+    if (!key.empty())
+      key = vault->index("jobs/dedupe/" + name, key);
+  }
   Query(raw,
         "INSERT INTO jobs(id,name,payload,dedupe,state,due) "
         "VALUES(?,?,?,nullif(?,''),'queued',unixepoch()+?) ON "
@@ -278,11 +350,15 @@ bool App::runNext() {
   }
   try {
     auto r = execute(config.at("jobs").at(target),
-                     Json::array({Json::parse(payload),
+                     Json::array({vault ? vault->open("jobs/" + id + "/payload",
+                                                      Json::parse(payload))
+                                        : Json::parse(payload),
                                   {{"id", id}, {"attempt", attempt}}}))
                  .value.dump();
     if (r.size() > 65536)
       throw std::runtime_error("Job result too large");
+    if (vault)
+      r = vault->seal("jobs/" + id + "/result", Json::parse(r)).dump();
     std::lock_guard lock(dbMutex);
     Query(db.get(),
           "UPDATE jobs SET state='done',result=?,error=NULL WHERE id=? AND "
@@ -296,7 +372,7 @@ bool App::runNext() {
           "token=?",
           {attempt >= 3 ? "failed" : "queued",
            std::to_string(1 << (attempt - 1)),
-           std::string(e.what()).substr(0, 240), id, token})
+           failure(e, "job").at("reference").get<std::string>(), id, token})
         .row();
   }
   return true;
@@ -307,7 +383,7 @@ void App::jobLoop(std::stop_token stop) {
       if (runNext())
         continue;
     } catch (const std::exception &e) {
-      std::fprintf(stderr, "Job runner: %s\n", e.what());
+      failure(e, "job");
     }
     std::unique_lock lock(wakeMutex);
     wake.wait_for(lock, std::chrono::milliseconds(400));
@@ -341,9 +417,11 @@ std::vector<Json> App::updates(uint64_t &since) const {
   return r;
 }
 Reply App::execute(const std::string &target, const Json &args, bool admin,
-                   const std::string *upload) {
+                   const std::string *upload, const Host &extra) {
   Reply reply;
   auto host = [&](const std::string &op, const Json &a) -> Json {
+    if (op == "mail.invoice" && shop)
+      return shop->deliverInvoice(a.at(0));
     if (op == "upload.save") {
       if (!upload || upload->size() < 12 || upload->size() > 2 * 1024 * 1024)
         throw RequestError(400, "Expected an image");
@@ -357,13 +435,20 @@ Reply App::execute(const std::string &target, const Json &args, bool admin,
       else
         throw RequestError(400, "Expected PNG, JPEG or WebP");
       auto path = "uploads/" + uuid() + ext;
-      return integration(*this, "file.write", Json::array({path, *upload}));
+      auto result =
+          integration(*this, "file.write", Json::array({path, *upload}));
+      std::lock_guard lock(dbMutex);
+      Query(db.get(), "INSERT INTO published_media VALUES(?)",
+            {fs::path(path).filename().string()})
+          .row();
+      return result;
     }
     if (op == "http.file") {
-      auto file = storagePath(a.at(0));
-      if (!fs::is_regular_file(file))
-        throw RequestError(404, "File not found");
-      reply.bytes = readText(file, 9 * 1024 * 1024);
+      auto name = a.at(0).get<std::string>();
+      if (!admin ||
+          !std::regex_match(name, std::regex("exports/[a-f0-9]{32}\\.zip")))
+        throw RequestError(403, "adminOnly");
+      reply.bytes = readPublicFile(data / "files", name, 9 * 1024 * 1024);
       reply.headers["Content-Type"] = a.at(1);
       return nullptr;
     }
@@ -452,6 +537,9 @@ Reply App::execute(const std::string &target, const Json &args, bool admin,
       publish(a.at(0));
       return true;
     }
+    if (extra && (op == "auth.customer" || op.starts_with("shop.") ||
+                  op.starts_with("form.") || op.starts_with("ui.")))
+      return extra(op, a);
     return integration(*this, op, a);
   };
   reply.value = invoke(program, target, args, host);

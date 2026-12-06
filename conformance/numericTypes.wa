@@ -1,0 +1,5 @@
+class Case
+  method run()
+    return "2"*3
+  end
+end

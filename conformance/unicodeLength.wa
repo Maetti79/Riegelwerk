@@ -1,0 +1,5 @@
+class Case
+  method run()
+    return ["Grüße".length,[1,2].length]
+  end
+end

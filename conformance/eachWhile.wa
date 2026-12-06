@@ -1,0 +1,12 @@
+class Case
+  method run()
+    let sum = 0
+    for each n in [1,2,3]
+      while n > 0
+        set sum = sum + n
+        set n = n - 1
+      end
+    end
+    return sum
+  end
+end

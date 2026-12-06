@@ -1,0 +1,348 @@
+{
+  "cart": {
+    "id": [
+      "slug"
+    ],
+    "qty": [
+      "int",
+      0,
+      99
+    ]
+  },
+  "register": {
+    "name": [
+      "text",
+      2,
+      100
+    ]
+  },
+  "checkout": {
+    "name": [
+      "text",
+      2,
+      100
+    ],
+    "email": [
+      "email"
+    ],
+    "street": [
+      "text",
+      3,
+      150
+    ],
+    "city": [
+      "text",
+      2,
+      90
+    ],
+    "postal": [
+      "text",
+      2,
+      12
+    ],
+    "country": [
+      "oneOf",
+      "DE",
+      "AT",
+      "NL"
+    ],
+    "terms": [
+      "true"
+    ],
+    "key": [
+      "uuid"
+    ]
+  },
+  "product": {
+    "id": [
+      "slug"
+    ],
+    "name": [
+      "text",
+      1,
+      75
+    ],
+    "category": [
+      "oneOf",
+      "light",
+      "table",
+      "living",
+      "desk"
+    ],
+    "kind": [
+      "locale"
+    ],
+    "description": [
+      "locale"
+    ],
+    "material": [
+      "locale"
+    ],
+    "size": [
+      "text",
+      1,
+      65
+    ],
+    "price": [
+      "int",
+      1,
+      10000000
+    ],
+    "rank": [
+      "int",
+      0,
+      10000
+    ],
+    "active": [
+      "bool"
+    ],
+    "image": [
+      "media"
+    ]
+  },
+  "design": {
+    "brand": [
+      "text",
+      1,
+      28
+    ],
+    "logo": [
+      "logo"
+    ],
+    "accent": [
+      "color"
+    ],
+    "ink": [
+      "color"
+    ],
+    "paper": [
+      "color"
+    ],
+    "surface": [
+      "color"
+    ],
+    "font": [
+      "oneOf",
+      "system",
+      "serif",
+      "mono"
+    ],
+    "fontSize": [
+      "int",
+      14,
+      22
+    ],
+    "titleSize": [
+      "int",
+      44,
+      110
+    ],
+    "radius": [
+      "int",
+      0,
+      32
+    ],
+    "space": [
+      "int",
+      8,
+      32
+    ],
+    "padding": [
+      "int",
+      8,
+      40
+    ],
+    "margin": [
+      "int",
+      12,
+      86
+    ],
+    "shadow": [
+      "oneOf",
+      "none",
+      "soft",
+      "deep"
+    ],
+    "header": [
+      "oneOf",
+      "sticky",
+      "fixed",
+      "normal"
+    ],
+    "footer": [
+      "oneOf",
+      "sticky",
+      "fixed",
+      "normal"
+    ],
+    "side": [
+      "oneOf",
+      "auto",
+      "expanded",
+      "rail",
+      "drawer"
+    ]
+  },
+  "add": {
+    "id": [
+      "slug"
+    ],
+    "qty": [
+      "int",
+      1,
+      99
+    ],
+    "key": [
+      "uuid"
+    ]
+  },
+  "signup": {
+    "name": [
+      "text",
+      2,
+      100
+    ],
+    "email": [
+      "email"
+    ],
+    "password": [
+      "password",
+      12,
+      1024
+    ]
+  },
+  "login": {
+    "email": [
+      "email"
+    ],
+    "password": [
+      "password",
+      1,
+      1024
+    ]
+  },
+  "events": {
+    "after": [
+      "optionalInt",
+      0,
+      2147483647
+    ]
+  },
+  "orderStatus": {
+    "id": [
+      "text",
+      1,
+      80
+    ],
+    "status": [
+      "oneOf",
+      "new",
+      "prepared",
+      "complete"
+    ]
+  },
+  "exportCatalog": {
+    "key": [
+      "text",
+      1,
+      160
+    ]
+  },
+  "jobStatus": {
+    "id": [
+      "text",
+      1,
+      80
+    ]
+  },
+  "upload": {
+    "data": [
+      "base64"
+    ]
+  },
+  "recording.start": {
+    "kind": [
+      "oneOf",
+      "video",
+      "audio"
+    ]
+  },
+  "recording.append": {
+    "id": [
+      "text",
+      32,
+      32
+    ],
+    "seq": [
+      "int",
+      0,
+      511
+    ],
+    "data": [
+      "base64"
+    ]
+  },
+  "recording.finish": {
+    "id": [
+      "text",
+      32,
+      32
+    ],
+    "count": [
+      "int",
+      1,
+      512
+    ]
+  },
+  "recording.list": {},
+  "recording.delete": {
+    "id": [
+      "text",
+      32,
+      32
+    ]
+  },
+  "passkey.enroll": {
+    "password": [
+      "password",
+      1,
+      1024
+    ]
+  },
+  "passkey.options": {
+    "ticket": [
+      "text",
+      48,
+      48
+    ]
+  },
+  "passkey.verify": {
+    "ticket": [
+      "text",
+      48,
+      48
+    ],
+    "id": [
+      "text",
+      1,
+      2048
+    ],
+    "client": [
+      "text",
+      1,
+      32000
+    ],
+    "authData": [
+      "text",
+      1,
+      32000
+    ]
+  },
+  "account.complete": {
+    "ticket": [
+      "text",
+      48,
+      48
+    ]
+  }
+}

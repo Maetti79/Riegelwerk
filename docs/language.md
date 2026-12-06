@@ -4,7 +4,7 @@
 
 ## Syntax
 
-Eine Anweisung steht auf einer Zeile. Leerzeilen sind zulässig. Der native Lexer erkennt Kommentare ab `#` außerhalb von Strings. Bezeichner bestehen aus ASCII-Buchstaben, Ziffern und Unterstrichen und beginnen mit einem Buchstaben oder Unterstrich. Strings verwenden doppelte Anführungszeichen und JSON-Escapes.
+Eine Anweisung steht auf einer Zeile. Leerzeilen sind zulässig. Beide Lexer erkennen Kommentare ab `#` außerhalb von Strings. Bezeichner bestehen aus ASCII-Buchstaben, Ziffern und Unterstrichen und beginnen mit einem Buchstaben oder Unterstrich. Strings verwenden doppelte Anführungszeichen und JSON-Escapes.
 
 ```ebnf
 program   = { class | interface } ;
@@ -30,3 +30,7 @@ Der Interpreter begrenzt Schritte, Aufruftiefe und Ausführungszeit. Die Regeln 
 ## Diagnose und Editor
 
 `build/wa check DATEI.wa` meldet Syntaxfehler mit Dateiname, Zeile und Spalte. `build/wa lsp` spricht das Language Server Protocol über stdin/stdout und liefert beim Öffnen und Ändern eines Dokuments Diagnosen. LSP-Clients verwenden UTF-16-Positionen. Für den Start wird das gebaute Binary mit dem Argument `lsp` als Sprachserver für `*.wa` eingetragen. Die VS-Code-Syntaxdefinition liegt in `editors/vscode/`. Unter Linux oder macOS aktiviert `ln -s "$PWD/editors/vscode" ~/.vscode/extensions/maetti79.webassembler-language-0.3.0` die Hervorhebung nach dem Neuladen des Editors. Diese Erweiterung liefert ausschließlich die Grammatik.
+
+## Gemeinsame Sprachtests
+
+`make conformance` führt dieselben 22 WA-Dateien gegen beide Interpreter aus. Die Fixtures prüfen Werte, Fehlerphase und bei Syntaxfehlern Zeile und Spalte. Der native Server ist die Hauptlaufzeit.

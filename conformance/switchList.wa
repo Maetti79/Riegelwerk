@@ -1,0 +1,10 @@
+class Case
+  method run()
+    switch [1,2]
+      case [1,2]
+        return "match"
+      default
+        return "miss"
+    end
+  end
+end
