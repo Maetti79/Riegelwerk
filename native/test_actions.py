@@ -106,6 +106,14 @@ class ActionTests(unittest.TestCase):
         finally:peer.close()
 
     def test_only_declared_files_and_private_log(self):
+        version=json.loads((ROOT/"shop/assets.json").read_text())["version"]
+        status,html,headers=self.client.request("/de")
+        self.assertIn(f"/v/{version}/ui/app.js?v={version}".encode(),html)
+        self.assertIn("no-store",headers["Cache-Control"])
+        for path in ["/ui/app.js","/ui/components.js","/framework/client.js"]:
+            code,source,asset_headers=self.client.request(f"/v/{version}"+path)
+            self.assertEqual(code,200);self.assertIn("immutable",asset_headers["Cache-Control"])
+        self.assertEqual(self.client.request(f"/v/{version}/shop/app.json")[0],404)
         self.assertEqual(self.client.request("/ui/app.js")[0],200)
         self.assertEqual(self.client.request("/img/arc.webp")[0],200)
         for path in ["/ui/notes.txt","/ui/operations.json","/uploads/wa.sqlite","/error.log","/framework/parser.mjs","/shop/app.json","/img/"]:

@@ -10,7 +10,7 @@ jobs:
       - name: Install native build and test dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates g++ make pkg-config libboost-dev nlohmann-json3-dev libsqlite3-dev libarchive-dev libcurl4-openssl-dev libxml2-dev libssl-dev libargon2-dev libcairo2-dev libfido2-dev openssl imagemagick curl wget ffmpeg poppler-utils fonts-dejavu-core python3 python3-venv chromium-headless-shell
+          apt-get install -y --no-install-recommends git ca-certificates g++ make pkg-config libboost-dev nlohmann-json3-dev libsqlite3-dev libarchive-dev libcurl4-openssl-dev libxml2-dev libssl-dev libargon2-dev libcairo2-dev libfido2-dev openssl imagemagick curl wget ffmpeg poppler-utils zbar-tools fonts-dejavu-core python3 python3-venv chromium-headless-shell
       - uses: actions/checkout@v4
       - run: make -j2 test
       - name: Verify the standalone release

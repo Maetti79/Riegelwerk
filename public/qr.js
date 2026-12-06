@@ -705,6 +705,9 @@ var require_index = __commonJS({
           for (typeNumber = 1; typeNumber < 40; typeNumber++) {
             var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
             var buffer = new QRBitBuffer();
+            // ECI assignment 26 declares UTF-8 for the following byte segments.
+            buffer.put(7, 4);
+            buffer.put(26, 8);
             var totalDataCount = 0;
             for (var i = 0; i < rsBlocks.length; i++) {
               totalDataCount += rsBlocks[i].dataCount;
@@ -906,6 +909,9 @@ var require_index = __commonJS({
     QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
       var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
       var buffer = new QRBitBuffer();
+      // ECI assignment 26 declares UTF-8 for the following byte segments.
+      buffer.put(7, 4);
+      buffer.put(26, 8);
       for (var i = 0; i < dataList.length; i++) {
         var data = dataList[i];
         buffer.put(data.mode, 4);

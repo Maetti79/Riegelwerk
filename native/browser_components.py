@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import tempfile
+import subprocess
 import json
 from playwright.sync_api import sync_playwright,expect
 from test_storefront import Client, Server
@@ -35,7 +36,10 @@ def run():
                 page.locator("[data-display]").select_option("table");page.locator("[data-find]").fill("ripple");expect(page.locator("[data-samples] tbody tr")).to_have_count(1)
                 page.locator("[data-demo=tour]").click();expect(page.locator(".kit-tour")).to_be_visible();page.locator("[data-demo=next]").click();expect(page.locator(".kit-tour h3")).to_have_text("Feedback");page.keyboard.press("Escape")
                 page.locator("[data-zoom=arc]").click();expect(page.locator(".kit-zoom")).to_be_visible();page.keyboard.press("Escape")
-                page.locator("[data-qr] input").fill("Hello QR");page.locator("[data-qr] button").click();expect(page.locator("[data-code] svg path")).to_be_visible()
+                page.locator("[data-qr] input").fill("Formwerk · Köln");page.locator("[data-qr] button").click();expect(page.locator("[data-code] svg path")).to_be_visible()
+                png=page.locator("[data-code] svg").screenshot()
+                qr=subprocess.run([os.environ.get("ZBAR_BIN","zbarimg"),"--quiet","--raw","-"],input=png,capture_output=True,check=True)
+                assert qr.stdout.decode().strip()=="Formwerk · Köln",qr.stdout
                 page.locator("[data-demo=spinner]").click();expect(page.locator("#loading")).to_be_visible();page.wait_for_timeout(4600);expect(page.locator("#loading")).to_be_visible();expect(page.locator("#loading")).to_be_hidden(timeout=2000)
                 page.locator("[data-device=video]").click();expect(page.locator("[data-camera]")).to_be_visible();expect(page.locator("[data-camera]")).to_have_js_property("videoWidth",640)
                 page.locator("[data-record]").click();expect(page.locator("[data-stop]")).to_be_enabled();page.wait_for_timeout(1600);page.locator("[data-stop]").click();expect(page.locator("[data-saved] a")).to_contain_text("MP4",timeout=20000)
