@@ -9,6 +9,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y g++ make pkg-config libboost-dev nlohmann-json3-dev libsqlite3-dev libarchive-dev libcurl4-openssl-dev libxml2-dev imagemagick curl wget
       - run: make -j2 test
+      - name: Package native server and example
+        run: tar -czf webassembler-linux-x86_64.tar.gz build/wa examples/catalog shop/shop.wa shop/jobs.wa shop/catalog.json public/img LICENSE docs/native.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webassembler-linux-x86_64
+          path: webassembler-linux-x86_64.tar.gz
+          if-no-files-found: error
   worker:
     runs-on: ubuntu-24.04
     steps:
