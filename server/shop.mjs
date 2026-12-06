@@ -1,3 +1,4 @@
+import { extensionTools } from "./extensions.mjs";
 import { database, files, fail, form, uploadImage } from "../framework/storage.mjs";
 import { uiCommands } from "../framework/ui.mjs";
 import { runtime } from "../framework/language.mjs";
@@ -57,7 +58,7 @@ const formSchemas = {
     side: v => ["auto", "expanded", "rail", "drawer"].includes(v)
   }
 };
-export async function makeShop(env, identity, program, seed, baseDesign) {
+export async function makeShop(env, identity, program, seed, baseDesign, queue) {
   const db = database(env.DB, {
       products: "products",
       settings: "settings",
@@ -223,6 +224,8 @@ export async function makeShop(env, identity, program, seed, baseDesign) {
   const vm = runtime(program, {
     db,
     file: f,
+    ...extensionTools(env,f),
+    job: queue ? {enqueue:queue.enqueue,status:queue.get} : {},
     ui: uiCommands(commands),
     form: {
       check: (name, input) => form(formSchemas[name], input),

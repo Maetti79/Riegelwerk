@@ -1,0 +1,3 @@
+{
+  "catalog.export": {"class": "CatalogExport", "method": "run"}
+}

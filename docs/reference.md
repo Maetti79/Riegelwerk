@@ -55,3 +55,7 @@ Ein Produktdetail kann einen Feldwert abonnieren. Jede Verbindung erhält erst d
 ```
 
 Anwendungsaktionen und abonnierbare Felder sind explizit registriert. Neue fachliche Operationen erhalten einen Eintrag in der Referenz, einen serverseitigen Handler und bei Bedarf eine Übersetzung. Zugriff auf fremde Bestellungen und administrative Funktionen wird serverseitig kontrolliert.
+
+## Integrationen und Jobs
+
+Die erweiterte Referenz beschreibt externe APIs, SOAP, JSON, AJAX, Shellprofile, Hintergrundjobs, Bildverarbeitung und ZIP-Archive. [Befehle und Beispiele](extensions.md)

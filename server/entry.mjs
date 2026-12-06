@@ -1,3 +1,4 @@
+import { applicationJobs } from "./extensions.mjs";
 import { internationalize } from "../framework/i18n.mjs";
 import { components, renderComponent } from "../framework/components.mjs";
 import { compile, runtime } from "../framework/language.mjs";
@@ -8,10 +9,12 @@ import { files, fail } from "../framework/storage.mjs";
 import { makeShop } from "./shop.mjs";
 import { view, esc, designVars } from "../public/views.js";
 import { icon } from "../public/icons.js";
-import { assets, shopSource, viewSource, httpSource, catalogSeed, designDefault, shopRoutes, shopMessages } from "./assets.generated.mjs";
+import { assets, shopSource, jobSource, jobRegistry, viewSource, httpSource, catalogSeed, designDefault, shopRoutes, shopMessages } from "./assets.generated.mjs";
 const compiled = compile(shopSource),
   routes = router(shopRoutes),
   peers = new Set();
+const compiledJobs = compile(jobSource);
+export function shopJobs(env) { return applicationJobs(env,compiledJobs,jobRegistry); }
 const viewProgram = compile(viewSource),
   httpProgram = compile(httpSource);
 let cachedViews;
@@ -35,7 +38,7 @@ function contentViews() {
   })();
   return cachedViews;
 }
-const actions = new Set(["state", "cart", "checkout", "register", "admin", "product", "design", "orderStatus"]);
+const actions = new Set(["state", "cart", "checkout", "register", "admin", "product", "design", "orderStatus", "exportCatalog", "jobStatus"]);
 const json = (value, status = 200) => Response.json(value, {
   status,
   headers: {
@@ -67,13 +70,31 @@ function cookies(headers, who, lang, req) {
   if (who.fresh) headers.append("Set-Cookie", "wa_guest=" + who.guest + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000" + (new URL(req.url).protocol === "https:" ? "; Secure" : ""));
   if (lang) headers.append("Set-Cookie", "wa_lang=" + lang + "; Path=/; SameSite=Lax; Max-Age=31536000");
 }
-async function instance(env, who) {
-  return makeShop(env, who, compiled, catalogSeed, designDefault);
+async function instance(env, who, queue = shopJobs(env)) {
+  return makeShop(env, who, compiled, catalogSeed, designDefault, queue);
 }
-async function invokeAction(env, who, name, input) {
+async function invokeAction(env, who, name, input, onJobs) {
   if (!actions.has(name)) fail("missing", 404);
-  const shop = await instance(env, who);
+  const queue = shopJobs(env);
+  let jobsUsed = false;
+  const shop = await instance(env, who, {
+    async enqueue(...args) {
+      const id = await queue.enqueue(...args);
+      jobsUsed = true;
+      return id;
+    },
+    async get(id) {
+      const job = await queue.get(id);
+      if (job?.state === "queued" || job?.state === "running") jobsUsed = true;
+      return job;
+    }
+  });
   const value = await shop.call(name, ["state", "admin"].includes(name) ? [] : [input]);
+  if (jobsUsed) {
+    const work = queue.drain();
+    if (onJobs) onJobs(work);
+    else await work;
+  }
   if (["product", "design"].includes(name)) {
     const revision = await shop.revision();
     for (const send of peers) {
@@ -92,7 +113,7 @@ async function invokeAction(env, who, name, input) {
     commands: shop.commands
   };
 }
-export function attachLive(env, who, send, subscribe, close) {
+export function attachLive(env, who, send, subscribe, close, onJobs) {
   let field = null,
     lastValue;
   async function push(revision) {
@@ -132,11 +153,13 @@ export function attachLive(env, who, send, subscribe, close) {
           return push();
         }
         if (m.type !== "action" || !Number.isSafeInteger(m.seq)) fail("form");
-        send({
-          type: "result",
-          seq: m.seq,
-          result: await invokeAction(env, who, m.name, m.input)
+        let background;
+        const result = await invokeAction(env, who, m.name, m.input, work => {
+          background = work;
+          onJobs?.(work);
         });
+        send({type: "result", seq: m.seq, result});
+        await background?.catch(error => console.error("Job runner:", error.message));
       } catch (e) {
         if (!e.code) console.error("Live action failed", e.message);
         send({
@@ -160,7 +183,7 @@ function html(context) {
   const styles = Object.entries(designVars(context.state.design)).map(([k, x]) => k + ":" + x).join(";");
   return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '"><title>' + esc(title) + '</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/ui/framework.css"><link rel="stylesheet" href="/ui/shop.css"></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script type="module" src="/ui/app.js"></script></body></html>';
 }
-export async function workerFetch(req, env) {
+export async function workerFetch(req, env, ctx) {
   try {
     const url = new URL(req.url),
       path = url.pathname,
@@ -200,7 +223,7 @@ export async function workerFetch(req, env) {
         client = pair[0],
         server = pair[1];
       server.accept();
-      const cleanup = attachLive(env, who, m => server.send(JSON.stringify(m)), cb => server.addEventListener("message", e => cb(e.data)), () => server.close(1008));
+      const cleanup = attachLive(env, who, m => server.send(JSON.stringify(m)), cb => server.addEventListener("message", e => cb(e.data)), () => server.close(1008), ctx?.waitUntil?.bind(ctx));
       server.addEventListener("close", cleanup);
       server.addEventListener("error", cleanup);
       return new Response(null, {
@@ -221,6 +244,17 @@ export async function workerFetch(req, env) {
         }
       });
     }
+    if(path.startsWith("/api/exports/") && req.method==="GET") {
+      const id=path.slice("/api/exports/".length);
+      if(!/^[a-f0-9-]{36}$/.test(id))fail("missing",404);
+      const shop=await instance(env,who);
+      if(!shop.admin)fail("adminOnly",403);
+      const job=await shopJobs(env).get(id);
+      if(job?.state!=="done"||job.name!=="catalog.export")fail("missing",404);
+      const object=await files(env.BUCKET).read(job.result.path);
+      if(!object)fail("missing",404);
+      return new Response(object.body,{headers:{"Content-Type":"application/zip","Content-Disposition":'attachment; filename="formwerk-catalog.zip"',"Cache-Control":"private, no-store"}});
+    }
     if (path === "/api/revision" && req.method === "GET") return json({
       revision: await (await instance(env, who)).revision()
     });
@@ -236,9 +270,8 @@ export async function workerFetch(req, env) {
           name,
           input
         } = JSON.parse(raw);
-        const res = json({
-          result: await invokeAction(env, who, name, input)
-        });
+        const result = await invokeAction(env, who, name, input, ctx?.waitUntil?.bind(ctx));
+        const res=json({result});
         cookies(res.headers, who, null, req);
         return res;
       }
@@ -304,5 +337,6 @@ export async function workerFetch(req, env) {
   }
 }
 export default {
-  fetch: workerFetch
+  fetch: workerFetch,
+  scheduled(event,env,ctx){ctx.waitUntil(shopJobs(env).drain());}
 };

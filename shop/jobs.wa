@@ -1,0 +1,9 @@
+class CatalogExport
+  method run(input, context)
+    let folder = "exports/" + context.id + "/"
+    let path = folder + "products.json"
+    let products = db.list("products")
+    file.write(path, json.stringify(products, true), "application/json")
+    return zip.create("exports/" + context.id + ".zip", [folder])
+  end
+end

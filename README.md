@@ -22,11 +22,18 @@ node scripts/wa.mjs run shop/shop.wa CartPrice.total '[[{"price":3400,"qty":2}]]
 
 Die letzte Zeile ergibt `6800` Cent. Für lokale Entwicklung mit Adminrechten lassen sich `WA_DEV_EMAIL` und `SHOP_ADMIN_EMAIL` vor dem Start auf dieselbe lokale Testadresse setzen. Die Entwicklungsidentität gilt ausschließlich im lokalen Adapter. Der gehostete Worker verwendet die bestätigte Plattformidentität und eine explizit konfigurierte Administratoradresse.
 
+## Neu in 0.2.0
+
+WA-Programme können HTTP- und SOAP-Dienste aufrufen, JSON verarbeiten, Bilder verkleinern und Dateien oder ganze Ordner als ZIP packen. Hintergrundjobs laufen über eine persistente Queue. Im Shop startet die Verwaltung einen Katalogexport und bietet das fertige Archiv zum Download an.
+
+[Integrationen, Hintergrundjobs und ausführbare Beispiele](docs/extensions.md)
+
 ## Einstiegspunkte
 
 | Datei | Aufgabe |
 | --- | --- |
 | `shop/shop.wa` | Registrierung, Warenkorb, Preisregel, Bestellung, Produktverwaltung, Upload und Designaktionen |
+| `shop/jobs.wa`, `shop/jobs.json` | Handler und Registrierung für Hintergrundjobs |
 | `shop/views.wa` | Hero, FAQ und Infoseiten aus wiederverwendbaren Komponenten |
 | `shop/http.wa` | HTTP-Verhalten beim Aufruf einer Seite |
 | `shop/routes.json` | Benannte Routen, lokalisierte Pfade, Parameter, sichtbarer Header und HTTP-Header |

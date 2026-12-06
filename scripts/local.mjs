@@ -1,10 +1,11 @@
 import "./build.mjs";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
+import { nodeShell } from "./node-shell.mjs";
 import { localStorage } from "./local-store.mjs";
 const {
   workerFetch,
-  localLive
+  localLive,shopJobs
 } = await import("../server/entry.mjs");
 const {
   WebSocketServer
@@ -14,8 +15,15 @@ const {
 const portArg = process.argv.indexOf("--port");
 const port = Number(process.env.PORT || (portArg >= 0 ? process.argv[portArg + 1] : 5173)),
   host = process.env.HOST || "127.0.0.1";
-const env = localStorage(fileURLToPath(new URL("../.local/", import.meta.url)));
+const env = localStorage(process.env.WA_DATA_DIR || fileURLToPath(new URL("../.local/", import.meta.url)));
 env.SHOP_ADMIN_EMAIL = process.env.SHOP_ADMIN_EMAIL || "";
+env.WA_SERVICES=process.env.WA_SERVICES || "{}";
+const profiles=JSON.parse(process.env.WA_SHELL_PROFILES || "{}");
+env.WA_SHELL=(services,store)=>nodeShell(services,profiles,store);
+const queue=shopJobs(env);
+let running=false;
+const tick=setInterval(async()=>{if(running)return;running=true;try{await queue.drain();}catch(e){console.error("Job runner:",e.message);}finally{running=false;}},2000);
+tick.unref();
 const devMail = process.env.WA_DEV_EMAIL || "";
 function requestFrom(req, body) {
   const h = new Headers();

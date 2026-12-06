@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import { mkdirSync, statSync, readFileSync, readdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 export function sqliteAdapter(raw) {
   function prepare(sql) {
@@ -91,7 +91,10 @@ export function localStorage(dir) {
     DB: sqliteAdapter(raw),
     BUCKET: {
       get,
-      head: get,
+      async head(key) {
+        const stat = statSync(file(key), { throwIfNoEntry: false });
+        return stat?.isFile() ? { size: stat.size } : null;
+      },
       async put(k, b, o) {
         const p = file(k);
         mkdirSync(dirname(p), {

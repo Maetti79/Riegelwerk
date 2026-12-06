@@ -1,3 +1,4 @@
+import { build } from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,7 +52,7 @@ function zip(names) {
   return Buffer.concat([...chunks, central, end]);
 }
 const folders = ["public", "framework", "server", "shop", "scripts", "drizzle", "db", "tests", "docs"];
-const files = ["LICENSE", ".gitignore", "README.md", "package.json", ...folders.filter(f => fs.existsSync(f)).flatMap(tree)].filter(n => fs.existsSync(n) && !n.endsWith("assets.generated.mjs"));
+const files = ["LICENSE", ".gitignore", "README.md", "package.json", "package-lock.json", ...folders.filter(f => fs.existsSync(f)).flatMap(tree)].filter(n => fs.existsSync(n) && !n.endsWith("assets.generated.mjs"));
 const archive = zip(files);
 fs.mkdirSync("dist/server", {
   recursive: true
@@ -75,11 +76,13 @@ for (const file of tree("public")) {
     }[ext];
   if (type) asset(name.startsWith("img/") || name === "icon.svg" ? "/" + name : "/ui/" + name, type, fs.readFileSync(file));
 }
-for (const f of ["router.mjs", "i18n.mjs", "client.js"]) asset("/framework/" + f, "text/javascript; charset=utf-8", read("framework/" + f));
+for (const f of ["router.mjs", "i18n.mjs", "client.js", "ajax.js"]) asset("/framework/" + f, "text/javascript; charset=utf-8", read("framework/" + f));
 asset("/download/webassembler.zip", "application/zip", archive);
 const vars = {
   assets,
   shopSource: read("shop/shop.wa"),
+  jobSource: read("shop/jobs.wa"),
+  jobRegistry: jsonFile("shop/jobs.json"),
   viewSource: read("shop/views.wa"),
   httpSource: read("shop/http.wa"),
   catalogSeed: jsonFile("shop/catalog.json"),
@@ -89,10 +92,7 @@ const vars = {
 };
 const data = Object.entries(vars).map(([k, v]) => "export const " + k + "=" + JSON.stringify(v) + ";").join("\n");
 fs.writeFileSync("server/assets.generated.mjs", data);
-const modules = ["framework/language.mjs", "framework/http.mjs", "framework/watch.mjs", "framework/components.mjs", "framework/storage.mjs", "framework/ui.mjs", "framework/router.mjs", "framework/i18n.mjs", "public/icons.js", "public/views.js", "server/assets.generated.mjs", "server/shop.mjs", "server/entry.mjs"];
-// Each authored module keeps its normal ESM imports for Node. Workers receive a single module.
-const compiled = modules.map(m => read(m).replace(/^import [^\n]+;\s*$/gm, "").replace(/^export (?=(?:async )?(?:function|const|class) )/gm, "")).join("\n");
-fs.writeFileSync("dist/server/index.js", compiled);
+await build({stdin:{contents:'export {default} from "./server/entry.mjs"', resolveDir:root}, outfile:"dist/server/index.js", bundle:true, format:"esm", platform:"browser",target:"es2022", legalComments:"inline"});
 if (fs.existsSync(".openai/hosting.json")) fs.copyFileSync(".openai/hosting.json", "dist/.openai/hosting.json");
 fs.cpSync("drizzle", "dist/.openai/drizzle", {
   recursive: true

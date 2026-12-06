@@ -1,18 +1,51 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { compile, runtime } from "../framework/language.mjs";
-const [command, path, target, json = "[]"] = process.argv.slice(2);
+import { database, files } from "../framework/storage.mjs";
+import { applicationJobs, extensionTools } from "../server/extensions.mjs";
+import { localStorage } from "./local-store.mjs";
+import { nodeShell } from "./node-shell.mjs";
+const [command, path, target, argument = "[]", delay = "0", key] = process.argv.slice(2);
+let env;
 try {
-  if (!["check", "run"].includes(command) || !path) throw Error("Usage: wa check file.wa | wa run file.wa Class.method '[args]'");
-  const program = compile(await readFile(path, "utf8"));
-  if (command === "check") console.log([...program.classes.keys(), ...program.contracts.keys()].join(", "));else {
-    const [type, method] = String(target).split(".");
-    const args = JSON.parse(json);
-    if (!Array.isArray(args)) throw Error("Arguments must be an array");
-    const vm = runtime(program);
-    console.log(JSON.stringify(await vm.invoke(await vm.object(type, []), method, args)));
+  if (!["check", "run", "jobs"].includes(command) || !path) throw Error("Usage: wa check file.wa | wa run file.wa Class.method '[args]' | wa jobs enqueue|status|run ...");
+  const source = command === "jobs" ? null : compile(await readFile(path, "utf8"));
+  if (command === "check") console.log([...source.classes.keys(), ...source.contracts.keys()].join(", "));else {
+    env = localStorage(process.env.WA_DATA_DIR || fileURLToPath(new URL("../.local/", import.meta.url)));
+    env.WA_SERVICES = process.env.WA_SERVICES || "{}";
+    env.WA_SHELL = (services, store) => nodeShell(services, JSON.parse(process.env.WA_SHELL_PROFILES || "{}"), store);
+    const jobs = compile(await readFile(new URL("../shop/jobs.wa", import.meta.url), "utf8"));
+    const registry = JSON.parse(await readFile(new URL("../shop/jobs.json", import.meta.url), "utf8"));
+    const queue = applicationJobs(env, jobs, registry);
+    let result;
+    if (command === "jobs") {
+      if (path === "run") result = {
+        processed: await queue.drain()
+      };else if (path === "status") result = await queue.get(target);else if (path === "enqueue") result = await queue.enqueue(target, JSON.parse(process.argv[5] || "null"), Number(delay), key ?? null);else throw Error("Unknown jobs command");
+    } else {
+      const [type, method] = String(target).split("."),
+        args = JSON.parse(argument);
+      if (!Array.isArray(args)) throw Error("Arguments must be an array");
+      const store = files(env.BUCKET);
+      const vm = runtime(source, {
+        ...extensionTools(env, store),
+        db: database(env.DB, {
+          products: "products"
+        }),
+        file: store,
+        job: {
+          enqueue: queue.enqueue,
+          status: queue.get
+        }
+      });
+      result = await vm.invoke(await vm.object(type, []), method, args);
+    }
+    console.log(JSON.stringify(result));
   }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
+} finally {
+  env?.dispose();
 }

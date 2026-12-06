@@ -774,5 +774,25 @@
  "footer": {
   "de": "Fußbereich",
   "en": "Footer"
+ },
+ "catalogExport": {
+  "de": "Katalog als ZIP exportieren",
+  "en": "Export catalogue as ZIP"
+ },
+ "archiveReady": {
+  "de": "ZIP herunterladen",
+  "en": "Download ZIP"
+ },
+ "workingExport": {
+  "de": "Katalog wird exportiert …",
+  "en": "Exporting catalogue…"
+ },
+ "jobFailed": {
+  "de": "Export fehlgeschlagen. Bitte erneut versuchen.",
+  "en": "Export failed. Please try again."
+ },
+ "jobPending": {
+  "de": "Der Export läuft weiter. Status erneut prüfen.",
+  "en": "The export is still running. Check its status again."
  }
 }

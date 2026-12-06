@@ -1,3 +1,4 @@
+import { ajaxClient } from "./ajax.js";
 export function channel({
   url = "/live",
   action = "/api/action",
@@ -12,20 +13,9 @@ export function channel({
     ping,
     pending = new Map(),
     seq = 0;
+  const ajax = ajaxClient();
   async function http(name, input) {
-    const res = await fetch(action, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        name,
-        input
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) throw Error(data.error || "network");
-    return data.result;
+    return (await ajax.post(action, {name,input})).result;
   }
   function check(v) {
     if (lastRev !== undefined && lastRev !== v) onChange();

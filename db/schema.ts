@@ -5,3 +5,8 @@ export const settings=records("settings");
 export const profiles=records("profiles");
 export const carts=sqliteTable("carts", {id:text("id").primaryKey(),data:text("data").notNull().default("{}"),version:integer("version").notNull().default(0)});
 export const orders=sqliteTable("orders",{id:text("id").primaryKey(),customer:text("customer").notNull(),request_key:text("request_key").notNull(),data:text("data").notNull(),status:text("status").notNull(),created:text("created").notNull()},t=>[uniqueIndex("orders_request").on(t.customer,t.request_key),index("orders_customer").on(t.customer,t.created)]);
+export const jobs=sqliteTable('jobs', {
+  id:text('id').primaryKey(), scope:text('scope').notNull(), name:text('name').notNull(), payload:text('payload').notNull(),
+  dedupe:text('dedupe'), due:integer('due').notNull(), state:text('state').notNull(), attempt:integer('attempt').notNull(),
+  token:text('token'), lease_until:integer('lease_until'), result:text('result'), error:text('error')
+}, t=>[uniqueIndex('jobs_dedupe').on(t.scope,t.name,t.dedupe),index('jobs_due').on(t.scope,t.state,t.due)]);

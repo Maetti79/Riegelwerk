@@ -764,3 +764,5 @@ body:has(.footer[data-mode=fixed]) main {
   width: 20px;
   height: 20px;
 }
+
+.export-actions { margin-top: calc(var(--gap) * 2); flex-wrap: wrap; }

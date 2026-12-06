@@ -54,6 +54,14 @@ class Store
     auth.admin()
     return upload.save(input)
   end
+  method exportCatalog(input)
+    auth.admin()
+    return job.enqueue("catalog.export", null, 0, input.key)
+  end
+  method jobStatus(input)
+    auth.admin()
+    return job.status(input.id)
+  end
   method orderStatus(input)
     auth.admin()
     switch input.status

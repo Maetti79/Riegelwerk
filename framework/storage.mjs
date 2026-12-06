@@ -28,9 +28,16 @@ export function database(binding, collections) {
     stmt
   };
 }
+// Storage keys are relative to the application. Folder keys include a final slash.
+export function validFilePath(path, folder = false) {
+  if (typeof path !== "string" || path.length > 1024 || folder !== path.endsWith("/")) return false;
+  const parts = (folder ? path.slice(0, -1) : path).split("/");
+  return parts.every(part => part.length <= 180 && /^[\p{L}\p{N}_-][\p{L}\p{M}\p{N}_. -]*$/u.test(part)
+    && !part.includes("..") && !/[. ]$/.test(part) && !part.endsWith(".mime"));
+}
 export function files(bucket, prefix = "media/") {
   function key(path) {
-    if (typeof path !== "string" || !/^([a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9]+)?$/.test(path)) throw Error("Invalid file path");
+    if (!validFilePath(path)) throw Error("Invalid file path");
     return prefix + path;
   }
   return {
@@ -41,7 +48,7 @@ export function files(bucket, prefix = "media/") {
       return (await bucket.head(key(path)))?.size ?? null;
     },
     async write(path, body, type = "application/octet-stream") {
-      await bucket.put(key(path), body, {
+      await bucket.put(key(path), typeof body === "string" ? new TextEncoder().encode(body) : body, {
         httpMetadata: {
           contentType: type
         }
@@ -51,15 +58,17 @@ export function files(bucket, prefix = "media/") {
     async remove(path) {
       await bucket.delete(key(path));
     },
-    async list() {
+    async list(folder = "", limit = Infinity) {
+      if (folder && !validFilePath(folder, true)) throw Error("Invalid folder");
       let cursor;
       const paths = [];
       do {
         const page = await bucket.list({
-          prefix,
+          prefix: prefix + folder,
           cursor
         });
         paths.push(...page.objects.map(x => x.key.slice(prefix.length)));
+        if (paths.length > limit) throw Error("Too many files");
         cursor = page.truncated ? page.cursor : undefined;
       } while (cursor);
       return paths;

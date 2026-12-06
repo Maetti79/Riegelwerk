@@ -70,6 +70,29 @@ function watches() {
     lang: ctx.route.lang
   } : null);
 }
+let exportJob=sessionStorage.getItem("wa-catalog-export")||"", exportBusy=false;
+function exportNotice(text,ready=false){
+  const node=document.querySelector("[data-export-status]");if(!node)return;
+  if(!ready){node.textContent=ui.t(text);return;}
+  const link=document.createElement("a");link.className="under";link.href="/api/exports/"+encodeURIComponent(exportJob);link.download="formwerk-catalog.zip";link.textContent=ui.t("archiveReady");node.replaceChildren(link);
+}
+async function exportCatalog(start=true){
+  if(exportBusy)return;exportBusy=true;
+  try{
+    const prior=exportJob && await call("jobStatus",{id:exportJob});
+    if(start && (!prior || ["done","failed"].includes(prior.state))){
+      exportJob=await call("exportCatalog",{key:crypto.randomUUID()});sessionStorage.setItem("wa-catalog-export",exportJob);
+    }else if(!prior)return;
+    exportNotice("workingExport");
+    for(let i=0;i<35 && ctx.route.name==="admin";i++){
+      const job=await call("jobStatus",{id:exportJob});
+      if(job?.state==="done"){exportNotice("archiveReady",true);return;}
+      if(!job || job.state==="failed"){exportNotice("jobFailed");return;}
+      await new Promise(resolve=>setTimeout(resolve,750));
+    }
+    exportNotice("jobPending");
+  }catch(e){failure(e);}finally{exportBusy=false;}
+}
 function render() {
   ui = view(ctx);
   document.documentElement.lang = ctx.route.lang;
@@ -80,6 +103,7 @@ function render() {
   dialog.querySelector("[data-window-close]").setAttribute("aria-label", ui.t("close"));
   document.querySelector("#loading").setAttribute("aria-label", ui.t("loading"));
   watches();
+  if(exportJob && ctx.route.name==="admin" && ctx.management) void exportCatalog(false);
 }
 function apply(commands = []) {
   for (const c of commands) {
@@ -208,6 +232,7 @@ document.addEventListener("click", e => {
       return modal("menu", ui.menu());
     case "search":
       return modal("search", ui.searchForm());
+    case "catalogExport": return exportCatalog();
     case "new":
       return modal("newProduct", ui.productForm(), true);
     case "side":
