@@ -1,3 +1,4 @@
+import { accessIdentity } from "./access.mjs";
 import { applicationJobs } from "./extensions.mjs";
 import { internationalize } from "../framework/i18n.mjs";
 import { components, renderComponent } from "../framework/components.mjs";
@@ -52,12 +53,13 @@ function safely(error) {
     status: error.status || 500
   };
 }
-function ident(req) {
+function ident(req, principal) {
   const cookie = req.headers.get("cookie") || "";
   const match = /(?:^|; *)wa_guest=([a-f0-9-]{36})(?:;|$)/.exec(cookie);
   return {
-    id: req.headers.get("oai-authenticated-user-id") || "",
-    email: req.headers.get("oai-authenticated-user-email") || "",
+    id: principal?.id || "",
+    email: principal?.email || "",
+    expires: principal?.expires || null,
     guest: match?.[1] || crypto.randomUUID(),
     fresh: !match
   };
@@ -73,7 +75,18 @@ function cookies(headers, who, lang, req) {
 async function instance(env, who, queue = shopJobs(env)) {
   return makeShop(env, who, compiled, catalogSeed, designDefault, queue);
 }
-async function invokeAction(env, who, name, input, onJobs) {
+function hub(env) {
+  return env.WA_LIVE.get(env.WA_LIVE.idFromName("catalog"));
+}
+async function notify(env, revision, listeners) {
+  if (!listeners && env.WA_LIVE) {
+    const response = await hub(env).fetch("https://hub.internal/revision", {method:"POST", body:JSON.stringify(revision)});
+    if (!response.ok) throw Error("Live hub unavailable");
+    return;
+  }
+  await Promise.all([...(listeners || peers)].map(send => send({revision})));
+}
+async function invokeAction(env, who, name, input, onJobs, listeners) {
   if (!actions.has(name)) fail("missing", 404);
   const queue = shopJobs(env);
   let jobsUsed = false;
@@ -97,26 +110,24 @@ async function invokeAction(env, who, name, input, onJobs) {
   }
   if (["product", "design"].includes(name)) {
     const revision = await shop.revision();
-    for (const send of peers) {
-      try {
-        send({
-          type: "revision",
-          revision
-        });
-      } catch {
-        peers.delete(send);
-      }
-    }
+    await notify(env, revision, listeners).catch(e => console.error("Live revision:", e.message));
   }
   return {
     value,
     commands: shop.commands
   };
 }
-export function attachLive(env, who, send, subscribe, close, onJobs) {
+export function attachLive(env, who, send, subscribe, close, onJobs, listeners = peers) {
   let field = null,
     lastValue;
+  function expired() {
+    if (!who.expires || who.expires > Date.now()) return false;
+    listeners.delete(broadcast);
+    close();
+    return true;
+  }
   async function push(revision) {
+    if (expired()) return;
     if (field) {
       const cmd = await resolveWatch(await instance(env, who), field);
       if (cmd && cmd.value !== lastValue) {
@@ -132,8 +143,8 @@ export function attachLive(env, who, send, subscribe, close, onJobs) {
       revision
     });
   }
-  const broadcast = m => push(m.revision).catch(() => peers.delete(broadcast));
-  peers.add(broadcast);
+  const broadcast = m => push(m.revision).catch(() => listeners.delete(broadcast));
+  listeners.add(broadcast);
   let chain = Promise.resolve(),
     backlog = 0;
   subscribe(raw => {
@@ -143,6 +154,7 @@ export function attachLive(env, who, send, subscribe, close, onJobs) {
     }
     backlog++;
     chain = chain.then(async () => {
+      if (expired()) return;
       let m;
       try {
         m = JSON.parse(raw);
@@ -157,7 +169,7 @@ export function attachLive(env, who, send, subscribe, close, onJobs) {
         const result = await invokeAction(env, who, m.name, m.input, work => {
           background = work;
           onJobs?.(work);
-        });
+        }, listeners);
         send({type: "result", seq: m.seq, result});
         await background?.catch(error => console.error("Job runner:", error.message));
       } catch (e) {
@@ -168,13 +180,13 @@ export function attachLive(env, who, send, subscribe, close, onJobs) {
           error: safely(e).error
         });
       }
-    }).catch(() => peers.delete(broadcast)).finally(() => backlog--);
+    }).catch(() => listeners.delete(broadcast)).finally(() => backlog--);
   });
-  return () => peers.delete(broadcast);
+  return () => listeners.delete(broadcast);
 }
-export function localLive(env, req, send, subscribe, close) {
+export function localLive(env, req, send, subscribe, close, principal = null) {
   checkOrigin(req);
-  return attachLive(env, ident(req), send, subscribe, close);
+  return attachLive(env, ident(req, principal), send, subscribe, close);
 }
 function html(context) {
   const v = view(context),
@@ -183,11 +195,31 @@ function html(context) {
   const styles = Object.entries(designVars(context.state.design)).map(([k, x]) => k + ":" + x).join(";");
   return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '"><title>' + esc(title) + '</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/ui/framework.css"><link rel="stylesheet" href="/ui/shop.css"></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script type="module" src="/ui/app.js"></script></body></html>';
 }
+export function upgradeLive(env, who, ctx, listeners = peers) {
+      const pair = new WebSocketPair(),
+        client = pair[0],
+        server = pair[1];
+      server.accept();
+      const cleanup = attachLive(env, who, m => server.send(JSON.stringify(m)), cb => server.addEventListener("message", e => cb(e.data)), () => server.close(1008), ctx?.waitUntil?.bind(ctx), listeners);
+      server.addEventListener("close", cleanup);
+      server.addEventListener("error", cleanup);
+      return new Response(null, {
+        status: 101,
+        webSocket: client
+      });
+}
 export async function workerFetch(req, env, ctx) {
+  try {
+    return await serveRequest(req, env, ctx, await accessIdentity(req, env));
+  } catch (e) {
+    return json({error: safely(e).error}, safely(e).status);
+  }
+}
+export async function serveRequest(req, env, ctx, principal) {
   try {
     const url = new URL(req.url),
       path = url.pathname,
-      who = ident(req);
+      who = ident(req, principal);
     if (req.method === "GET" && Object.hasOwn(assets, path)) {
       const [type, data] = assets[path];
       const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
@@ -219,17 +251,12 @@ export async function workerFetch(req, env, ctx) {
       if ((req.headers.get("upgrade") || "").toLowerCase() !== "websocket") return json({
         error: "upgrade"
       }, 426);
-      const pair = new WebSocketPair(),
-        client = pair[0],
-        server = pair[1];
-      server.accept();
-      const cleanup = attachLive(env, who, m => server.send(JSON.stringify(m)), cb => server.addEventListener("message", e => cb(e.data)), () => server.close(1008), ctx?.waitUntil?.bind(ctx));
-      server.addEventListener("close", cleanup);
-      server.addEventListener("error", cleanup);
-      return new Response(null, {
-        status: 101,
-        webSocket: client
-      });
+      if (env.WA_LIVE) {
+        return hub(env).fetch("https://hub.internal/connect", {headers:{
+          Upgrade:"websocket", "wa-session":encodeURIComponent(JSON.stringify(who))
+        }});
+      }
+      return upgradeLive(env, who, ctx);
     }
     if (path.startsWith("/media/") && req.method === "GET") {
       const name = path.slice(7);

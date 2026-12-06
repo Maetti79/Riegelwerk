@@ -1,0 +1,21 @@
+name = "webassembler-store"
+main = "../dist/server/index.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "webassembler"
+database_id = "REPLACE_WITH_DATABASE_ID"
+migrations_dir = "../drizzle"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "webassembler-files"
+
+[[durable_objects.bindings]]
+name = "WA_LIVE"
+class_name = "LiveHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveHub"]

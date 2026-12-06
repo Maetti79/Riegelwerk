@@ -3,16 +3,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { localStorage } from "../scripts/local-store.mjs";
-import { workerFetch, localLive } from "../server/entry.mjs";
+import { serveRequest, localLive } from "../server/entry.mjs";
 const origin = "https://shop.test",
-  admin = {
-    "oai-authenticated-user-id": "owner",
-    "oai-authenticated-user-email": "admin@example.test"
-  },
-  other = {
-    "oai-authenticated-user-id": "customer",
-    "oai-authenticated-user-email": "customer@example.test"
+  admin = {authorization: "Bearer fixture-owner"},
+  other = {authorization: "Bearer fixture-customer"};
+function workerFetch(req, env) {
+  const identities = {
+    "Bearer fixture-owner": {id:"owner", email:"admin@example.test"},
+    "Bearer fixture-customer": {id:"customer", email:"customer@example.test"}
   };
+  return serveRequest(req, env, undefined, identities[req.headers.get("authorization")]);
+}
 function setup(t) {
   const dir = mkdtempSync(tmpdir() + "/webassembler-test-");
   const env = localStorage(dir);

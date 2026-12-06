@@ -1,0 +1,83 @@
+class Catalog
+  method page(request)
+    let en = request.path == "/en"
+    let lang = "de"
+    let title = "Die Kollektion"
+    let intro = "Leuchten, Keramik und Objekte für den Alltag."
+    let quoteLabel = "Preis für zwei"
+    if en then
+      set lang = "en"
+      set title = "The collection"
+      set intro = "Lighting, ceramics and objects for everyday life."
+      set quoteLabel = "Price for two"
+    end
+    let rows = ""
+    for each product in db.list("products")
+      if product.active then
+        let card = view.read("card")
+        set card = text.replace(card, "{{image}}", html.escape(product.image))
+        set card = text.replace(card, "{{kind}}", html.escape(data.get(product.kind, lang)))
+        set card = text.replace(card, "{{name}}", html.escape(product.name))
+        set card = text.replace(card, "{{id}}", html.escape(product.id))
+        set card = text.replace(card, "{{quote}}", quoteLabel)
+        set card = text.replace(card, "{{price}}", money.euro(product.price, lang))
+        set rows = rows + card
+      end
+    end
+    let page = view.read("page")
+    set page = text.replace(page, "{{lang}}", lang)
+    set page = text.replace(page, "{{title}}", title)
+    set page = text.replace(page, "{{intro}}", intro)
+    set page = text.replace(page, "{{cards}}", rows)
+    http.setHeader("Content-Language", lang)
+    return http.html(page)
+  end
+
+  method products(request)
+    let products = []
+    for each product in db.list("products")
+      if product.active then
+        set products = list.append(products, product)
+      end
+    end
+    return products
+  end
+
+  method quote(input)
+    let product = db.read("products", input.id)
+    if not product.active or not num.inRange(input.qty, 1, 99) then
+      return http.fail(400, "Invalid quote")
+    end
+    let line = data.pair("price", product.price)
+    set line = data.set(line, "qty", input.qty)
+    let price = new CartPrice()
+    return price.total([line])
+  end
+
+  method changePrice(input)
+    auth.admin()
+    let product = db.read("products", input.id)
+    if not product or not num.inRange(input.price, 1, 10000000) then
+      return http.fail(400, "Invalid product or price")
+    end
+    set product = data.set(product, "price", input.price)
+    db.save("products", product.id, product)
+    live.emit(data.pair("product", product.id))
+    return product.price
+  end
+  method upload(request)
+    auth.admin()
+    return upload.save()
+  end
+
+  method download(request)
+    auth.admin()
+    let job = job.status(request.params.id)
+    if not job or job.state != "done" then
+      return http.fail(404, "Export unavailable")
+    end
+    http.setHeader("Content-Disposition", "attachment; filename=formwerk-catalog.zip")
+    return http.file(job.result.path, "application/zip")
+  end
+
+end

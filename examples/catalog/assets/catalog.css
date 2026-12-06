@@ -1,0 +1,16 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #242621; background: #f9f8f4; font: 1rem/1.5 system-ui, sans-serif }
+header, main { width: min(1120px, 91vw); margin: auto }
+header { display: flex; align-items: center; justify-content: space-between; padding: 1.4rem 0; border-bottom: 1px solid #cbc9c0 }
+a { color: inherit; text-decoration: none }
+header > a { font-weight: 720; font-size: 1.65rem; letter-spacing: -.06em }
+nav a:hover, nav a:focus-visible { text-decoration: underline }
+h1, h2 { font-family: Georgia, serif; font-weight: 400; line-height: 1.05 }
+h1 { font-size: clamp(3rem, 8vw, 6.25rem); letter-spacing: -.06em; margin: 1em 0 .15em }
+.intro { font-size: 1.2rem; color: #5b5e55; margin: 0 0 2.75rem }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 1.3rem; padding-bottom: 4rem }
+article { background: white; border-radius: .6rem; overflow: hidden; border: 1px solid #e6e5dc }
+img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; display: block }
+.detail { padding: 1.25rem } small { color: #66695e } h2 { margin: .25em 0; font-size: 2rem }
+button { font: inherit; color: #fff; background: #36493e; border: 0; border-radius: 2rem; padding: .5rem 1rem; cursor: pointer }
+output { display: block; min-height: 1.5rem; margin-top: .5rem }

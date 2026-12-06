@@ -1,0 +1,38 @@
+{
+  "sources": [
+    "../../shop/shop.wa",
+    "../../shop/jobs.wa",
+    "catalog.wa"
+  ],
+  "routes": {
+    "GET /": "Catalog.page",
+    "GET /de": "Catalog.page",
+    "GET /en": "Catalog.page",
+    "GET /api/products": "Catalog.products",
+    "GET /exports/:id": "Catalog.download",
+    "POST /uploads": "Catalog.upload"
+  },
+  "actions": {
+    "quote": "Catalog.quote",
+    "price": "Catalog.changePrice",
+    "export": "Store.exportCatalog",
+    "job": "Store.jobStatus"
+  },
+  "jobs": {
+    "catalog.export": "CatalogExport.run"
+  },
+  "collections": [
+    "products"
+  ],
+  "seeds": {
+    "products": "../../shop/catalog.json"
+  },
+  "templates": {
+    "page": "page.html",
+    "card": "card.html"
+  },
+  "assets": {
+    "/img/": "../../public/img",
+    "/assets/": "assets"
+  }
+}

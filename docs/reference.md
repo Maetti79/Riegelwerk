@@ -1,4 +1,6 @@
-# WebAssembler-Referenz
+# WebAssembler-Referenz für den Worker
+
+Der eigenständige C++-Server und seine Operationen sind im [nativen Handbuch](native.md) beschrieben.
 
 Eine Anweisung pro Zeile. Blöcke enden mit `end`. Mit `#` beginnen Kommentare. Ausdrücke kennen Zahlen, Zeichenketten, Listen, Booleans, `null`, Klammern, Memberzugriff und die Operatoren `+`, `-`, `*`, `/`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `not`. `and` und `or` werten ihren rechten Ausdruck bei feststehendem Ergebnis nicht aus. Ein Aufruf bekommt ein Ausführungsbudget.
 

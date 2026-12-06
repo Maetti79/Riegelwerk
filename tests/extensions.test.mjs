@@ -16,7 +16,8 @@ import { localStorage } from "../scripts/local-store.mjs";
 import { nodeShell } from "../scripts/node-shell.mjs";
 import { compile, runtime } from "../framework/language.mjs";
 import { extensionTools } from "../server/extensions.mjs";
-import worker from "../dist/server/index.js";
+import { generateKeyPair, exportJWK, SignJWT } from "jose";
+import worker, { LiveHub } from "../dist/server/index.js";
 function fixture(t) {
   const dir = mkdtempSync(tmpdir() + "/wa-extensions-"),
     env = localStorage(dir);
@@ -283,11 +284,19 @@ test("bundled worker exports a real catalog ZIP and restricts fetches to adminis
     env
   } = fixture(t);
   env.SHOP_ADMIN_EMAIL = "owner@example.test";
-  const headers = {
-    "oai-authenticated-user-id": "owner",
-    "oai-authenticated-user-email": "owner@example.test",
-    "Content-Type": "application/json"
-  };
+  const issuer = "https://fixtures.cloudflareaccess.com";
+  const {publicKey, privateKey} = await generateKeyPair("RS256");
+  const jwk = {...await exportJWK(publicKey), kid:"fixture", alg:"RS256"};
+  env.WA_ACCESS_ISSUER = issuer;
+  env.WA_ACCESS_AUD = "test-audience";
+  t.mock.method(globalThis, "fetch", async url => {
+    assert.equal(String(url), issuer + "/cdn-cgi/access/certs");
+    return Response.json({keys:[jwk]});
+  });
+  const jwt = await new SignJWT({email:"owner@example.test", type:"app"})
+    .setProtectedHeader({alg:"RS256",kid:"fixture"}).setIssuer(issuer)
+    .setAudience("test-audience").setSubject("owner").setExpirationTime("5m").sign(privateKey);
+  const headers = {"Cf-Access-Jwt-Assertion":jwt, "Content-Type":"application/json"};
   const request = (path, opts = {}) => worker.fetch(new Request("https://store.test" + path, opts), env);
   const action = (name, input, h = headers) => request("/api/action", {
     method: "POST",
@@ -300,6 +309,7 @@ test("bundled worker exports a real catalog ZIP and restricts fetches to adminis
   assert.equal((await action("exportCatalog", {
     key: "test"
   }, {})).status, 403);
+  assert.equal((await action("admin", {}, {"oai-authenticated-user-id":"fixture","oai-authenticated-user-email":"owner@example.test"})).status,403);
   const r = await action("exportCatalog", {
     key: "test"
   });
@@ -318,4 +328,30 @@ test("bundled worker exports a real catalog ZIP and restricts fetches to adminis
   const entries = unzipSync(new Uint8Array(await zip.arrayBuffer()));
   const products = JSON.parse(strFromU8(entries["exports/" + id + "/products.json"]));
   assert.ok(products.some(p => p.id === "arc"));
+});
+
+test("two Worker contexts share the Durable Object revision channel", async t => {
+  const {env} = fixture(t);
+  env.SHOP_ADMIN_EMAIL = "owner@example.test";
+  const hub = new LiveHub({}, env);
+  const notices = [];
+  hub.peers.add(async message => notices.push(message.revision));
+  const namespace = {
+    idFromName: name => name,
+    get(name) {
+      assert.equal(name,"catalog");
+      return {fetch: (url, init) => hub.fetch(new Request(url,init))};
+    }
+  };
+  const {serveRequest} = await import("../server/entry.mjs");
+  const owner = {id:"owner", email:"owner@example.test"};
+  for (const ctx of [{...env,WA_LIVE:namespace},{...env,WA_LIVE:namespace}]) {
+    const call = (name, input) => serveRequest(new Request("https://store.test/api/action", {
+      method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name,input})
+    }),ctx,undefined,owner);
+    const state = (await (await call("state")).json()).result.value;
+    assert.equal((await call("product",state.products[0])).status,200);
+  }
+  assert.equal(notices.length,2);
+  assert.notEqual(notices[0],notices[1]);
 });

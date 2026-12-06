@@ -1,10 +1,11 @@
 import "./build.mjs";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
+import { accessIdentity } from "../server/access.mjs";
 import { nodeShell } from "./node-shell.mjs";
 import { localStorage } from "./local-store.mjs";
 const {
-  workerFetch,
+  serveRequest,
   localLive,shopJobs
 } = await import("../server/entry.mjs");
 const {
@@ -25,13 +26,13 @@ let running=false;
 const tick=setInterval(async()=>{if(running)return;running=true;try{await queue.drain();}catch(e){console.error("Job runner:",e.message);}finally{running=false;}},2000);
 tick.unref();
 const devMail = process.env.WA_DEV_EMAIL || "";
+if (devMail && !["localhost", "127.0.0.1", "::1"].includes(host)) throw Error("WA_DEV_EMAIL requires a loopback listener");
+env.WA_ACCESS_ISSUER = process.env.WA_ACCESS_ISSUER;
+env.WA_ACCESS_AUD = process.env.WA_ACCESS_AUD;
+const principal = req => devMail ? {id: "local-" + devMail, email: devMail} : accessIdentity(req, env);
 function requestFrom(req, body) {
   const h = new Headers();
   for (const [k, v] of Object.entries(req.headers)) if (v && !k.startsWith("oai-authenticated-")) h.set(k, String(v));
-  if (devMail) {
-    h.set("oai-authenticated-user-id", "local-" + devMail);
-    h.set("oai-authenticated-user-email", devMail);
-  }
   const url = "http://" + (req.headers.host || "localhost") + req.url;
   if (req.headers.origin && new URL(req.headers.origin).host === req.headers.host) h.set("origin", new URL(url).origin);
   return new Request(url, {
@@ -63,7 +64,8 @@ const server = createServer(async (req, res) => {
       }
       parts.push(chunk);
     }
-    const result = await workerFetch(requestFrom(req, parts.length ? Buffer.concat(parts) : null), env);
+    const request = requestFrom(req, parts.length ? Buffer.concat(parts) : null);
+    const result = await serveRequest(request, env, undefined, await principal(request));
     res.writeHead(result.status, {
       ...Object.fromEntries(result.headers),
       "set-cookie": result.headers.getSetCookie()
@@ -71,7 +73,7 @@ const server = createServer(async (req, res) => {
     res.end(Buffer.from(await result.arrayBuffer()));
   } catch (e) {
     console.error(e.message);
-    res.writeHead(500);
+    res.writeHead(e.status || 500);
     res.end();
   }
 });
@@ -85,9 +87,10 @@ if (WebSocketServer) {
       socket.destroy();
       return;
     }
-    sockets.handleUpgrade(req, socket, head, ws => {
+    sockets.handleUpgrade(req, socket, head, async ws => {
       try {
-        const done = localLive(env, requestFrom(req), m => ws.send(JSON.stringify(m)), cb => ws.on("message", m => cb(m.toString())), () => ws.close());
+        const request = requestFrom(req);
+        const done = localLive(env, request, m => ws.send(JSON.stringify(m)), cb => ws.on("message", m => cb(m.toString())), () => ws.close(), await principal(request));
         ws.on("close", done);
       } catch {
         ws.close(1008);

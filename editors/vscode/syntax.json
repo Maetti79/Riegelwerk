@@ -1,0 +1,36 @@
+{
+  "scopeName": "source.webassembler",
+  "patterns": [
+    {
+      "name": "comment.line.number-sign.wa",
+      "match": "#.*$"
+    },
+    {
+      "name": "string.quoted.double.wa",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.wa",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.wa",
+      "match": "\\b(class|implements|interface|method|let|set|end|if|then|else|switch|case|default|for|each|in|while|return|new|not|and|or)\\b"
+    },
+    {
+      "name": "constant.language.wa",
+      "match": "\\b(true|false|null|self)\\b"
+    },
+    {
+      "name": "constant.numeric.wa",
+      "match": "\\b[0-9]+(?:\\.[0-9]+)?\\b"
+    },
+    {
+      "name": "entity.name.function.wa",
+      "match": "\\b[A-Za-z_]\\w*(?=\\()"
+    }
+  ]
+}

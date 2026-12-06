@@ -51,8 +51,8 @@ function zip(names) {
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...chunks, central, end]);
 }
-const folders = ["public", "framework", "server", "shop", "scripts", "drizzle", "db", "tests", "docs"];
-const files = ["LICENSE", ".gitignore", "README.md", "package.json", "package-lock.json", ...folders.filter(f => fs.existsSync(f)).flatMap(tree)].filter(n => fs.existsSync(n) && !n.endsWith("assets.generated.mjs"));
+const folders = ["public", "framework", "server", "shop", "scripts", "drizzle", "db", "tests", "docs", "native", "examples", "editors", ".github", "deploy"];
+const files = ["Makefile", "LICENSE", ".gitignore", "README.md", "package.json", "package-lock.json", ...folders.filter(f => fs.existsSync(f)).flatMap(tree)].filter(n => fs.existsSync(n) && !n.endsWith("assets.generated.mjs"));
 const archive = zip(files);
 fs.mkdirSync("dist/server", {
   recursive: true
@@ -92,7 +92,10 @@ const vars = {
 };
 const data = Object.entries(vars).map(([k, v]) => "export const " + k + "=" + JSON.stringify(v) + ";").join("\n");
 fs.writeFileSync("server/assets.generated.mjs", data);
-await build({stdin:{contents:'export {default} from "./server/entry.mjs"', resolveDir:root}, outfile:"dist/server/index.js", bundle:true, format:"esm", platform:"browser",target:"es2022", legalComments:"inline"});
+const sites = process.argv.includes("--sites");
+const entry = sites ? 'export {default} from "./.openai/sites-entry.mjs"' :
+  'export {default} from "./server/entry.mjs"; export {LiveHub} from "./server/live-hub.mjs"';
+await build({stdin:{contents:entry, resolveDir:root}, outfile:"dist/server/index.js", bundle:true, format:"esm", platform:"browser",target:"es2022", legalComments:"inline"});
 if (fs.existsSync(".openai/hosting.json")) fs.copyFileSync(".openai/hosting.json", "dist/.openai/hosting.json");
 fs.cpSync("drizzle", "dist/.openai/drizzle", {
   recursive: true

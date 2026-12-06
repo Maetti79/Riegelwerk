@@ -1,0 +1,31 @@
+{
+  "name": "webassembler-language",
+  "displayName": "WebAssembler",
+  "publisher": "Maetti79",
+  "version": "0.3.0",
+  "description": "Syntax highlighting for the WebAssembler server language",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "webassembler",
+        "aliases": [
+          "WebAssembler"
+        ],
+        "extensions": [
+          ".wa"
+        ]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "webassembler",
+        "scopeName": "source.webassembler",
+        "path": "./syntax.json"
+      }
+    ]
+  }
+}

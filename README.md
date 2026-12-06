@@ -1,8 +1,27 @@
-# WebAssembler · Formwerk
+# WebAssembler
 
-Ein ausführbares Webframework mit zweisprachigem Designshop. Die Sprache verwendet kurze Namen wie `db.read`, `file.size` und `ui.text`. Die erste Seite kommt als HTML mit CSS. Danach verarbeitet der Server benannte Aktionen über WebSocket. Das Frontend erhält Ergebnisse und UI-Befehle. Bei unterbrochener Verbindung verwendet es HTTP und gleicht den Katalog beim Wiederverbinden ab.
+WebAssembler führt eine eigene Sprache für Webanwendungen aus. Der native Linux-Server ist ein C++20-Programm. Ein Aufruf von `wa serve` öffnet den HTTP-Port, lädt die registrierten `.wa`-Dateien und startet den Job-Runner. Der Browser erhält zunächst HTML und CSS und kann danach benannte Aktionen über WebSocket oder HTTP auslösen.
 
-## Lokal starten
+## Den C++-Server starten
+
+Nach der Installation der Systempakete aus der [Bauanleitung](docs/native.md):
+
+```sh
+make -j2
+./build/wa serve examples/catalog/app.json --port 8080
+```
+
+Der native Beispielkatalog läuft unter `http://127.0.0.1:8080/de` und `/en`. HTML, Produktdaten und Preisberechnung kommen aus WA. Änderungen am Katalog landen in SQLite und werden an verbundene Tabs gesendet. Der Server kann den Katalog mit einem WA-Job als ZIP exportieren.
+
+```sh
+./build/wa run shop/shop.wa CartPrice.total '[[{"price":3400,"qty":2}]]'
+```
+
+Die Ausgabe ist `6800` Cent. Dieselbe Regel läuft im nativen Katalog und im Formwerk-Shop. [Native Befehle und Hosting](docs/native.md) · [Sprachspezifikation und Editor](docs/language.md)
+
+## Formwerk mit dem Worker-Adapter starten
+
+Der vollständige Referenzshop mit Konten, Warenkorb, Checkout und Layout-Editor verwendet weiterhin den Worker-Adapter. Der folgende Startweg dient dieser Variante.
 
 Node.js 24 oder neuer und npm werden benötigt.
 
@@ -22,7 +41,7 @@ node scripts/wa.mjs run shop/shop.wa CartPrice.total '[[{"price":3400,"qty":2}]]
 
 Die letzte Zeile ergibt `6800` Cent. Für lokale Entwicklung mit Adminrechten lassen sich `WA_DEV_EMAIL` und `SHOP_ADMIN_EMAIL` vor dem Start auf dieselbe lokale Testadresse setzen. Die Entwicklungsidentität gilt ausschließlich im lokalen Adapter. Der gehostete Worker verwendet die bestätigte Plattformidentität und eine explizit konfigurierte Administratoradresse.
 
-## Neu in 0.2.0
+## Integrationen
 
 WA-Programme können HTTP- und SOAP-Dienste aufrufen, JSON verarbeiten, Bilder verkleinern und Dateien oder ganze Ordner als ZIP packen. Hintergrundjobs laufen über eine persistente Queue. Im Shop startet die Verwaltung einen Katalogexport und bietet das fertige Archiv zum Download an.
 
@@ -53,9 +72,13 @@ Die gehostete Anmeldung erfolgt über ChatGPT. Die Shopregistrierung ergänzt ei
 
 Im Adminbereich lassen sich Produkte und DE/EN-Texte anlegen oder ändern, Bilder hochladen, Produkte ausblenden und Bestellstatus setzen. Im Layout-Editor lassen sich Name, Logo, Schrift, Palette, Radius, Abstände, Schatten, Seitenkopf, Fußbereich und Seitenmenü ändern. Die Vorschau reagiert auf die Eingaben. Speichern übernimmt das Design für den Shop.
 
-## Auslieferung
+## Worker selbst hosten
 
-`npm run build` erzeugt einen einzelnen Worker in `dist/server/index.js` sowie das portable Quellpaket `dist/webassembler.zip`. Der Worker erwartet `DB` (D1), `BUCKET` (R2) und `SHOP_ADMIN_EMAIL`. Das Quellpaket enthält Anwendung, Framework, Bilder, Dokumentation und Tests. Private Konfiguration und Kundendaten liegen außerhalb des Pakets. Der lokale Start funktioniert unabhängig von der Hostingplattform.
+`npm run build` erzeugt `dist/server/index.js` und das portable Quellpaket `dist/webassembler.zip`. Die Konfiguration in `deploy/wrangler.example.toml` zeigt D1, R2 und das optionale Durable Object für instanzübergreifende WebSockets. Die SQLite-Migrationen liegen in `drizzle/`.
+
+Ein portabler Worker ermittelt Nutzer ausschließlich aus einer signierten Cloudflare-Access-Assertion. Konfiguriere `WA_ACCESS_ISSUER` (Team-URL ohne abschließenden Schrägstrich), `WA_ACCESS_AUD` (AUD-Tag der Anwendung) und `SHOP_ADMIN_EMAIL`. Der Adapter prüft Signatur, Ablauf, Aussteller, Audience, Token-Typ, Nutzer-ID und E-Mail. Ohne Verifikationskonfiguration funktionieren öffentliche Seiten und Gastzugriffe. Der private Sites-Shop verwendet einen separaten Einstiegspunkt hinter seiner Plattformanmeldung. Die lokale Entwicklungsidentität `WA_DEV_EMAIL` ist auf Loopback beschränkt.
+
+Mit `WA_LIVE` laufen die WebSockets des Worker-Shops in einem gemeinsamen Durable Object. Ohne Binding benachrichtigt der Worker seine lokalen Verbindungen und gleicht die gespeicherte Revision in sichtbaren Tabs alle sechs Sekunden ab. Der private Sites-Shop verwendet diesen Abgleich.
 
 ## Lizenz
 
