@@ -1,12 +1,25 @@
 import {installUI, startTour, toast} from "./webassembler.js";
 import {installInspector} from "./inspector.js";
 import {passkeyClient} from "./passkeys.js";
-import {mountComponents} from "./components.js";
 import { view, designVars } from "./views.js";
 import { router } from "../framework/router.mjs";
 import { channel, busyGuard, openWindow } from "../framework/client.js";
-const ctx = JSON.parse(document.querySelector("#initial-state").textContent),
-  routing = router(ctx.routes),
+const ctx = JSON.parse(document.querySelector("#initial-state").textContent);
+if (ctx.uiContext) {
+  try {
+    const resource = await fetch(ctx.uiContext);
+    if (!resource.ok) throw Error("UI context unavailable");
+    Object.assign(ctx, await resource.json());
+  } catch {
+    const notice = document.querySelector("#notice");
+    notice.hidden = false;
+    notice.textContent = document.documentElement.lang === "de" ?
+      "Die Oberfläche konnte nicht geladen werden. Bitte lade die Seite erneut." :
+      "The interface could not be loaded. Please reload the page.";
+    throw Error("UI context unavailable");
+  }
+}
+const routing = router(ctx.routes),
   root = document.querySelector("#shop"),
   dialog = document.querySelector("#window"),
   notice = document.querySelector("#notice");
@@ -121,18 +134,33 @@ document.addEventListener("click", event => {
   ];
   closeShopTour=startTour(steps.map(([selector,title,text])=>({target:root.querySelector(selector),title,text})),ctx.route.lang,trigger);
 });
-let unmountDemo=()=>{};
+let componentKit, loadingKit;
+let unmountDemo = () => {};
+function mountDemo() {
+  if (ctx.route.name !== "components") return;
+  if (componentKit) {
+    unmountDemo = componentKit.mountComponents(root, notify, ctx.native && ctx.state.identity.signed ? call : null);
+  } else if (!loadingKit) {
+    loadingKit = import("./components.js").then(kit => {
+      componentKit = kit;
+      if (ctx.route.name === "components") render();
+    }).catch(error => {
+      loadingKit = undefined;
+      if (ctx.route.name === "components") failure(error);
+    });
+  }
+}
 function render() {
   closeShopTour?.();
   unmountDemo();
-  ui = view(ctx);
+  ui = view(ctx, componentKit?.componentPage);
   refreshInspector();
   document.documentElement.lang = ctx.route.lang;
   document.title = (ctx.route.name === "home" ? ui.t("heroSmall") : ui.t(ctx.route.name)) + " · " + ctx.state.design.brand;
   variables(ctx.state.design);
   root.innerHTML = ui.header() + '<main id="main" tabindex="-1">' + ui.content() + '</main>' + ui.footer();
   installUI();
-  unmountDemo=mountComponents(root,notify,ctx.native&&ctx.state.identity.signed?call:null);
+  mountDemo();
   document.querySelector(".skip").textContent = ui.t("skip");
   dialog.querySelector("[data-window-close]").setAttribute("aria-label", ui.t("close"));
   document.querySelector("#loading").setAttribute("aria-label", ui.t("loading"));
@@ -436,7 +464,7 @@ document.addEventListener("submit", e => {
 });
 addEventListener("popstate", () => navigate(location.href, false));
 syncLocation();
-if(ctx.native)render();else unmountDemo=mountComponents(root,notify,ctx.native&&ctx.state.identity.signed?call:null);
+if(ctx.native)render();else mountDemo();
 wire.watch(ctx.state.revision);
 variables(ctx.state.design);
 watches();

@@ -2,7 +2,7 @@ CXX ?= c++
 CPPFLAGS += -DBOOST_ERROR_CODE_HEADER_ONLY $(shell pkg-config --cflags libcurl libxml-2.0)
 CXXFLAGS ?= -O2
 CXXFLAGS += -std=c++20 -pthread -MMD -MP
-LDLIBS ?= -lsqlite3 -larchive -lcurl -lxml2 -lssl -lcrypto -largon2 -lcairo -lfido2 -pthread
+LDLIBS ?= -lsqlite3 -larchive -lcurl -lxml2 -lssl -lcrypto -largon2 -lcairo -lfido2 -lz -lbrotlienc -pthread
 SRC := $(wildcard native/*.cpp)
 OBJ := $(SRC:native/%.cpp=build/native/%.o)
 

@@ -21,6 +21,8 @@ def run():
                 form=page.locator('form[data-form="add"]')
                 page.locator("[data-inspect-toggle]").click()
                 form.locator("button").click()
+                loaded = page.evaluate("performance.getEntriesByType('resource').map(e => new URL(e.name).pathname)")
+                assert not any(path.endswith(("/qr.js", "/components.js", "/capture.js")) for path in loaded), loaded
                 inspector=page.locator(".inspect-dialog[open]")
                 expect(inspector.locator("textarea")).to_have_value(re.compile('"key": "add"'))
                 inspector.locator("select").select_option("en")

@@ -1,5 +1,9 @@
 import { build } from "esbuild";
 import fs from "node:fs";
+import {createHash} from "node:crypto";
+import {compile, runtime} from "../framework/language.mjs";
+import {components, renderComponent} from "../framework/components.mjs";
+import {internationalize} from "../framework/i18n.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
@@ -62,8 +66,9 @@ fs.mkdirSync("dist/.openai", {
 });
 fs.writeFileSync("dist/webassembler.zip", archive);
 const assets = {};
+const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 function asset(url, type, bytes) {
-  assets[url] = [type, Buffer.from(bytes).toString("base64")];
+  assets[url] = [type, Buffer.from(bytes).toString("base64"), hash(bytes), Buffer.byteLength(bytes)];
 }
 for (const file of tree("public")) {
   const name = file.slice(7),
@@ -79,18 +84,42 @@ for (const file of tree("public")) {
 for (const f of ["router.mjs", "i18n.mjs", "client.js", "busy.js", "ajax.js"]) asset("/framework/" + f, "text/javascript; charset=utf-8", read("framework/" + f));
 asset("/download/webassembler.zip", "application/zip", archive);
 assets["/icon.svg"] = assets["/ui/icon.svg"] = assets["/ui/weba-mark.svg"];
+async function renderViews(viewProgram, shopMessages) {
+  const result = {};
+  for (const lang of ["de", "en"]) {
+    const vm = runtime(viewProgram, {
+      ui: components(),
+      i18n: {
+        text: internationalize(shopMessages, lang).get
+      }
+    });
+    const pages = {};
+    for (const [target, cls, args] of [["hero", "HeroCopy", []], ["faq", "ServicePage", []], ["developers", "DeveloperPage", [false]], ["frameworkStory", "FrameworkStory", [false]], ...["imprint", "terms", "privacy"].map(name => [name, "InfoPage", [name]])]) {
+      pages[target] = renderComponent(await vm.invoke(await vm.object(cls, []), "show", args));
+    }
+    pages.heroImage = read("shop/hero-image.html").replaceAll("@assets@", "/v/" + jsonFile("shop/assets.json").version)
+      .replace("@alt@", () => renderComponent(shopMessages.heroPhotoAlt[lang]));
+    result[lang] = pages;
+  }
+  return result;
+}
+const shopMessages = jsonFile("shop/messages.json"), shopRoutes = jsonFile("shop/routes.json");
+const designDefault = jsonFile("shop/design.json"), viewSource = read("shop/views.wa");
+const shopViews = await renderViews(compile(viewSource), shopMessages);
+const bootstrap = JSON.stringify({messages:shopMessages, routes:shopRoutes, baseDesign:designDefault, views:shopViews});
+const uiContextPath = "/ui/context-" + hash(bootstrap) + ".json";
+asset(uiContextPath, "application/json", bootstrap);
 const vars = {
+  shopViews, uiContextPath,
   assets,
   assetVersion: jsonFile("shop/assets.json").version,
   shopSource: read("shop/shop.wa"),
   jobSource: read("shop/jobs.wa"),
   jobRegistry: jsonFile("shop/jobs.json"),
-  viewSource: read("shop/views.wa"),
+  viewSource,
   httpSource: read("shop/http.wa"),
   catalogSeed: jsonFile("shop/catalog.json"),
-  designDefault: jsonFile("shop/design.json"),
-  shopRoutes: jsonFile("shop/routes.json"),
-  shopMessages: jsonFile("shop/messages.json")
+  designDefault, shopRoutes, shopMessages
 };
 const data = Object.entries(vars).map(([k, v]) => "export const " + k + "=" + JSON.stringify(v) + ";").join("\n");
 fs.writeFileSync("server/assets.generated.mjs", data);

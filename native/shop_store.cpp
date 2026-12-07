@@ -183,6 +183,14 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
   initPasskeys();
   initRecordings();
   content = renderContent();
+  Json names = Json::object();
+  for (const auto &[key, def] : operations.items())
+    names[def.at("handler").get<std::string>()] = key;
+  Json ui = {{"routes", routes}, {"messages", messages}, {"views", content},
+             {"baseDesign", design}, {"actionNames", std::move(names)}};
+  auto resource = app.publicAssets.addJson(ui.dump());
+  if (resource.empty()) inlineUi = std::move(ui);
+  else uiContextUrl = app.assetPrefix + resource;
 }
 Json Formwerk::generation() const {
   Connection c(app.data / "wa.sqlite");

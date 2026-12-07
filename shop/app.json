@@ -9,6 +9,7 @@
   "assetVersionFile": "assets.json",
   "storefront": {
     "routes": "routes.json",
+    "heroImage": "hero-image.html",
     "messages": "messages.json",
     "design": "design.json",
     "forms": "forms.json",
@@ -41,6 +42,8 @@
     "/img/flute.webp": "../public/img/flute.webp",
     "/img/fold.webp": "../public/img/fold.webp",
     "/img/hero.webp": "../public/img/hero.webp",
+    "/img/hero-640.webp": "../public/img/hero-640.webp",
+    "/img/hero-960.webp": "../public/img/hero-960.webp",
     "/img/ripple.webp": "../public/img/ripple.webp",
     "/framework/client.js": "../framework/client.js",
     "/framework/ajax.js": "../framework/ajax.js",
