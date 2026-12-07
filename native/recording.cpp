@@ -5,6 +5,7 @@
 #include <regex>
 #include <semaphore>
 namespace wa {
+namespace { constexpr size_t outputChunkSize = 48 * 1024; }
 std::string decode64(const std::string &);
 std::string base64(const std::string &bytes) {
   std::string out(4 * ((bytes.size() + 2) / 3) + 1, 0);
@@ -169,11 +170,11 @@ Json Formwerk::recordingAction(const CustomerSession &me,
   if (!sqlite3_changes(c.db))
     throw RequestError(409, "chunkOrder");
   Query(c.db, "DELETE FROM recording_chunks WHERE id=?", {id}).row();
-  for (size_t i = 0; i < output.size(); i += 48 * 1024) {
-    int seq = i / (48 * 1024);
+  for (size_t i = 0; i < output.size(); i += outputChunkSize) {
+    int seq = i / (outputChunkSize);
     Query(c.db, "INSERT INTO recording_chunks VALUES(?,?,?)",
           {id, std::to_string(seq),
-           app.vault->seal(domain(id, seq), base64(output.substr(i, 48 * 1024)))
+           app.vault->seal(domain(id, seq), base64(output.substr(i, outputChunkSize)))
                .dump()})
         .row();
   }
@@ -181,7 +182,7 @@ Json Formwerk::recordingAction(const CustomerSession &me,
   return {{"url", path}};
 }
 Reply Formwerk::recordingFile(const CustomerSession &me,
-                              const std::string &file) {
+                              const std::string &file, const MediaRequest &request) {
   if (me.user.empty())
     throw RequestError(401, "login");
   if (!std::regex_match(file, std::regex("[a-f0-9]{32}\\.(mp[34])")))
@@ -190,19 +191,30 @@ Reply Formwerk::recordingFile(const CustomerSession &me,
   Connection c(app.data / "wa.sqlite");
   Transaction tx(c, false);
   Query q(c.db,
-          "SELECT kind FROM recordings WHERE id=? AND owner=? AND state='done'",
+          "SELECT kind,bytes FROM recordings WHERE id=? AND owner=? AND state='done'",
           {id, me.owner});
   if (!q.row() || ((q.text(0) == "video") != file.ends_with(".mp4")))
     throw RequestError(404, "missing");
   Reply r;
-  r.bytes = "";
-  Query b(c.db, "SELECT seq,body FROM recording_chunks WHERE id=? ORDER BY seq",
-          {id});
-  while (b.row())
-    *r.bytes += decode64(app.vault
-                             ->open(domain(id, sqlite3_column_int(b.s, 0)),
-                                    Json::parse(b.text(1)))
-                             .get<std::string>());
+  const auto range = ByteRange::select(sqlite3_column_int64(q.s, 1), request.range);
+  r.status = range.status;
+  range.headers(r.headers);
+  auto &out = r.bytes.emplace();
+  if (!request.head && range.length) {
+    const auto end = range.offset + range.length;
+    Query chunks(c.db, "SELECT seq,body FROM recording_chunks WHERE id=? "
+                       "AND seq BETWEEN ? AND ? ORDER BY seq",
+                 {id, std::to_string(range.offset / outputChunkSize), std::to_string((end - 1) / outputChunkSize)});
+    out.reserve(range.length);
+    while (chunks.row()) {
+      auto seq = sqlite3_column_int(chunks.s, 0);
+      auto bytes = decode64(app.vault->open(domain(id, seq), Json::parse(chunks.text(1))).get<std::string>());
+      size_t first = static_cast<size_t>(seq) * outputChunkSize;
+      auto from = std::max(first, range.offset);
+      out.append(bytes, from - first, std::min(end, first + bytes.size()) - from);
+    }
+    if (out.size() != range.length) throw std::runtime_error("Incomplete recording");
+  }
   tx.commit();
   r.headers["Content-Type"] =
       file.ends_with(".mp4") ? "video/mp4" : "audio/mpeg";

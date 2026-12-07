@@ -13,8 +13,8 @@ struct Fd {
   }
 };
 } // namespace
-std::string readPublicFile(const fs::path &base, const fs::path &relative,
-                           size_t limit) {
+Reply readPublicResource(const fs::path &base, const fs::path &relative,
+                         size_t limit, const MediaRequest &request) {
   if (relative.empty() || relative.is_absolute() || !base.is_absolute())
     throw RequestError(404, "missing");
   for (const auto &part : relative)
@@ -39,16 +39,24 @@ std::string readPublicFile(const fs::path &base, const fs::path &relative,
   if (fstat(dir.fd, &st) || !S_ISREG(st.st_mode) || st.st_nlink != 1 ||
       st.st_size < 0 || static_cast<size_t>(st.st_size) > limit)
     throw RequestError(404, "missing");
-  std::string out(st.st_size, '\0');
+  auto range = ByteRange::select(st.st_size, request.range);
+  Reply reply;
+  reply.status = range.status;
+  range.headers(reply.headers);
+  auto &out = reply.bytes.emplace(request.head ? 0 : range.length, '\0');
   size_t off = 0;
   while (off < out.size()) {
-    auto n = read(dir.fd, out.data() + off, out.size() - off);
+    auto n = pread(dir.fd, out.data() + off, out.size() - off, range.offset + off);
     if (n < 0 && errno == EINTR)
       continue;
     if (n <= 0)
       throw RequestError(404, "missing");
     off += n;
   }
-  return out;
+  return reply;
+}
+std::string readPublicFile(const fs::path &base, const fs::path &relative, size_t limit) {
+  auto reply = readPublicResource(base, relative, limit, {});
+  return std::move(*reply.bytes);
 }
 } // namespace wa

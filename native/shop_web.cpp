@@ -194,7 +194,7 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
                         const Json &query, const std::string &body,
                         const std::string &token, bool secure,
                         const std::string &langHint, const std::string &peer,
-                        const std::string *upload) {
+                        const std::string *upload, const MediaRequest &media) {
   Reply r;
   if (method == "GET" && path == "/") {
     r.status = 302;
@@ -219,14 +219,13 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
     r.value = {{"revision", generation()}};
     return r;
   }
-  if (method == "GET" && path.starts_with("/media/")) {
+  if ((method == "GET" || media.head) && path.starts_with("/media/")) {
     auto id = path.substr(7);
     if (!std::regex_match(id, std::regex("[a-f0-9]{32}\\.(png|jpeg|webp)")))
       throw RequestError(404, "missing");
     if (!app.publishedMedia(id))
       throw RequestError(404, "missing");
-    r.bytes =
-        readPublicFile(app.data / "files", "uploads/" + id, 2 * 1024 * 1024);
+    r = readPublicResource(app.data / "files", "uploads/" + id, 2 * 1024 * 1024, media);
     r.headers["Content-Type"] = "image/" + id.substr(id.find('.') + 1);
     return r;
   }
@@ -238,8 +237,8 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
       path != "/en" && !path.starts_with("/de/") && !path.starts_with("/en/"))
     throw RequestError(404, "missing");
   auto me = session(token, true);
-  if (method == "GET" && path.starts_with("/api/recordings/"))
-    return recordingFile(me, path.substr(16));
+  if ((method == "GET" || media.head) && path.starts_with("/api/recordings/"))
+    return recordingFile(me, path.substr(16), media);
   if (method == "GET" && path.starts_with("/api/invoices/") &&
       path.ends_with(".pdf"))
     return invoiceFile(me, path.substr(14, path.size() - 18));
