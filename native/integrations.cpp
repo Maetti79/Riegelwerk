@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <csignal>
 #include <curl/curl.h>
+#include "tls_policy.hpp"
 #include <fcntl.h>
 #include <fstream>
 #include <libxml/parser.h>
@@ -188,6 +189,7 @@ Response http(Endpoint e, const std::string &method,
   curl_easy_setopt(h, CURLOPT_CUSTOMREQUEST, method.c_str());
   curl_easy_setopt(h, CURLOPT_PROTOCOLS_STR, "http,https");
   curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 0L);
+  tls::configureClient(h);
   curl_easy_setopt(h, CURLOPT_TIMEOUT, 15L);
   curl_easy_setopt(h, CURLOPT_NOSIGNAL, 1L);
   curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, capture);

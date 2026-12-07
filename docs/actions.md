@@ -65,8 +65,8 @@ Open **Developers** in the footer and choose **Inspect an element**. Outlines id
 | --- | --- | --- |
 | `element.list` | `{"lang":"en"}` | IDs, pages and labels for registered elements |
 | `element.inspect` | `{"id":"product.add","lang":"en","part":"text"}` | One translation field with its path, key and value |
-| `element.inspect` | `{"id":"product.add","lang":"en","part":"logic"}` | The associated method from the running version |
+| `element.inspect` | `{"id":"product.add","lang":"en","part":"logic"}` | The associated method from the running version. Native shop: administrators only by default |
 
-Both queries are available via `POST /api/v1/actions/NAME` and MCP `tools/call`. The add-to-cart handler is `Store.add` in the self-hosted C++ shop and `Store.cart` in the Worker. The Worker's `POST /mcp` endpoint exposes the two inspector tools. Make source changes in the project checkout. A translation key can be shared by multiple views.
+Both queries are available via `POST /api/v1/actions/NAME` and MCP `tools/call`. Server source can contain private business rules, so the native shop returns `part: "logic"` only to administrators and answers others with 403 `adminOnly`. To show the source to every visitor, as in the open demo, set `"inspector": {"publicSource": true}` in the private configuration. The add-to-cart handler is `Store.add` in the self-hosted C++ shop and `Store.cart` in the Worker. The Worker's `POST /mcp` endpoint exposes the two inspector tools. Make source changes in the project checkout. A translation key can be shared by multiple views.
 
 To register an element, give it a stable ID in `shop/elements.json` and specify its page, translation key and public method. Set `workerMethod` if the Worker uses a different handler. Put the same ID on the actual trigger as `data-rgl-element`. In a RGL view, `ui.link` takes the ID as its fourth argument. The runtime resolves the methods from the compiled program at startup. The client sends a registered ID.

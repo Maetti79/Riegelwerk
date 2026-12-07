@@ -35,7 +35,7 @@ void Storefront::loadElements(const Json &definitions) {
   }
 }
 
-Json Storefront::inspectElement(const std::string &name, const Json &args) const {
+Json Storefront::inspectElement(const std::string &name, const Json &args, bool admin) const {
   auto lang = args.value("lang", Json(nullptr));
   if (!lang.is_string() || !shopLocale::supported(lang.get_ref<const std::string &>()))
     throw RequestError(400, "form");
@@ -57,6 +57,11 @@ Json Storefront::inspectElement(const std::string &name, const Json &args) const
     throw RequestError(404, "missing");
   const auto &entry = elements.at(id);
   if (part == "logic") {
+    // Server source can contain private business rules. Operators opt in to
+    // showing it to everyone with "inspector": {"publicSource": true}.
+    if (!admin && !app.settings.value("inspector", Json::object())
+                       .value("publicSource", false))
+      throw RequestError(403, "adminOnly");
     Json result = entry.at("logic");
     result["id"] = id;
     return result;

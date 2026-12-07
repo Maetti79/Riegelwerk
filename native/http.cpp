@@ -5,6 +5,7 @@
 #include <boost/asio.hpp>
 #include <boost/asio/ssl.hpp>
 #include "http_admission.hpp"
+#include "tls_policy.hpp"
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
 #include <boost/beast/websocket.hpp>
@@ -674,16 +675,22 @@ public:
 };
 } // namespace
 void serve(App &app, const std::string &host, unsigned short port,
-           const std::string &cert, const std::string &key, bool restricted) {
+           const std::string &cert, const std::string &key, bool restricted,
+           const std::string &keyExchange) {
   std::unique_ptr<asio::ssl::context> tls;
+  const auto policy = rgl::tls::listener(keyExchange);
   if (!cert.empty()) {
     tls = std::make_unique<asio::ssl::context>(asio::ssl::context::tls_server);
     auto *ctx = tls->native_handle();
     if (SSL_CTX_set_min_proto_version(ctx, TLS1_3_VERSION) != 1 ||
         SSL_CTX_set_max_proto_version(ctx, TLS1_3_VERSION) != 1)
       throw std::runtime_error("TLS 1.3 unavailable");
-    if (SSL_CTX_set1_groups_list(ctx, "X25519MLKEM768") != 1)
+    if (SSL_CTX_set1_groups_list(ctx, rgl::tls::serverGroups(policy)) != 1)
       throw std::runtime_error("X25519MLKEM768 requires OpenSSL 3.5 or newer");
+    // Resumed sessions repeat the hybrid key exchange (psk_dhe_ke), and the
+    // server accepts no replayable 0-RTT data.
+    SSL_CTX_clear_options(ctx, SSL_OP_ALLOW_NO_DHE_KEX);
+    SSL_CTX_set_max_early_data(ctx, 0);
     tls->set_password_callback([](auto, auto) { return std::string(); });
     tls->use_certificate_chain_file(cert);
     tls->use_private_key_file(key, asio::ssl::context::pem);
@@ -728,6 +735,12 @@ void serve(App &app, const std::string &host, unsigned short port,
     });
   };
   std::cout << "Listening on " << host << ":" << acceptor.local_endpoint().port() << std::endl;
+  if (tls)
+    std::cerr << "TLS 1.3 key exchange: X25519MLKEM768 "
+              << (policy == rgl::tls::KeyExchange::Required
+                      ? "required"
+                      : "preferred, classical fallback enabled")
+              << std::endl;
   listen();
   io.run();
   pool.join();

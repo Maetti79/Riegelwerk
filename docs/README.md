@@ -13,6 +13,7 @@ Start with the [repository README](../README.md) to run the reference shop. Use 
 | Build a form, window or interactive component | [UI components](components.md) |
 | Call an external service or run a background job | [Integrations and jobs](extensions.md) |
 | Deploy the native shop and configure TLS, keys, passkeys, invoices or SMTP | [Operations guide](operations.md) |
+| Choose the post-quantum TLS policy and check what each algorithm protects | [Post-quantum cryptography](post-quantum.md) |
 | Upgrade an existing installation | [Migration guide](upgrade.md) |
 | Accept one-time card payments | [Stripe Checkout](payments.md) |
 | Find customers and manage orders | [Shop administration](management.md) |

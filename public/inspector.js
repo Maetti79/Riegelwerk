@@ -83,7 +83,8 @@ export function installInspector({language, translate, report, navigate, home}) 
     try {
       const res = await fetch("/api/v1/actions/element.inspect",{method:"POST",
         headers:{"Content-Type":"application/json"},body:JSON.stringify({id,lang:locale.value,part}),signal:current.signal});
-      if (!res.ok) throw Error();
+      // Server source is reserved for administrators unless the operator publishes it.
+      if (!res.ok) throw Object.assign(Error(),{key:res.status === 403 ? "noAccess" : "errGeneric"});
       const {value} = await res.json();
       if (current.signal.aborted) return;
       output.rows = part === "logic" ? Math.min(14,value.source.split("\n").length+3) : 6;
@@ -92,10 +93,12 @@ export function installInspector({language, translate, report, navigate, home}) 
         : JSON.stringify(value,null,2);
       status.textContent = part === "logic" ? value.method : value.key + " · " + value.lang.toUpperCase();
       copy.disabled = false;
-    } catch {
+    } catch (error) {
       if (!current.signal.aborted) {
-        status.textContent = translate("errGeneric");
-        report(translate("errGeneric"));
+        const key = error?.key || "errGeneric";
+        status.textContent = translate(key);
+        // An access notice is expected in the dialog and needs no alert.
+        if (key === "errGeneric") report(translate(key));
       }
     }
   }

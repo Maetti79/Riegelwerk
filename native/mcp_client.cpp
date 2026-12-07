@@ -1,6 +1,7 @@
 #include "app.hpp"
 #include "input_json.hpp"
 #include <curl/curl.h>
+#include "tls_policy.hpp"
 #include <iostream>
 #include <regex>
 
@@ -34,6 +35,7 @@ void mcpClient(const std::string &origin) {
   curl_easy_setopt(http, CURLOPT_TIMEOUT, 20L);
   curl_easy_setopt(http, CURLOPT_SSLVERSION,
                    long(CURL_SSLVERSION_TLSv1_3 | CURL_SSLVERSION_MAX_TLSv1_3));
+  tls::configureClient(http);
   if (auto *ca = settingEnvironment("RGL_MCP_CA_FILE"))
     curl_easy_setopt(http, CURLOPT_CAINFO, ca);
   curl_slist *hs = nullptr;

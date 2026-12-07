@@ -83,7 +83,7 @@ int main(int argc, char **argv) {
     }
     if (cmd != "serve")
       throw std::runtime_error("Unknown command or invalid arguments");
-    std::string host = "127.0.0.1", data = "", cert, key, sandbox;
+    std::string host = "127.0.0.1", data = "", cert, key, sandbox, keyExchange;
     unsigned port = 8080;
     for (int i = 3; i < argc; i += 2) {
       if (i + 1 == argc)
@@ -101,6 +101,8 @@ int main(int argc, char **argv) {
         cert = v;
       else if (k == "--tls-key" && !v.empty())
         key = v;
+      else if (k == "--tls-key-exchange")
+        keyExchange = v;
       else if (k == "--port") {
         auto [end, ec] = std::from_chars(v.data(), v.data() + v.size(), port);
         if (ec != std::errc{} || end != v.data() + v.size() || port > 65535)
@@ -118,7 +120,7 @@ int main(int argc, char **argv) {
       restrictFiles(sandbox, data);
     App application(file, data);
     serve(application, host, static_cast<unsigned short>(port), cert, key,
-          !sandbox.empty());
+          !sandbox.empty(), keyExchange);
   } catch (const Error &e) {
     std::cerr << e.where.file << ":" << e.where.line << ":" << e.where.column
               << ": " << e.what() << "\n";

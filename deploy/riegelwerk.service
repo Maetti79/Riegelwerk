@@ -9,6 +9,8 @@ Group=riegelwerk
 WorkingDirectory=/opt/riegelwerk
 Environment=RGL_KEY_DIR=/opt/riegelwerk/private/keys
 Environment=RGL_CONFIG=/opt/riegelwerk/private/settings.json
+# Admit clients without ML-KEM support (they fall back to X25519): docs/post-quantum.md
+# Environment=RGL_TLS_KEY_EXCHANGE=preferred
 ExecStart=/opt/riegelwerk/build/rgl serve /opt/riegelwerk/shop/app.json --sandbox /opt/riegelwerk --host 0.0.0.0 --port 8443 --data /uploads/private --tls-cert /opt/riegelwerk/private/chain.pem --tls-key /opt/riegelwerk/private/server.key
 Restart=on-failure
 UMask=0077

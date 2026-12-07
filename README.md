@@ -4,6 +4,10 @@
 
 Riegelwerk is an **AI-first web framework** with its own `.rgl` language and native C++20 server. Developers decide which operations an application may perform. An AI coding agent can locate and edit one action that the browser, HTTP clients and MCP agents all use.
 
+- **Post-quantum TLS 1.3 (ML-KEM-768).** The native server negotiates the hybrid group X25519MLKEM768 and encrypts sensitive fields with ML-KEM-768. [Post-quantum guide](docs/post-quantum.md)
+- **AI-first design.** Every business operation is one named action with an access rule and an input schema. The storefront, the HTTP API and MCP agents call the same handler, so an agent can operate the shop with the same permissions as a person.
+- **Friendly to AI coding agents and vibe coders.** Small `.rgl` methods, one place per business rule, an element inspector that points to the exact method and translation behind a control, and [working rules for agents](AGENTS.md). Describe a change, let your agent make it, review the diff.
+
 **Project status.** This open-source project is a reference implementation. The shop records demo orders. Its automated tests and benchmarks are published, and an independent production security assessment has yet to be documented. [Security policy and reporting](SECURITY.md)
 
 **[Run the complete demo shop](docs/demo-shop.md)** with six example products. The native store supports five languages, EUR and USD, value vouchers, customer accounts with optional passkeys, PDF invoices and a merchant back office. The demo works without payment or email credentials.
@@ -41,7 +45,7 @@ To run the complete shop without Node.js, use the native server below. Its [API 
 
 ## Run the shop on the native server
 
-**Public listener requirements.** The default quick start binds to loopback. Binding to another address requires TLS 1.3, the X25519MLKEM768 group and `--sandbox PROJECT`. The sandbox rejects root and requires Landlock ABI 3 or later (upstream Linux 6.2+, with Landlock enabled). Put the read-only project outside `/tmp` and `/uploads`. Choose the private data directory with `--data` or `database.directory`. In sandbox mode it must be a subdirectory of `/uploads` or `/tmp`. The supplied systemd unit uses `/uploads/private` and a service-private `/tmp`. [Server configuration](docs/operations.md) · [Sandbox implementation](native/sandbox.cpp) · [Kernel ABI table](https://man7.org/linux/man-pages/man7/landlock.7.html#VERSIONS)
+**Public listener requirements.** The default quick start binds to loopback. Binding to another address requires TLS 1.3, the X25519MLKEM768 group (or `--tls-key-exchange preferred` for older clients) and `--sandbox PROJECT`. The sandbox rejects root and requires Landlock ABI 3 or later (upstream Linux 6.2+, with Landlock enabled). Put the read-only project outside `/tmp` and `/uploads`. Choose the private data directory with `--data` or `database.directory`. In sandbox mode it must be a subdirectory of `/uploads` or `/tmp`. The supplied systemd unit uses `/uploads/private` and a service-private `/tmp`. [Server configuration](docs/operations.md) · [Sandbox implementation](native/sandbox.cpp) · [Kernel ABI table](https://man7.org/linux/man-pages/man7/landlock.7.html#VERSIONS)
 
 The reference shop runs in the C++ process. It uses SQLite for customer accounts with optional passkeys, carts, orders, invoices, SMTP jobs and layout settings. The storefront, HTTP API and MCP share the same named actions. Guests can browse and fill a cart. Placing an order requires signing in or registering.
 

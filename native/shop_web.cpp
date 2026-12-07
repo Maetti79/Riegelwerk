@@ -407,7 +407,7 @@ Reply Storefront::request(const std::string &method, const std::string &path,
     throw RequestError(404, "missing");
   if (method == "POST" && (path == "/api/v1/actions/element.list" ||
                            path == "/api/v1/actions/element.inspect"))
-    return perform({}, path.substr(16), input(body), secure, peer);
+    return perform(viewer(token), path.substr(16), input(body), secure, peer);
   auto me = session(token, true);
   if (method == "GET" && path.starts_with("/api/page/") && !shopLocale::fromPath(std::string_view(path).substr(9)).empty()) {
     r = page(me,path.substr(9),query,true);
