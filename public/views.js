@@ -1,4 +1,4 @@
-import {shopLayout} from "./shop/layout.js";
+import {shopLayout, sourceRepository} from "./shop/layout.js";
 import {shopCatalog} from "./shop/catalog.js";
 import {shopOrders} from "./shop/orders.js";
 import {shopAdmin} from "./shop/admin.js";
@@ -64,6 +64,16 @@ export function view(context) {
   function infos() {
     return '<section class="wrap page narrow"><h1>' + esc(t(r.name)) + '</h1>' + context.views[lang][r.name] + '</section>';
   }
+  function frameworkStory() {
+    // These permalinks show the exact example presented in this release.
+    const source = sourceRepository + "/blob/f84f7f5dc9b327e01ff8bc015a766aae90ceb74c/shop/";
+    const product = items.find(item => item.active);
+    const tryProduct = product ? A("product", esc(t("tryItem")), "under", product.id) : "";
+    return '<section class="wrap framework-story" id="webassembler">' + context.views[lang].frameworkStory +
+      '<div class="kit-actions">' + tryProduct + T("developers", "under") +
+      '<a class="under" href="' + source + 'shop.wa#L22-L38">' + esc(t("sourceShop")) + '</a><a class="under" href="' +
+      source + 'views.wa#L46-L56">' + esc(t("sourceViews")) + '</a></div></section>';
+  }
   function missing() {
     return '<section class="wrap page narrow"><h1>' + t("missing") + '</h1>' + T("catalog", "btn primary") + '</section>';
   }
@@ -75,8 +85,15 @@ export function view(context) {
   function content() {
     switch (r.name) {
       case "home":
-        return hero() + catalog(true);
+        return hero() + catalog(true) + frameworkStory();
       case "passkey":return '<section class="wrap page narrow"><h1>Passkey</h1><p>'+t("passkeyConfirm")+'</p><button class="btn primary" data-act="confirmPasskey">'+t("confirm")+'</button></section>';
+      case "developers": {
+        const docs = sourceRepository + "/blob/main/docs/actions.md";
+        return '<section class="wrap page narrow developer-page"><h1>' + esc(t("developers")) + '</h1>' + context.views[lang].developers +
+          '<nav class="kit-actions" aria-label="' + esc(t("developers")) + '"><a class="under" href="' + docs + '#http">' + esc(t("apiGuide")) +
+          '</a><a class="under" href="' + docs + '#mcp">' + esc(t("mcpGuide")) +
+          '</a><a class="under" href="' + sourceRepository + '">GitHub</a></nav></section>';
+      }
       case "components": return componentPage(lang,context.native&&s.identity.signed);
       case "catalog":
       case "search":

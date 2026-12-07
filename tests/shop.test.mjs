@@ -70,6 +70,22 @@ test("HTTP render, route headers, product filters, source archive and 404", asyn
   assert.match(html, /<title>[^<]* · WebAssembler<\/title>/);
   assert.match(html, /class="brand-mark" src="\/ui\/weba-mark\.svg"/);
   assert.match(html, /Objekte mit/);
+  const scriptPolicy = r.headers.get("content-security-policy").split(";").find(part => part.trim().startsWith("script-src"));
+  const nonce = scriptPolicy.match(/'nonce-([A-Za-z0-9+/]{24})'/)[1];
+  assert.ok(!scriptPolicy.includes("unsafe-inline"));
+  assert.equal(html.split('nonce="' + nonce + '"').length - 1, 2);
+  const another = await workerFetch(new Request(origin + "/de"), env);
+  assert.ok(!another.headers.get("content-security-policy").includes(nonce));
+  assert.match(html, /href="\/de\/entwickler"[^>]*>Entwickler</);
+  for (const [path, label] of [["/de/entwickler", "Entwickler"], ["/en/developers", "Developers"]]) {
+    const page = await workerFetch(new Request(origin + path), env);
+    assert.equal(page.status, 200);
+    const markup = await page.text();
+    assert.ok(markup.includes("<h1>" + label + "</h1>"));
+    assert.match(markup, /href="https:\/\/github\.com\/Maetti79\/WebAssembler">GitHub<\/a>/);
+    assert.ok(markup.includes("<code>POST /mcp</code>"));
+    assert.ok(markup.includes("<code>GET /api/v1/actions</code>"));
+  }
   assert.match(html, /1 Objekt</);
   for (const path of ["/en/object/ripple", "/en/faq", "/de/impressum", "/de/datenschutz", "/de/bedingungen", "/de/registrieren", "/en/login", "/en/search?q=steel", "/download/webassembler.zip", "/ui/app.js", "/ui/webassembler.css", "/ui/webassembler.js", "/ui/weba-mark.svg", "/img/arc.webp"]) {
     assert.equal((await workerFetch(new Request(origin + path), env)).status, 200, path);

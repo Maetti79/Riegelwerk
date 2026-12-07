@@ -218,5 +218,16 @@
     "headers": {
       "Cache-Control": "private, no-store"
     }
+  },
+  {
+    "name": "developers",
+    "paths": {
+      "de": "entwickler",
+      "en": "developers"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
   }
 ]

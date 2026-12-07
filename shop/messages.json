@@ -886,5 +886,69 @@
   "recordingLimit": {
     "de": "Das Aufnahmelimit ist erreicht.",
     "en": "The recording limit has been reached."
+  },
+  "developers": {
+    "de": "Entwickler",
+    "en": "Developers"
+  },
+  "developerIntro": {
+    "de": "Mit der HTTP-API und MCP greifen Anwendungen und KI-Clients auf dieselben Shop-Aktionen des nativen WebAssembler-Servers zu.",
+    "en": "Applications and AI clients can invoke the same shop actions on the native WebAssembler server through HTTP or MCP."
+  },
+  "apiGuide": {
+    "de": "HTTP-API-Dokumentation",
+    "en": "HTTP API documentation"
+  },
+  "mcpGuide": {
+    "de": "MCP-Dokumentation",
+    "en": "MCP documentation"
+  },
+  "apiHow": {
+    "de": "Lies den Aktionskatalog mit GET. Um Produkte aufzulisten, sende ein leeres JSON-Objekt mit POST.",
+    "en": "Read the action catalog with GET. To list products, POST an empty JSON object."
+  },
+  "mcpHow": {
+    "de": "Verbinde einen MCP-Client mit dem Endpunkt. Nach der Initialisierung zeigt tools/list die verfügbaren Werkzeuge. Mit tools/call rufst du eines auf.",
+    "en": "Connect an MCP client to the endpoint. After initialization, tools/list returns the available tools and tools/call invokes one."
+  },
+  "actionCatalog": {
+    "de": "Aktionskatalog öffnen",
+    "en": "Open action catalog"
+  },
+  "insideShop": {
+    "de": "Wie dieser Shop funktioniert",
+    "en": "How this shop works"
+  },
+  "frameworkWhy": {
+    "de": "WebAssembler ist eine kleine Sprache für Webanwendungen. Die Idee dahinter: Ein Shop beschreibt seinen Ablauf einmal in einer lesbaren .wa-Datei. Oberfläche, HTTP-API und MCP können im nativen Server dieselbe Aktion auslösen.",
+    "en": "WebAssembler is a small language for web applications. A shop defines a workflow once in a readable .wa file. On the native server, the storefront, HTTP API and MCP can invoke the same action."
+  },
+  "frameworkClick": {
+    "de": "Ein Klick in den Warenkorb",
+    "en": "What happens when you add an item"
+  },
+  "frameworkTrace": {
+    "de": "Die Shop-Oberfläche sendet Artikel und Menge. Die .wa-Methode prüft die Eingabe, lässt die Laufzeit den Warenkorb speichern und gibt dem Browser den neuen Zählerstand. Diese Zeile stammt aus der Methode:",
+    "en": "The storefront sends the item and quantity. The .wa method validates the input, asks the runtime to save the basket and tells the browser the new item count. This line comes from that method:"
+  },
+  "runNative": {
+    "de": "Hier liefert der C++-Server die Seite und führt die .wa-Dateien direkt aus. Für den Betrieb braucht er keinen Node-Prozess.",
+    "en": "Here the C++ server serves the page and executes the .wa files directly. The running shop does not require a Node process."
+  },
+  "runHosted": {
+    "de": "Diese gehostete Demo führt die Shop-Regeln mit dem Worker-Adapter aus. Beim Selbsthosting übernimmt der native C++-Server die Ausführung der .wa-Dateien.",
+    "en": "This hosted demo runs the shop rules through the Worker adapter. In the self-hosted edition the native C++ server executes the .wa files."
+  },
+  "sourceShop": {
+    "de": "Shop-Code ansehen (.wa)",
+    "en": "View the shop code (.wa)"
+  },
+  "sourceViews": {
+    "de": "Code dieser Seite (.wa)",
+    "en": "This page’s source (.wa)"
+  },
+  "tryItem": {
+    "de": "Am Produkt ausprobieren",
+    "en": "Try it on a product"
   }
 }

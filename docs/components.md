@@ -1,6 +1,6 @@
 # WebAssembler-Komponenten
 
-Das WebAssembler-Logo mit dem Kurzzeichen `WebA#` liegt in `public/weba-mark.svg`. Shopkopf, Footer, Favicon und Komponentenübersicht verwenden dieselbe Grafik. Ein eigenes Logo lässt sich im Layout-Editor hinterlegen.
+Das WebAssembler-Logo aus den verschränkten Buchstaben W und A in Blau (`#0081ff`) und Schwarz (`#000000`) liegt in `public/weba-mark.svg`. Shopkopf, Footer, Favicon und Komponentenübersicht verwenden dieselbe Grafik. Ein eigenes Logo lässt sich im Layout-Editor hinterlegen.
 
 Der Shop stellt die interaktive Bibliothek unter `/de/komponenten` und `/en/components` bereit. Der Footer enthält außerdem die Hilfetour für die aktuelle Shopseite. Alle Beispiele verwenden dieselben Assets und denselben Versionspfad wie der Shop.
 
