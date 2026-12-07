@@ -1,14 +1,20 @@
-# Nativer WebAssembler-Server
+# Native WebAssembler server
 
-Ein Linux-Prozess bedient HTTP und WebSocket, interpretiert die WA-Anwendung und führt fällige Hintergrundjobs aus. C++20, Boost.Beast, SQLite, libcurl, libxml2 und libarchive bilden die Laufzeit. JavaScript im Browser aktualisiert die Beispielseite nach Preisänderungen. Zum Bauen und Starten des Servers genügen der C++-Compiler und die unten aufgeführten Systempakete.
+**English** · [Deutsch](native.de.md) · [All guides](README.md)
 
-## Bauen und ausführen
+<a name="nativer-webassembler-server"></a>
 
-[Installation, nativer WebAssembler-Shop, TLS und Dienstbetrieb](operations.md) · [Benannte Aktionen, API und MCP](actions.md)
+A single Linux process serves HTTP and WebSocket requests, interprets the WA application and runs background jobs when they are due. The runtime uses C++20, Boost.Beast, SQLite, libcurl, libxml2 and libarchive. In the example storefront, browser-side JavaScript updates displayed prices after a change. To build and run the server, install a C++ compiler and the system dependencies in the operations guide.
 
-Für das kleinere Katalogbeispiel starte `./build/wa serve examples/catalog/app.json --port 8080`. Es dient als eigenständiges WA-Beispiel. Der HTTP/1.1-Server reserviert fünf aktive Verbindungen je direkter Client-IP. Der Listener verwaltet bis zu 128 Sockets einschließlich wartender Verbindungen. 32 Arbeitsthreads übernehmen Handshakes, aktive Anfragen und WebSockets. Wartezeiten zwischen HTTP-Anfragen belegen keinen Arbeitsthread. Ein WebSocket unter `/live` oder `/socket` belegt dabei einen Platz. Gleichzeitige Asset-Downloads und Medienabrufe teilen sich die übrigen Plätze. Live-Updates erreichen verbundene Clients desselben Prozesses.
+<a name="bauen-und-ausführen"></a>
 
-Die Preisregel aus dem bisherigen Shop ist unverändert ausführbar:
+## Build and run
+
+[Installation, native shop, TLS and systemd service](operations.md) · [Named actions, HTTP API and MCP](actions.md)
+
+Run `./build/wa serve examples/catalog/app.json --port 8080` to start the smaller standalone catalog example. The HTTP/1.1 server allows five active connections per direct client IP. The listener manages up to 128 sockets, including queued connections. A pool of 32 threads handles handshakes, active requests and WebSockets. An idle HTTP keep-alive occupies no worker thread. A WebSocket at `/live` or `/socket` uses one connection slot. Asset downloads and media range requests share the remaining slots. Live updates reach clients connected to the same process.
+
+Run the shop's pricing rule from the command line, or call the catalog example's `quote` action over HTTP.
 
 ```sh
 ./build/wa check shop/shop.wa
@@ -16,39 +22,43 @@ Die Preisregel aus dem bisherigen Shop ist unverändert ausführbar:
 curl -s http://127.0.0.1:8080/api/action -H 'Content-Type: application/json' --data '{"name":"quote","input":{"id":"ripple","qty":2}}'
 ```
 
-Die CLI liefert `6800`, die HTTP-Antwort `{"result":6800}`. Preise werden aus dem Katalog gelesen. Eine Aktion darf für den Browser nur einen registrierten Namen und Eingabedaten entgegennehmen.
+The CLI returns `6800` and the HTTP response is `{"result":6800}`. The price comes from the catalog. Browser actions accept a registered name and input data.
 
-## Eine Anwendung schreiben
+<a name="eine-anwendung-schreiben"></a>
 
-Das Manifest registriert Quelldateien, Routen, Aktionen, Jobhandler, zugängliche Datensammlungen und einzelne öffentliche Asset-Dateien unter `publicFiles`. Eine Route zeigt auf eine WA-Methode mit einem Requestparameter. Dieser enthält `method`, `path`, `query` und den als JSON gelesenen `body`. Ein abschließender Routenparameter wie `/exports/:id` steht unter `request.params.id`. Eine Aktion erhält `input`. Eine Jobmethode erhält `payload` und `context`. Verzeichnis- und Quellpfade im Manifest beziehen sich auf dessen Verzeichnis. Kopierbare Beispiele stehen in [app.json](../examples/catalog/app.json) und [catalog.wa](../examples/catalog/catalog.wa).
+## Write an application
 
-```text
+The manifest registers source files, routes, actions, job handlers, accessible data collections and individual public assets under `publicFiles`. A route points to a WA method with one request parameter. It contains `method`, `path`, `query` and the parsed JSON `body`. A trailing route parameter such as `/exports/:id` is available as `request.params.id`. An action receives `input`. A job method receives `payload` and `context`. Directory and source paths are relative to the manifest. See the [example manifest](../examples/catalog/app.json) and [catalog program](../examples/catalog/catalog.wa).
+
+~~~text
 class Hello
   method page(request)
-    http.setHeader("Content-Language", "de")
-    return http.html("<h1>Hallo aus WA</h1>")
+    http.setHeader("Content-Language", "en")
+    return http.html("<h1>Hello from WA</h1>")
   end
 end
-```
+~~~
 
-Für diese Datei genügt ein Manifest mit `{"sources":["hello.wa"],"routes":{"GET /":"Hello.page"}}`.
+Save this as `hello.wa` and register it with `{"sources":["hello.wa"],"routes":{"GET /":"Hello.page"}}`.
 
-| Bereich | Native Operationen |
+| Area | Native operations |
 | --- | --- |
-| HTTP und Live | `http.html`, `http.setHeader`, `http.setStatus`, `http.fail`, `live.emit` |
-| Darstellung und Daten | `view.read`, `html.escape`, `text.replace`, `money.euro`, `num.inRange`, `list.append`, `data.get`, `data.set`, `data.pair` |
-| SQLite | `db.read`, `db.list`, `db.save`, `db.remove` für registrierte Collections |
-| Dateiübertragung | `upload.save()` verarbeitet einen rohen Bild-Body oder das Multipart-Feld `file`. `http.file(path, type)` sendet eine Datei nach der Rollenprüfung in WA. |
-| Dateien und Medien | `file.read` und `file.write` für Text, `file.list`, `file.size`, `file.remove`, `image.resize` für PNG/JPEG/WebP nach PNG und `zip.create` |
-| Integration | `api.get`, `api.post`, `api.request`, `api.download`, `json.parse`, `json.stringify`, `soap.call` für SOAP 1.1/1.2 |
-| Prozesse | `shell.run` für ein festes Profil, `shell.curl`, `shell.wget` für registrierte Dienste |
-| Hintergrundjobs | `job.enqueue(name, payload, delaySeconds, key)`, `job.status(id)` |
-| Berechtigung | `auth.admin()` prüft die für diesen Request bestätigte Administratorrolle |
+| HTTP and live updates | `http.html`, `http.setHeader`, `http.setStatus`, `http.fail`, `live.emit` |
+| Views and data | `view.read`, `html.escape`, `text.replace`, `money.euro`, `num.inRange`, `list.append`, `data.get`, `data.set`, `data.pair` |
+| SQLite | `db.read`, `db.list`, `db.save`, `db.remove` for registered collections |
+| File transfer | `upload.save()` accepts a raw image body or the multipart field `file`. Call `http.file(path, type)` after checking the role in WA. |
+| Files and media | `file.read` and `file.write` for text, `file.list`, `file.size`, `file.remove`, `image.resize` to convert PNG/JPEG/WebP to PNG, and `zip.create` |
+| Integrations | `api.get`, `api.post`, `api.request`, `api.download`, `json.parse`, `json.stringify` and `soap.call` for SOAP 1.1/1.2 |
+| Processes | `shell.run` for a fixed profile, `shell.curl` and `shell.wget` for registered services |
+| Background jobs | `job.enqueue(name, payload, delaySeconds, key)`, `job.status(id)` |
+| Authorization | `auth.admin()` checks the admin role verified for the current request |
 
-Im nativen Manifest stehen HTTP-Dienste unter `services` und feste Programme unter `shellProfiles`. Die Konfigurationsobjekte entsprechen `WA_SERVICES` und `WA_SHELL_PROFILES` in der [Befehlsreferenz](extensions.md). Zugangsdaten gehören ausschließlich in eine private Serverkonfiguration. Weder das Manifest noch `.wa`-Dateien werden als öffentliche Assets ausgeliefert, sofern das öffentliche Verzeichnis wie im Beispiel getrennt gewählt wird. Die SQLite-Queue hat drei Versuche, einen optionalen Deduplizierungsschlüssel und nimmt nach einem Neustart offene Jobs wieder auf. Lange oder wiederholte externe Seiteneffekte benötigen einen Idempotenzschlüssel beim Anbieter.
+The native manifest uses `services` for HTTP services and `shellProfiles` for fixed programs. Their configuration objects correspond to `WA_SERVICES` and `WA_SHELL_PROFILES` in the [integration reference](extensions.md). Keep credentials in private server configuration. With the separate public directory shown in the example, the manifest and `.wa` source files stay outside the public asset mapping. The SQLite job queue supports up to three attempts, optional deduplication keys and resumption after a restart. For long-running or repeatable calls with external side effects, use an idempotency key at the provider.
 
-## Administration und Live-Verhalten
+<a name="administration-und-live-verhalten"></a>
 
-Verwaltungsaktionen im kleinen Katalogbeispiel benötigen ein vom Betreiber gesetztes `WA_ADMIN_TOKEN` mit mindestens 32 Zeichen und den passenden Bearer-Token des Clients. Das Beispiel prüft die Rolle vor Preisänderungen, Exporten und Jobstatus. Ein Preisupdate speichert die Änderung und sendet an alle verbundenen Tabs eine Aktualisierung. Eine neue Verbindung lädt den aktuellen Katalog erneut. Der Broadcast umfasst die Verbindungen desselben Prozesses. Die Datenbank bewahrt den Zustand bei Neustarts.
+## Administration and live updates
 
-Die Verwaltungsrechte des vollständigen Shops sind einem Kundenkonto zugeordnet. Details zu Registrierung, Adminvergabe, Konfiguration und Datenmigration stehen im [Betriebshandbuch](operations.md).
+In the small catalog example, set `WA_ADMIN_TOKEN` to a value of at least 32 characters. Clients performing admin actions supply the matching bearer token. The example checks the role before price changes, exports and job status queries. A price change is persisted and broadcast to all connected tabs in the same process. A newly connected client loads the current catalog. The database preserves state across restarts.
+
+In the full shop the admin role belongs to a customer account. See the [operations guide](operations.md) for registration, role grants, configuration and data migration.

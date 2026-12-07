@@ -1,6 +1,10 @@
-# Nativen Shop betreiben
+# Operate the native shop
 
-Der getestete Build verwendet Debian 13, C++20 und OpenSSL ab 3.5 mit X25519MLKEM768. Das Release-Archiv enthält Shop, Browserdateien, den Interpreter und die systemd-Unit. Dynamische Systembibliotheken, FFmpeg und die optional eingesetzten systemweiten Medienprogramme kommen aus der Distribution.
+**English** · [Deutsch](operations.de.md) · [All guides](README.md)
+
+<a name="nativen-shop-betreiben"></a>
+
+The tested build uses Debian 13, C++20 and OpenSSL 3.5 or later with X25519MLKEM768. The release archive contains the shop, browser files, interpreter and systemd service unit. Install the shared system libraries, FFmpeg and any optional media tools from the distribution.
 
 ```sh
 sudo apt-get update
@@ -9,7 +13,9 @@ make -j2
 make test
 ```
 
-## Lokalen Shop starten
+<a name="lokalen-shop-starten"></a>
+
+## Start a local shop
 
 ```sh
 private=$(mktemp -d)
@@ -18,88 +24,103 @@ export WA_KEY_DIR="$private/keys"
 ./build/wa serve shop/app.json --data "$private/data" --port 8080
 ```
 
-Unter `http://127.0.0.1:8080/de` startet der Shop, unter `/de/komponenten` die Testseite. `/en/components` ist die englische Fassung. Für einen dauerhaften Betrieb private Verzeichnisse auf beständigem Speicher einrichten. Der lokale Shop benötigt ein neues Kundenkonto. Der Betreiber kann ein bestehendes Konto mit `wa grant-admin shop/app.json --data /uploads/private EMAIL` freischalten. Der Befehl verwendet dieselbe private Konfiguration wie der Dienst. Die native Datenbank und die Worker-D1-Datenbank sind eigenständige Installationen.
+Open `http://127.0.0.1:8080/en` for the shop and `/en/components` for the component gallery. German is available at `/de` and `/de/komponenten`. Use private directories on persistent storage for a long-running installation. Register a native customer account first. An operator can grant the role to an existing account with `wa grant-admin shop/app.json --data /uploads/private EMAIL`, using the same private configuration as the service. The native SQLite shop and a Worker using D1 are separate installations.
 
-## Linux-Dienst und private Konfiguration
+<a name="linux-dienst-und-private-konfiguration"></a>
 
-Die Unit in `deploy/webassembler.service` verwendet den Systembenutzer `webassembler`. Lege diesen ohne Login-Shell an, installiere das Paket als root unter `/opt/webassembler` und lege `/uploads/private` als Verzeichnis mit Modus 0700 für den Dienstbenutzer an. Die Projektdateien gehören root. Richte `/opt/webassembler/private` für die Provisionierung der Schlüssel ein. Das aktive Schlüsselverzeichnis und die Konfigurationsdatei müssen dem Dienstkonto gehören und für andere Benutzer gesperrt sein.
+## Run the Linux service and configure secrets
+
+The unit in `deploy/webassembler.service` runs as the `webassembler` system user. Create that account without a login shell, install the package as root under `/opt/webassembler` and create `/uploads/private` with mode 0700 owned by the service user. The project files belong to root. Prepare `/opt/webassembler/private` for key provisioning. The service account must own the active key directory and configuration file. Restrict other users' access to them.
 
 ```sh
 sudo -u webassembler /opt/webassembler/build/wa keys init /opt/webassembler/private/keys
 sudo -u webassembler /opt/webassembler/build/wa config init /opt/webassembler/private/settings.json
 ```
 
-Die einmalige Initialisierung erzeugt ein zufälliges 256-Bit-`appSecret`. Ergänze die private JSON-Datei vor dem Dienststart. Die Unit setzt `WA_CONFIG` auf diese Datei, manuell ist auch `--config DATEI` möglich.
+Initialization generates a random 256-bit `appSecret`. Complete the private JSON configuration before starting the service. The unit points `WA_CONFIG` at this file. When running manually, you can pass `--config FILE`.
 
-| Feld | Verwendung |
+| Field | Purpose |
 | --- | --- |
-| `database.driver`, `database.directory` | SQLite und Verzeichnis für Datenbank, WAL, Dateispeicher und Fehlerlog |
-| `publicOrigin` | Exakte öffentliche HTTPS-Origin einschließlich eines abweichenden Ports. Relevant für Host-Prüfung, MCP und Passkeys. |
-| `keyDirectory` | Separat gesichertes, schreibgeschützt eingebundenes Schlüsselverzeichnis |
-| `appSecret` | Schützt den Index der Sitzungstoken per HMAC. Ein Wechsel meldet bestehende Sitzungen ab. |
-| `services` | Benannte externe API-Dienste mit `base` und optionalen festen `headers`, einschließlich vertraulicher Zugangsdaten |
-| `smtp` | `null` deaktiviert den Versand. Unterstützt `url`, `from`, `username`, `password` und optional `caFile`. Beispielschema unten. |
-| `invoice` | `issuer`, `address`, `taxId`. Betrag in EUR, Verkäuferdaten und Positionen werden bei Bestellung festgehalten. |
+| `database.driver`, `database.directory` | SQLite driver and directory for the database, write-ahead log, file storage and error log |
+| `publicOrigin` | Exact public HTTPS origin, including a nonstandard port. Used for host validation, MCP and passkeys. |
+| `keyDirectory` | Key directory, backed up separately and mounted read-only |
+| `appSecret` | Keys the HMAC index for session tokens. Replacing it signs out existing sessions. |
+| `services` | Named external APIs with a `base` URL and optional fixed `headers`, including credentials |
+| `smtp` | Set to `null` to disable mail. Accepts `url`, `from`, `username`, `password` and an optional `caFile`. |
+| `invoice` | `issuer`, `address` and `taxId`. The order captures the amount in EUR, seller details and line items. |
 
 ```json
 {"url":"smtps://smtp.example.org:465","from":"shop@example.org","username":"shop","password":"<SMTP-Secret>"}
 ```
 
-Lege Zertifikatskette und privaten TLS-Schlüssel als `private/chain.pem` und `private/server.key` ab. Installiere die Unit, führe `systemctl daemon-reload` und `systemctl enable --now webassembler` aus. HTTPS und WSS teilen Port 8443. Netzwerk-Clients müssen TLS 1.3 und die hybride Gruppe X25519MLKEM768 unterstützen. Die Authentisierung des Servers hängt zusätzlich vom verwendeten Zertifikat ab.
+Install the certificate chain and the private TLS key as `private/chain.pem` and `private/server.key`. Install the unit, then run `systemctl daemon-reload` and `systemctl enable --now webassembler`. HTTPS and WSS share port 8443. Network clients must support TLS 1.3 and the hybrid group X25519MLKEM768. Server authentication also depends on the certificate.
 
-Auch eigene WA-Anwendungen verlangen für einen Listener außerhalb von Loopback TLS 1.3 und die Linux-Dateisandbox. Ohne Landlock ABI 3 oder neuer bricht der Start ab. Sie erlaubt das Lesen des Projekts, Schreiben in `/uploads` und im privaten `/tmp` sowie die benötigten Systembibliotheken, Fontdateien, CA-/DNS-Daten, Systemprogramme und Geräte. Die Unit ergänzt ein schreibgeschütztes System, private Geräte und einen Dienst ohne Linux-Capabilities. Für Serverdateien ist ausschließlich die exakte URL-Zuordnung in `publicFiles` vorgesehen. Ein neues Dokument in einem Asset-Ordner wird dadurch nicht automatisch öffentlich. Bild-URLs benötigen einen registrierten Upload. Rechnungen, Logs und Aufnahmen befinden sich außerhalb der öffentlichen Zuordnung. Beim Lesen öffnet der Server die Pfadteile ohne Symlink-Folgen und liefert nur reguläre Dateien mit einem Hardlink aus.
+A native listener outside loopback, including one serving your own WA application, requires TLS and the Linux filesystem sandbox. A sandboxed process must run as a non-root user and requires Landlock ABI 3 or later. Upstream Linux introduced ABI 3 in 6.2. The running kernel must expose that ABI. The project root is read-only and must be outside `/tmp` and `/uploads`. Select a data subdirectory under one of those two roots with `--data` or `database.directory`. The systemd unit grants write access to `/uploads` and provides a private `/tmp`. The sandbox also allows the required system libraries, fonts, CA and DNS data, programs and devices. The unit adds a read-only system, private devices and an empty Linux capability set. [Landlock ABI versions](https://man7.org/linux/man-pages/man7/landlock.7.html#VERSIONS)
 
-## Daten, Konten und Fehler
+Only the exact URL mappings in `publicFiles` serve project files. Adding a document to an asset directory alone does not publish it. Uploaded images need a registered upload URL. Invoices, logs and recordings stay outside the public mapping. The server opens each path component without following symbolic links and serves regular files with a single hard link.
 
-* Kontaktdaten, Bestelldetails, sensible konfigurierte Felder, Aufnahmedaten sowie Payload und Ergebnis neuer Jobs erhalten authentifizierte Verschlüsselung. OpenSSL kapselt mit ML-KEM-768 einen Schlüssel ein. HKDF-SHA-384 leitet den AES-256-GCM-Schlüssel ab. Der authentifizierte Kontext bindet das Chiffrat an seinen Verwendungsort. Suchindizes für E-Mail-Adressen verwenden HMAC. Bestellstatus, Zeitpunkt, Datensatz-IDs und Größen sind weiterhin Metadaten.
-* Passwörter verwenden Argon2id mit zufälligem Salt pro Passwort (16 Byte), 64 MiB Speicher, drei Durchläufen und vier Lanes. Das Anwendungssecret ersetzt diesen Salt nicht. Bei aktivem Passkey prüft libfido2 unter anderem RP-ID, signierte Challenge und Benutzerverifikation. Das TLS-Zertifikat und die konfigurierte `publicOrigin` müssen zur Shop-Domain passen. Ein Passkey lässt sich im Konto nach erneuter Passworteingabe hinzufügen. Für Geräteverlust kann der Kunde vorab einen zweiten Passkey hinterlegen. Ein automatisierter Recovery-Prozess und eine E-Mail-Adressbestätigung sind nicht Bestandteil dieser Version.
-* Sichere Datenbank und vollständiges Schlüsselverzeichnis getrennt. Schlüsselverlust macht verschlüsselte Datensätze unlesbar. `wa keys rotate VERZEICHNIS` und ein anschließender Neustart verwenden den neuen Schlüssel für neue Schreibvorgänge. Alte Datensätze benötigen die bisherigen Schlüssel. Bestehende Worker-Daten, alte Klartext-Backups und bereits vorhandene generische Datensammlungen werden nicht automatisch umgeschlüsselt. Vor der Umstellung einer bestehenden generischen Installation offene Altjobs beenden und Bestandsdaten kontrolliert migrieren.
-* Fehler erhalten einen stabilen öffentlichen Code und eine zufällige Referenznummer. Das private JSON-Zeilenlog `error.log` verwendet Modus 0600 und rotiert bei 4 MiB nach `error.log.1`. Der Browser zeigt verständliche DE/EN-Meldungen als Toast. Der Server protokolliert Transportschicht, Zeit, Fehlercode, Status und Referenz. Passwörter, HTTP-Header, Formulardaten und Medieninhalte gehören nicht ins Fehlerlog.
-* Eine Rechnung lässt sich aus den gespeicherten Bestelldaten reproduzieren. Der SMTP-Job verwendet TLS mit Zertifikatsprüfung, einen festen Absender und die Kontoadresse als Empfänger. Er hat einen Deduplizierungsschlüssel und eine stabile Message-ID. Bei einem Verbindungsabbruch nach Annahme durch den Mailserver ist eine Mehrfachzustellung möglich. Der Referenzshop erzeugt Demobestellungen. Zahlungsanbieter und steuerliche Berechnung sind gesonderte Integrationen.
-* Die native Aufnahme speichert für jedes angemeldete Konto bis zu acht private Aufnahmen. Die Oberfläche zeigt Kameravorschau und Mikrofonpegel erst nach Freigabe. Start, Stopp und Löschen sind explizit. Bei der Aufnahme gehen Teile an den Server. FFmpeg liest den Datenstrom über eine Pipe und schreibt MP4/H.264 oder MP3 zurück. Die Aufnahme ist auf 60 Sekunden, 12 MiB Eingabe und zwei gleichzeitige Konvertierungen beschränkt. Die Download-Route prüft die Eigentümerschaft.
-* `shop/assets.json` steuert die Asset-Version. Beim Release erhöhen und den Prozess neu starten bzw. den Worker neu bauen. Der HTML-Einstieg und die Modulbasis wechseln gemeinsam, etwa zu `/v/15/ui/app.js?v=15`. Auch relative Imports erhalten dadurch neue Cache-Schlüssel.
+<a name="daten-konten-und-fehler"></a>
 
-### HTTP-Cache und Aktualisierung
+## Data, accounts and errors
 
-Der native Prozess liest beim Start Dateien aus der expliziten Liste `publicFiles`. Sein Cache hält bis zu 16 MiB Nutzdaten einschließlich komprimierter Darstellungen. Dateien bis 1 MiB kommen für diesen Cache infrage. Größere Dateien nutzen den bestehenden begrenzten Dateileser mit Byte-Ranges. Für JavaScript, CSS, SVG und die öffentliche UI-Konfiguration berechnet der Server Brotli und gzip einmal beim Start. Beim Abruf berücksichtigt er `Accept-Encoding` einschließlich Gewichtungen und setzt `Vary`.
+- The native runtime uses authenticated encryption for contacts, order details, configured sensitive fields, recording data, and the payloads and results of new jobs. OpenSSL encapsulates a key with ML-KEM-768. HKDF-SHA-384 derives the AES-256-GCM key. Authenticated context binds the ciphertext to its intended use. Email search indexes use HMAC. Order status, timestamps, record IDs and sizes remain metadata.
+- Passwords use Argon2id with a fresh 16-byte salt per password, 64 MiB of memory, three passes and four lanes. The application secret serves a separate purpose. For passkeys, libfido2 checks the RP ID, signed challenge and user verification, among other fields. The TLS certificate and configured `publicOrigin` must match the shop domain. Customers re-enter their password to add a passkey. They can enroll a second one before losing a device. This version has no automated account recovery or email ownership verification flow.
+- Back up the database and complete key directory separately. Losing a key makes its ciphertext unreadable. Run `wa keys rotate DIRECTORY` and restart to use the new key for new writes. Retain the old keys to read existing records. Rotation does not automatically re-encrypt Worker data, old plaintext backups or existing generic collections. Before upgrading an existing generic installation, complete pending legacy jobs and arrange the data migration.
+- Errors receive a stable public code and a random reference number. The private JSON Lines file `error.log` uses mode 0600 and rotates to `error.log.1` at 4 MiB. The browser displays a friendly English or German toast. The server logs transport, time, error code, HTTP status and reference. Passwords, HTTP headers, form contents and media are excluded from the error log.
+- The service can regenerate an invoice from the saved order snapshot. The SMTP job uses TLS with certificate verification, a fixed sender and the customer's stored address. It has a deduplication key and a stable Message-ID. Disconnecting after the mail server accepts a message can still result in duplicate delivery. The reference shop creates demo orders. Payment processing and tax calculation require separate integrations.
+- Each signed-in customer can store up to eight private recordings. The browser displays the camera preview and microphone level after the user grants permission. Recording, stopping and deleting each require an explicit action. The browser uploads chunks as it records. FFmpeg reads a pipe and outputs MP4/H.264 or MP3. Limits are 60 seconds per recording, 12 MiB of input and two concurrent conversions. Downloads check ownership.
+- `shop/assets.json` sets the asset version. Increment it for a release and restart the native process or rebuild the Worker. The HTML entry point and module base move together, for example to `/v/15/ui/app.js?v=15`. Relative imports also receive new cache keys.
 
-Eine versionierte Ressource darf ein Jahr im Browser bleiben. Unversionierte Dateiadressen verlangen eine erneute Prüfung. Jede im Speicher gehaltene Darstellung hat einen eigenen starken ETag. Ein passendes `If-None-Match` ergibt 304 ohne Inhalt, ein passendes starkes `If-Range` ermöglicht die Fortsetzung derselben Darstellung. Geschützte Aufnahmen durchlaufen bei jeder Anfrage die Berechtigungsprüfung.
+<a name="http-cache-und-aktualisierung"></a>
 
-Die öffentliche UI-Datei enthält Übersetzungen, Routendefinitionen, vorbereitete Ansichten und Designvorgaben. Ihre Adresse enthält den SHA-256 des Inhalts. Ein geänderter Text in `shop/messages.json` oder eine geänderte WA-Ansicht erhält nach Neustart bzw. Worker-Build automatisch eine neue Adresse, sobald sich die Ausgabe ändert. Bei Änderungen an JavaScript, CSS, Bildern oder Schriften die Version in `shop/assets.json` erhöhen. Shop-HTML, Warenkörbe, gespeicherte Designeinstellungen, Rechnungen und Kontodaten verwenden `private, no-store`. Änderungen an Preisen oder am gespeicherten Design wirken nach dem Commit über den bestehenden Aktualisierungskanal.
+### HTTP caching and updates
 
-Der Listener verarbeitet bis zu 64 aufeinanderfolgende HTTP-Anfragen je Verbindung. Leerlauf zwischen Anfragen endet nach einer Sekunde. Das Einlesen einer aktiven HTTP-Anfrage und das Senden der Antwort haben jeweils eine Frist von zehn Sekunden. [Messverfahren und Ergebnisse](performance.md)
+At startup, the native process reads assets from the explicit `publicFiles` list. Its cache holds up to 16 MiB including compressed representations. Individual files up to 1 MiB are eligible. Larger files use a bounded reader with byte ranges. For JavaScript, CSS, SVG and the public UI configuration, the server prepares Brotli and gzip representations once at startup. It respects `Accept-Encoding` weights and sets `Vary`.
+
+A versioned asset can stay in the browser cache for one year. Unversioned file URLs require revalidation. Each in-memory representation has a distinct strong ETag. A matching `If-None-Match` returns 304 with no body. A matching strong `If-Range` allows a partial transfer of the same representation. Every request for a private recording checks authorization.
+
+The public UI file contains translations, routes, prepared views and design defaults. Its URL includes a SHA-256 digest of its contents. When an edit to `shop/messages.json` or a WA view changes the output, the next native restart or Worker build produces a new URL. For JavaScript, CSS, image or font changes, increment the version in `shop/assets.json`. Shop HTML, carts, saved design settings, invoices and accounts use `private, no-store`. Price and design edits propagate through the existing update channel after commit.
+
+A connection can serve up to 64 consecutive HTTP requests. An idle keep-alive closes after one second. Reading an active request and sending its response each have a ten-second deadline. [Benchmark method and results](performance.md)
 
 [WebAuthn](https://www.w3.org/TR/webauthn-3/) · [ML-KEM / FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) · [Argon2 / RFC 9106](https://www.rfc-editor.org/rfc/rfc9106) · [Linux Landlock](https://docs.kernel.org/userspace-api/landlock.html)
 
-## PDF und SMTP im eigenen WA-Programm
+<a name="pdf-und-smtp-im-eigenen-wa-programm"></a>
 
-`pdf.invoice(path, invoice)` schreibt eine PDF-Datei in den privaten Dateispeicher. Die Rechnungsdaten enthalten `number`, `date`, `order`, `name`, `street`, `postal`, `city`, `country`, `items` und `total`. Jede Position hat `name`, `qty` und den Einzelpreis `price` in Cent. Der Aussteller kommt aus der privaten Konfiguration. Die Funktion berechnet die Summe in Cent und lehnt eine abweichende übermittelte Gesamtsumme ab.
+## Use PDF and SMTP in your own WA program
 
-`mail.send("office", subject, text)` versendet eine Textnachricht. Der Betreiber ordnet dem Alias in `smtp.recipients` eine feste Mailadresse zu. Die gesonderte Shop-Aktion für Kundenrechnungen verwendet ausschließlich die gespeicherte Kontoadresse und hängt das PDF an. SMTP-Aktionen mit externen Seiteneffekten lassen sich in registrierten WA-Jobs ausführen.
+`pdf.invoice(path, invoice)` writes a PDF to private file storage. Supply `number`, `date`, `order`, `name`, `street`, `postal`, `city`, `country`, `items` and `total`. Each line contains `name`, `qty` and a unit `price` in cents. The issuer comes from private configuration. The function calculates the total in cents and rejects a supplied total that differs.
 
-## Gastdaten, Live-Verbindungen und lokale Identität
+`mail.send("office", subject, text)` sends a plain-text message. The operator maps the alias to a fixed address in `smtp.recipients`. The separate customer invoice action attaches the PDF and sends it to the address stored on the account. Registered WA jobs can run SMTP actions with external side effects.
 
-Der native Server akzeptiert JSON mit bis zu 48 verschachtelten Objekten oder Arrays. Im Worker dürfen Action-Nachrichten höchstens 65.536 UTF-8-Bytes umfassen. Im nativen Server teilen sich TLS-Handshakes, HTTP und WebSockets fünf aktive Plätze pro direkter Client-IP. Bei einem kurzen Download-Schub können bis zu fünf weitere Sockets derselben IP maximal zwei Sekunden vor dem Handshake auf einen Platz warten. Bei anhaltender Auslastung antwortet HTTP mit 429, bei TLS schließt der Server vor dem Handshake. Für native Live-Verbindungen stehen acht der 32 Anfrageplätze zur Verfügung, höchstens vier pro Quelladresse. Im Worker-Hub gelten 256 Verbindungen insgesamt und zwölf pro Quelle. Beide Laufzeiten schließen inaktive Live-Verbindungen nach zwei Minuten. Die Herkunft wird vom direkten Socket beziehungsweise vom vertrauenswürdigen Cloudflare-Eingang bestimmt. Hinter einem gemeinsamen Proxy können mehrere Kunden dasselbe Kontingent nutzen.
+<a name="gastdaten-live-verbindungen-und-lokale-identität"></a>
 
-Ein öffentlicher Katalogaufruf legt keine Gastzeile an. Ein nativer Gastbeleg für Lesezugriffe gilt eine Stunde. Nach der ersten Warenkorbänderung oder dem Beginn der Anmeldung gilt eine gespeicherte Sitzung sieben Tage. Abgelaufene Gastsitzungen und ihre Warenkörbe, Wiederholungsschlüssel und Ereignisse werden beim Start und alle fünf Minuten gelöscht. Pro Quelle sind 60 neue gespeicherte Gastsitzungen in fünf Minuten möglich, insgesamt 10.000 gleichzeitig. Ein Gast kann 512 unterschiedliche Warenkorb-Additionsschlüssel speichern. Der Ereignisabruf ist ein Änderungsfeed mit begrenzter Historie. Die Bestellungen bleiben unabhängig davon abrufbar.
+## Guest data, live connections and local identity
 
-Vor dem Worker-Update die D1-Migration `0002_guest_carts.sql` anwenden. Bestehende Gastwarenkörbe erhalten ab der Migration 30 Tage Laufzeit. Gastwarenkörbe verfallen 30 Tage nach der letzten Änderung. Früher angelegte Kundenwarenkörbe und Bestellungen bleiben erhalten. Die Bereinigung erfolgt bei Gaständerungen und durch den konfigurierten Cron-Trigger. Die Obergrenzen gelten für 128 aktive Gastwarenkörbe pro Quelle und 10.000 insgesamt.
+The native server accepts JSON nested up to 48 objects or arrays deep. Worker action messages are limited to 65,536 UTF-8 bytes. Native TLS handshakes, HTTP and WebSockets share five active slots per direct client IP. During a burst, up to five additional sockets from the same IP may wait up to two seconds for a slot before the handshake. Under sustained overload, HTTP returns 429 and TLS closes before the handshake. Native live connections use up to eight of the 32 request slots and up to four per source address. The Worker hub allows 256 connections in total and twelve per source. Both runtimes close idle live connections after two minutes. The native server uses the direct peer address and the Worker uses the trusted Cloudflare ingress. Customers behind a shared proxy may share a quota.
 
-Mit `WA_DEV_EMAIL` zuerst die Startseite über den exakt konfigurierten Loopback-Host und Port öffnen. Das lokale Werkzeug gibt dort ein HttpOnly-Cookie für diesen Prozess aus. Änderungen und WebSocket-Verbindungen benötigen dieses Cookie. Bei einem Neustart die Seite neu laden.
+Reading a public catalog creates no guest database row. A native guest credential for read access lasts one hour. The first cart change or start of sign-in creates a persisted session valid for seven days. Startup and a five-minute cleanup remove expired guest sessions with their carts, retry keys and events. Each source can create 60 persisted guest sessions per five minutes, with a global cap of 10,000 concurrent sessions. A guest can store 512 distinct cart-addition keys. The event feed has limited history, and order records remain accessible separately.
 
-## Rechnungsversand und Passkeys
+Apply D1 migration `0002_guest_carts.sql` before upgrading the Worker. Existing guest carts receive 30 days from migration. A guest cart then expires 30 days after its last change. Existing customer carts and orders are preserved. Cleanup runs on guest mutations and the configured cron trigger. The caps are 128 active guest carts per source and 10,000 in total.
 
-Der PDF-Download funktioniert direkt nach einer Bestellung. Für SMTP muss der Betreiber den Besitz der registrierten Adresse außerhalb des Shops bestätigen und danach folgenden lokalen Befehl ausführen. Für bestehende Konten gilt dieselbe Regel. Schlüsselverzeichnis und private Konfiguration müssen mit denen des laufenden Shops übereinstimmen.
+When using `WA_DEV_EMAIL`, first open the homepage on the exact configured loopback host and port. The local adapter issues an HttpOnly cookie for that process. Mutations and WebSocket connections require this cookie. Reload the page after a restart.
 
-```sh
-wa confirm-mailbox shop/app.json --data /pfad/zum/shopzustand kunde@example.org
-```
+<a name="rechnungsversand-und-passkeys"></a>
 
-Der Dienst prüft die Bestätigung beim Anfordern und beim Zustellen. Pro Rechnung entsteht ein Versandjob. Wiederholte Anforderungen geben denselben Job zurück. Je fünf Minuten sind fünf neue Rechnungen pro Konto und Zieladresse, 15 pro Quelle und 40 insgesamt möglich. Bis zu 100 Rechnungsjobs dürfen gleichzeitig auf Zustellung warten oder laufen.
+## Invoice delivery and passkeys
 
-Der erste Passkey benötigt das Kontopasswort. Bei weiteren Passkeys gibt `passkey.enroll` zunächst ein Ticket für eine bestehende Anmeldeinformation zurück. Nach der erfolgreichen WebAuthn-Bestätigung akzeptiert dieselbe Sitzung das einmalige Ticket im Feld `proof` von `passkey.enroll`. Die Oberfläche führt durch beide Schritte.
+Customers can download their PDF immediately after ordering. To enable SMTP delivery, the operator must first verify ownership of the registered email address outside the shop and then run the following local command. This applies to existing accounts as well. Use the same key directory and private configuration as the running shop.
 
+~~~sh
+wa confirm-mailbox shop/app.json --data /path/to/shop-data customer@example.org
+~~~
 
-### Medien abrufen
+The service checks mailbox confirmation on request and again at delivery. Each invoice creates one delivery job, and repeated requests return that job. Every five minutes, the limits are five new invoices per account and destination address, 15 per source and 40 overall. Up to 100 invoice jobs can be pending or running at once.
 
-Der native Server liefert deklarierte Assets sowie veröffentlichte Bilder und eigene Aufnahmen mit `Accept-Ranges: bytes`. Ein GET mit `Range: bytes=0-1023`, `bytes=1024-` oder `bytes=-1024` liefert den Ausschnitt mit 206. Ein Bereich außerhalb der Datei liefert 416 und die Gesamtlänge. HEAD liefert Metadaten ohne Inhalt. Bei mehreren Bereichen oder If-Range ohne passenden Validator liefert GET die ganze Datei. Bei privaten Aufnahmen prüft der Server zuerst die Sitzung und den Eigentümer und entschlüsselt anschließend nur die betroffenen Blöcke.
+Enrolling the first passkey requires the account password. For subsequent passkeys, `passkey.enroll` first returns a ticket for an existing credential. After successful WebAuthn verification, the same session passes the single-use ticket in the `proof` field of `passkey.enroll`. The UI guides the customer through both steps.
+
+<a name="medien-abrufen"></a>
+
+### Retrieve media
+
+The native server advertises `Accept-Ranges: bytes` for declared assets, published images and a customer's own recordings. A GET with `Range: bytes=0-1023`, `bytes=1024-` or `bytes=-1024` returns the requested segment with 206. An unsatisfiable range returns 416 and the total length. HEAD returns metadata without a body. For multiple ranges or an `If-Range` without a matching validator, GET returns the whole file. For private recordings, the server checks the session and owner before decrypting only the required blocks.

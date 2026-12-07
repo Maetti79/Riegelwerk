@@ -1,35 +1,41 @@
-# WebAssembler-Komponenten
+# WebAssembler UI components
 
-Das WebAssembler-Logo aus den verschränkten Buchstaben W und A in Blau (`#0081ff`) und Schwarz (`#000000`) liegt in `public/weba-mark.svg`. Shopkopf, Footer, Favicon und Komponentenübersicht verwenden dieselbe Grafik. Ein eigenes Logo lässt sich im Layout-Editor hinterlegen.
+**English** · [Deutsch](components.de.md) · [All guides](README.md)
 
-Der Shop stellt die interaktive Bibliothek unter `/de/komponenten` und `/en/components` bereit. Der Footer enthält außerdem die Hilfetour für die aktuelle Shopseite. Alle Beispiele verwenden dieselben Assets und denselben Versionspfad wie der Shop.
+<a name="webassembler-komponenten"></a>
 
-Die Shopansichten in `public/shop/` gruppieren Layout und Navigation, Katalog, Warenkorb und Kundenkonto sowie Administration. `public/views.js` verbindet sie mit Routing, Übersetzungen und dem Layout-Editor.
+The WebAssembler mark interlocks the letters W and A in blue (`#0081ff`) and black (`#000000`). The shop header, footer, favicon and component gallery all use `public/weba-mark.svg`. Set a custom logo in the layout editor.
 
-## Komponenten in eigenen Anwendungen verwenden
+Explore the component gallery at `/en/components` or `/de/komponenten`. The footer also opens a guided tour of the current shop page. The examples share the shop's assets and versioned URLs.
 
-Für eine native WA-Anwendung deklariert das Manifest exakt die öffentlichen CSS-, Schrift- und JavaScript-Dateien. `examples/catalog/app.json` zeigt die lokale Auslieferung von Inter und JetBrains Mono und bindet `framework/components.wa` als Quelle ein. Die Schriftlizenzen liegen in diesem Verzeichnis. Ein kleineres Projekt kann allein das Stylesheet verwenden.
+The modules in `public/shop/` group layout and navigation, catalog views, the cart and customer account, and admin tools. `public/views.js` connects them to routing, translations and the layout editor.
 
-```wa
+<a name="komponenten-in-eigenen-anwendungen-verwenden"></a>
+
+## Use components in your own application
+
+In a native WA app, list each public CSS, font and JavaScript file in the manifest. `examples/catalog/app.json` serves local copies of Inter and JetBrains Mono and includes `framework/components.wa` as a source file. The font licenses are in this documentation directory. A smaller project can use the stylesheet on its own.
+
+~~~wa
 let ui = new Components()
-let status = ui.badge("human", "Geprüft")
-let total = ui.kpi("Bestellungen", 12)
-let saved = ui.notice("ok", "Gespeichert", "Die Änderung ist verfügbar.")
-```
+let status = ui.badge("human", "Verified")
+let total = ui.kpi("Orders", 12)
+let saved = ui.notice("ok", "Saved", "The change is available.")
+~~~
 
-Diese Methoden maskieren die übergebenen Texte für HTML. Statische Vorlagen können die Klassen direkt verwenden. Die Präfixe `wa-` für Klassen, `--wa-` für CSS-Variablen und `data-wa-` für interaktive Komponenten sind über alle Anwendungen gleich.
+These methods escape their text arguments for HTML. Static templates can use the CSS classes directly. Applications share the `wa-` prefix for classes, `--wa-` for CSS variables and `data-wa-` for interactive behavior.
 
-| Element | Verwendung |
+| Component | Usage |
 | --- | --- |
-| Farben und Schriften | `public/webassembler.css` definiert die WebAssembler-Palette, Typografie, Radien, Abstände und Bewegungen. Die kleine lokale `theme.js` im Dokumentkopf übernimmt die Systemeinstellung und die gespeicherte Auswahl. |
-| Layout | `wa-app`, `wa-sidebar`, `wa-topbar`, `wa-footer`, `wa-card`, `wa-panel`, `wa-empty`, `wa-kpi` und `wa-skeleton` |
-| Schaltflächen | `wa-btn` mit `wa-btn--primary`, `--secondary`, `--outline`, `--ghost`, `--confirm`, `--cancel`, `--danger` oder `--danger-soft` |
-| Formulare | `wa-field`, `wa-label`, `wa-input`, `wa-textarea`, `wa-select`, `wa-check`, `wa-switch`, Hilfetext und Fehler mit `aria-describedby` und `aria-invalid` |
-| Navigation | `data-wa-tabs` mit den ARIA-Rollen tablist, tab und tabpanel. `data-wa-menu` mit Menüauslöser und menuitem. Beide unterstützen Pfeiltasten, Home und End. |
-| Auswahl | `data-wa-segmented` meldet die Auswahl über `wa:select` mit `event.detail.value`. |
-| Feedback | `toast(region, text, kind)`, `withBusy(region, button, work)` und `startTour(steps, lang, trigger)` aus `public/webassembler.js`. Die Schritte einer Tour enthalten DOM-Ziel, Titel und Text. |
-| Dialoge | `<dialog data-wa-dialog>` mit eigener ID. Auslöser verwenden `data-wa-open="ID"`, Abbrechen verwendet `data-wa-close`. |
-| Status | `wa-badge--human`, `wa-badge--machine`, `--ok`, `--warn`, `--danger`, `--brand`, `--plain`. Hinweise mit `wa-notice` gruppieren Überschrift und Erklärung. |
-| Produktlisten | `collection(rows, mode, columns)` aus `public/collection.js` rendert Karten oder Tabellen mit Bild und formatiertem Preis. |
+| Colors and type | `public/webassembler.css` defines the palette, typography, radii, spacing and motion. The local `theme.js` script in the document head applies the system preference or a saved theme. |
+| Layout | `wa-app`, `wa-sidebar`, `wa-topbar`, `wa-footer`, `wa-card`, `wa-panel`, `wa-empty`, `wa-kpi` and `wa-skeleton` |
+| Buttons | `wa-btn` with `wa-btn--primary`, `--secondary`, `--outline`, `--ghost`, `--confirm`, `--cancel`, `--danger` or `--danger-soft` |
+| Forms | `wa-field`, `wa-label`, `wa-input`, `wa-textarea`, `wa-select`, `wa-check` and `wa-switch`. Connect help and error text with `aria-describedby` and mark invalid fields with `aria-invalid`. |
+| Navigation | Use `data-wa-tabs` with the ARIA roles `tablist`, `tab` and `tabpanel`. Use `data-wa-menu` with a trigger and `menuitem`. Both support the arrow keys, Home and End. |
+| Selection | `data-wa-segmented` emits `wa:select` with the selection in `event.detail.value`. |
+| Feedback | `toast(region, text, kind)`, `withBusy(region, button, work)` and `startTour(steps, lang, trigger)` are exported by `public/webassembler.js`. Each tour step specifies a DOM target, title and text. |
+| Dialogs | Give `<dialog data-wa-dialog>` a unique ID. Open it with `data-wa-open="ID"` and dismiss it with `data-wa-close`. |
+| Status | `wa-badge--human`, `wa-badge--machine`, `--ok`, `--warn`, `--danger`, `--brand` and `--plain`. Use `wa-notice` to group a heading with an explanation. |
+| Product lists | `collection(rows, mode, columns)` in `public/collection.js` renders cards or a table with images and formatted prices. |
 
-Für interaktive Vorlagen `installUI()` aus `webassembler.js` einmal im Browser aufrufen. Das Modul arbeitet mit delegierten Ereignissen, auch nach einem Ansichtswechsel. Die vom Shop verwendeten vollständigen Markup-Beispiele stehen in `public/design-demo.js`. Die Freigabe und das Entfernen einer Beispielanfrage wirken ausschließlich auf das geöffnete Beispiel.
+For interactive templates, call `installUI()` from `webassembler.js` once in the browser. The module uses event delegation and continues working after a view change. The shop's full markup examples are in `public/design-demo.js`. Approving or removing a sample request affects only the open example.

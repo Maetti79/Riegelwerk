@@ -1,25 +1,33 @@
-# Shopverwaltung
+# Shop administration
 
-Eine freigeschaltete Admin-Sitzung öffnet die Verwaltung unter `/de/verwaltung` beziehungsweise `/en/admin`. Die Startansicht zeigt die Summe der Bestellwerte, die Anzahl der Bestellungen und unterschiedlichen Käufer sowie den durchschnittlichen Bestellwert. Alle Geldwerte beruhen auf den gespeicherten Positionspreisen zum Bestellzeitpunkt. Die Demo erfasst Bestellungen und ihren Bearbeitungsstatus.
+**English** · [Deutsch](management.de.md) · [All guides](README.md)
 
-## Recherchieren
+<a name="shopverwaltung"></a>
 
-Zeitraum, Bestellstatus und Suchbegriff gelten gemeinsam für Kennzahlen, Diagramme und Bestelltabelle. Beide Datumsgrenzen sind inklusive und beziehen sich auf UTC. Für Zeiträume bis einschließlich 93 Tagen mit zwei gesetzten Grenzen liefert das Berichtsmodell Tageswerte, sonst Monatswerte. Leere Datumsfelder umfassen den gesamten Bestand. Die präzisen Zeitwerte sind beim Diagramm als Tabelle zugänglich.
+Sign in as an administrator and open `/en/admin` or `/de/verwaltung`. The dashboard shows total order value, order count, distinct buyers and average order value. It calculates monetary values from the line prices saved at checkout. The demo tracks orders and their processing status.
 
-Die Bestellsuche akzeptiert Teile der Nummer, Kundenkennung, des Namens oder der E-Mail-Adresse. Eine separate Kundensuche umfasst auch registrierte Shopprofile ohne Bestellung. Der gehostete Shop berücksichtigt zusätzlich angemeldete Käufer, die vor dem Anlegen ihres optionalen Shopprofils bestellt haben. Jede Ergebnisseite enthält bis zu 20 Einträge.
+<a name="recherchieren"></a>
 
-Der Kundenname führt zur Kontaktansicht und den letzten zehn Bestellungen. Bei längeren Verläufen lässt sich die komplette Bestelltabelle auf diesen Kunden filtern. Die einzelne Bestellung zeigt den bestellten Artikel, Menge, Einzelpreis, Positionssumme, Lieferadresse und Bearbeitungsstatus. Über den Statuswähler werden die Werte „Neu“, „In Vorbereitung“ und „Abgeschlossen“ gespeichert.
+## Find customers and orders
 
-## Aktionen
+Date range, order status and search text filter the metrics, charts and order table together. Both date boundaries are inclusive UTC dates. When both bounds are set, ranges of up to 93 days use daily totals. Other ranges use monthly totals. Leave both dates empty to include the full history. Each chart also provides its exact values in a table.
 
-| Aktion | Eingabe | Ergebnis |
+Search orders by any part of an order number, customer ID, name or email address. A separate customer search includes registered profiles with no orders. The hosted shop also includes signed-in buyers who ordered before creating their optional shop profile. Each results page contains up to 20 entries.
+
+Select a customer to see their contact details and ten most recent orders. For a longer history, filter the full order table to that customer. Open an order to see its items, quantities, unit prices, line totals, delivery address and processing status. The status selector offers **Received**, **Prepared** and **Completed**.
+
+<a name="aktionen"></a>
+
+## Actions
+
+| Action | Input | Result |
 | --- | --- | --- |
-| `admin.dashboard` | Optional `from`, `to`, `q`, `status`, `customerId`, `page` | Kennzahlen, Zeitreihe, Statusverteilung und Bestellseite |
-| `admin.customers` | Optional `q`, `page` | Durchsuchbares Kundenverzeichnis |
-| `admin.customer` | `id` | Kontakt, Summen und aktuelle Bestellungen |
-| `admin.order` | `id` | Historische Bestellpositionen und Lieferdetails |
-| `admin.products` | Optional `q`, `page` | Aktive und ausgeblendete Produkte zur Bearbeitung |
+| `admin.dashboard` | Optional `from`, `to`, `q`, `status`, `customerId`, `page` | Metrics, time series, status breakdown and a page of orders |
+| `admin.customers` | Optional `q`, `page` | Searchable customer directory |
+| `admin.customer` | `id` | Contact details, totals and recent orders |
+| `admin.order` | `id` | Historical order lines and delivery details |
+| `admin.products` | Optional `q`, `page` | Active and hidden products for editing |
 
-Alle fünf Abfragen werden im WebAssembler-Programm `shop/shop.wa` durch `auth.admin()` geschützt. Der native Handler prüft die Berechtigung auch vor dem Zugriff auf die Daten. HTTP verwendet `POST /api/v1/actions/<aktion>`. Die native MCP-Laufzeit verwendet denselben Aktionskatalog und dieselben Berechtigungen. Private HTML- und JSON-Antworten tragen `Cache-Control: private, no-store`.
+All five queries call `auth.admin()` in `shop/shop.wa`. The native handler also checks authorization before accessing data. Use `POST /api/v1/actions/<action>` over HTTP. The native MCP runtime uses the same action catalog and permissions. Private HTML and JSON responses carry `Cache-Control: private, no-store`.
 
-Für historische Auswertungen entschlüsselt der C++-Server Bestell- und Kontodaten innerhalb des Prozesses. Ein begrenzter Speicher für bis zu 8.192 Auszüge verwendet einen Fingerabdruck des verschlüsselten Datensatzes. Geänderte Datensätze werden neu gelesen. Detaillierte Lieferadressen werden bei der Einzelabfrage entschlüsselt. Die Datenbank erhält keine zusätzliche unverschlüsselte Kopie der Kontakte oder Bestellungen.
+For historical reports, the C++ server decrypts order and account data inside the process. It caches up to 8,192 summaries keyed by a fingerprint of the encrypted record. Changed records are read again. It decrypts a detailed delivery address when an individual order is opened. This keeps the summaries in memory and avoids an additional plaintext copy of contacts or orders in the database.

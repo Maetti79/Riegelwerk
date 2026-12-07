@@ -1,25 +1,29 @@
-# Aktionen, Ereignisse und Tasks
+# Actions, events and tasks
 
-Der native Shop registriert seine öffentlichen Operationen in `shop/operations.json`. Jede Operation hat einen stabilen Namen, eine Zugriffsregel, einen Handler und ein Eingabeschema. Die Ansichten, der HTTP-Endpunkt und MCP verwenden dieselbe Registrierung und dieselben Transaktionen. Die .wa-Methode `Store.checkout` prüft den Kundenstatus zusätzlich vor dem Lesen der Bestellpositionen.
+**English** · [Deutsch](actions.de.md) · [All guides](README.md)
 
-| Operation | Wer | Ergebnis |
+<a name="aktionen-ereignisse-und-tasks"></a>
+
+The native shop registers its public operations in `shop/operations.json`. Each operation has a stable name, access rule, handler and input schema. The storefront, HTTP API and MCP share this registry and execute the same transactions. The WA method `Store.checkout` also checks that the customer is signed in before it reads the order lines.
+
+| Operation | Access | Result |
 | --- | --- | --- |
-| `products.list` | Gast | Sichtbare Produkte mit Preisen in Cent |
-| `basket.add` | Gast | Fügt eine Menge hinzu. Für jeden neuen Vorgang eine neue UUID als `key` verwenden. Wiederholung mit derselben UUID zählt einmal. |
-| `basket.get`, `basket.set` | Gast | Eigener Warenkorb. Null als Menge entfernt einen Artikel. |
-| `account.register`, `account.login`, `account.logout` | Gast oder Konto, je nach Vorgang | Registrierung oder Anmeldung rotiert die Sitzung und übernimmt den Gastwarenkorb. |
-| `order.place` | Angemeldeter Kunde | Bestellnummer, auch bei Wiederholung desselben Checkout-Schlüssels |
-| `events.list` | Gast oder Kunde | Persistente öffentliche und eigene Ereignisse, maximal 100 nach `after`. Der zurückgegebene Cursor dient zum Weiterlesen. |
-| `invoice.get`, `invoice.email` | Kunde, eigene Bestellung | PDF-Link oder ID des Versandjobs. Der Empfänger ist die im Konto gespeicherte Adresse. |
-| `catalog.export`, `task.get` | Administration, beim Versandstatus auch Auftragseigentümer | Export als dauerhafter Task, Status abfragen |
-| `recording.start/append/finish/list/delete` | Kunde, eigene Aufnahmen | Geordnete Übertragung, Konvertierung, privater Download und Löschung |
-| `passkey.enroll/options/verify`, `account.complete` | Je nach Schritt Konto oder begonnene Anmeldung | Gerätebestätigung und Abschluss der ursprünglichen Sitzung |
+| `products.list` | Guest | Visible products with prices in cents |
+| `basket.add` | Guest | Adds a quantity. Use a fresh UUID as the `key` for each new addition. Retrying with the same UUID adds the quantity once. |
+| `basket.get`, `basket.set` | Guest | The caller's cart. Set the quantity to zero to remove an item. |
+| `account.register`, `account.login`, `account.logout` | Guest or account, depending on the operation | Registration and login rotate the session and carry the guest cart into the account. |
+| `order.place` | Signed-in customer | An order number. Retrying with the same checkout key returns the original number. |
+| `events.list` | Guest or customer | Up to 100 persisted public events or events belonging to the caller after `after`. Use the returned cursor to continue. |
+| `invoice.get`, `invoice.email` | Customer who owns the order | A PDF link or a delivery job ID. The recipient is the address stored on the account. |
+| `catalog.export`, `task.get` | Administrator, or the job owner for delivery status | Start a durable export task or look up task status. |
+| `recording.start/append/finish/list/delete` | Customer who owns the recording | Upload chunks in order, convert, download privately or delete. |
+| `passkey.enroll/options/verify`, `account.complete` | Account or pending login, depending on the step | Verify the device and complete the original session. |
 
-Ereignisse wie `basket.updated`, `account.registered` und `order.placed` werden zusammen mit dem jeweiligen Geschäftsvorgang in SQLite festgeschrieben. Eine abgebrochene Transaktion hinterlässt kein Bestellereignis. Ein Task darf später fertig werden. Der Export liefert sofort eine ID, während die Queue das Archiv erstellt.
+Events such as `basket.updated`, `account.registered` and `order.placed` are committed to SQLite in the same transaction as the business operation. Rolling back a checkout also rolls back its order event. A task can finish later. For example, an export returns an ID immediately while the queue builds the archive.
 
 ## HTTP
 
-`GET /api/v1/actions` liefert die Verträge. `POST /api/v1/actions/NAME` erhält ein JSON-Objekt und liefert `value` und gegebenenfalls Browserbefehle. Cookies über alle Schritte behalten und nach jeder Rotation aktualisieren. API-Clients können eine bereits ausgestellte Sitzung auch im Bearer-Header übergeben. Ein anonymer Checkout liefert HTTP 401 und die möglichen nächsten Aktionen. Für Passwörter Eingabeaufforderungen oder einen Secret Store verwenden.
+`GET /api/v1/actions` lists the action contracts. Send a JSON object to `POST /api/v1/actions/NAME` to receive a `value` and any browser commands. Retain cookies across steps and update them after each session rotation. An API client can also present a previously issued session as a bearer token. Anonymous checkout returns HTTP 401 with the available next actions. Use an interactive prompt or a secret store for passwords.
 
 ```sh
 base=http://127.0.0.1:8080
@@ -31,36 +35,38 @@ curl -sS -c "$jar" -b "$jar" -H 'Content-Type: application/json' \
   "$base/api/v1/actions/basket.add"
 ```
 
-`account.register` nimmt `name`, `email` und `password`. Nach erfolgreicher Registrierung ist der Kunde angemeldet. `account.login` nimmt `email` und `password`. Bei aktiviertem Passkey enthält die Antwort `signed: false`, ein kurzlebiges Ticket und eine `verificationUrl`. Die Benutzerin öffnet die Adresse und bestätigt den Passkey. Der anfragende Client ruft dann mit seiner ursprünglichen Sitzung `account.complete` auf. PDF und Aufnahmen werden über authentifizierte Downloads ausgeliefert.
+`account.register` accepts `name`, `email` and `password` and signs in the new customer. `account.login` accepts `email` and `password`. With a passkey enabled, the response contains `signed: false`, a short-lived ticket and a `verificationUrl`. The customer opens the URL and verifies the passkey. The requesting client then calls `account.complete` with its original session. PDF and recording downloads require authentication.
 
 ## MCP
 
-Der native Endpunkt `POST /mcp` beherrscht JSON-RPC-Initialisierung, `ping`, `tools/list` und `tools/call`. Er antwortet mit JSON. Clients senden die Accept-Typen `application/json, text/event-stream`. Die Versionen 2025-03-26, 2025-06-18 und 2025-11-25 sind für diese Methoden implementiert. Die Shop-Tasks sind über die benannten Shop-Tools abrufbar.
+The native `POST /mcp` endpoint supports JSON-RPC initialization, `ping`, `tools/list` and `tools/call` and returns JSON. Clients send `Accept: application/json, text/event-stream`. These methods implement protocol versions 2025-03-26, 2025-06-18 and 2025-11-25. Named shop tools expose the shop tasks.
 
-Für Desktop-Clients startet das gleiche Binary einen lokalen stdio-Client. Er verbindet sich mit dem Shop, behält Cookies im Speicher und prüft bei HTTPS das Zertifikat. Beispielkonfiguration:
+For desktop MCP hosts, the same binary runs as a local stdio client. It connects to the shop, keeps cookies in memory and verifies the server certificate over HTTPS. A desktop configuration can launch it directly.
 
 ```json
 {"mcpServers":{"webassembler":{"command":"/opt/webassembler/build/wa","args":["mcp","https://shop.example.org"]}}}
 ```
 
-Die beiden Secrets `WA_MCP_EMAIL` und `WA_MCP_PASSWORD` im Prozesskontext dieses Clients hinterlegen. Erst der ausdrückliche Aufruf von `account.register` (Argument `name`), `account.login` oder `passkey.enroll` sendet sie im TLS-geschützten Authorization-Header. Gäste können ohne Zugangsdaten beginnen. Ein direkter HTTP-MCP-Client benötigt für einen mehrstufigen Einkauf einen Cookie-Speicher oder eine zuvor ausgestellte Shop-Sitzung. Ein MCP-Host mit ausschließlicher OAuth-Unterstützung benötigt eine gesonderte OAuth-Anbindung. Der integrierte stdio-Client funktioniert ohne Node.
+Put `WA_MCP_EMAIL` and `WA_MCP_PASSWORD` in the local client's process environment. The client sends them in the TLS-protected Authorization header only when explicitly invoking `account.register` (with a `name` argument), `account.login` or `passkey.enroll`. Guests can start without credentials. A direct HTTP MCP client needs a cookie jar or a previously issued shop session for a multi-step purchase. MCP hosts that exclusively support OAuth need a separate OAuth integration. The built-in stdio client runs without Node.js. [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
-[Protokoll und Transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+<a name="eigene-native-wa-anwendungen"></a>
 
-## Eigene native WA-Anwendungen
+## Actions in your own native WA application
 
-Auch ein Manifest ohne Shop bekommt HTTP-API, WebSocket und MCP. Jede Operation unter `actions` verweist auf eine WA-Methode mit einem Eingabeobjekt. Optional beschreibt `actionInfo` den Zweck, die Art und die Zugriffsregel. `access: "admin"` setzt die Rollenprüfung vor allen drei Transporten durch. Der Handler prüft die fachlichen Felder. Das Beispiel `examples/catalog/app.json` veröffentlicht `quote` und schützt seine Preisänderung und Exporte.
+An application manifest without a shop also gets HTTP API, WebSocket and MCP support. Each entry under `actions` points to a WA method taking one input object. Optional `actionInfo` describes its purpose, kind and access rule. Setting `access: "admin"` enforces the role check on all three transports. The handler validates the business fields. In `examples/catalog/app.json`, `quote` is public and the price change and export actions require an administrator.
 
-## Element-Inspektor
+<a name="element-inspektor"></a>
 
-Auf der Entwicklerseite, im Layout-Editor und im Footer startet **Element auswählen** den Inspektionsmodus. Die Umrandung kennzeichnet registrierte Elemente. Ein Klick oder Enter auf dem fokussierten Element öffnet dessen Kontext. Die ursprüngliche Aktion wird im Auswahlmodus unterdrückt. **Textfeld** zeigt genau einen deutschen oder englischen Eintrag aus `shop/messages.json`. **WA-Methode** zeigt den kompilierten Methodennamen, den relativen Pfad, die einsbasierten Zeilennummern und den passenden Quellausschnitt. **Kontext kopieren** übernimmt die Auswahl für einen Editor oder KI-Auftrag.
+## Element inspector
 
-| Werkzeug | Beispielargumente | Antwort |
+On the developer page or in the layout editor, choose **Inspect an element**. The footer also opens the **Element inspector**. Outlines identify registered elements. Click an element or focus it and press Enter to inspect its context. Selection mode suppresses the element's usual action. **Translation field** shows one English or German entry from `shop/messages.json`. **WA method** shows the compiled method name, relative source path, one-based line numbers and matching source excerpt. Choose **Copy context** to use the selection in an editor or an AI task.
+
+| Tool | Example arguments | Response |
 | --- | --- | --- |
-| `element.list` | `{"lang":"de"}` | IDs, Seiten und Beschriftungen der registrierten Elemente |
-| `element.inspect` | `{"id":"product.add","lang":"de","part":"text"}` | Ein Sprachfeld mit Pfad, Schlüssel und Wert |
-| `element.inspect` | `{"id":"product.add","lang":"de","part":"logic"}` | Nur die zugehörige Methode der laufenden Version |
+| `element.list` | `{"lang":"en"}` | IDs, pages and labels for registered elements |
+| `element.inspect` | `{"id":"product.add","lang":"en","part":"text"}` | One translation field with its path, key and value |
+| `element.inspect` | `{"id":"product.add","lang":"en","part":"logic"}` | The associated method from the running version |
 
-Die beiden Abfragen stehen unter `POST /api/v1/actions/NAME` und über MCP `tools/call` zur Verfügung. Beim selbst gehosteten C++-Shop ist der Kaufen-Handler `Store.add`, beim Worker `Store.cart`. Der Worker veröffentlicht unter `POST /mcp` die beiden Inspektor-Werkzeuge. Schreibende Quelltextänderungen erfolgen im Projekt-Checkout. Ein Übersetzungsschlüssel kann von weiteren Ansichten verwendet werden.
+Both queries are available via `POST /api/v1/actions/NAME` and MCP `tools/call`. The add-to-cart handler is `Store.add` in the self-hosted C++ shop and `Store.cart` in the Worker. The Worker's `POST /mcp` endpoint exposes the two inspector tools. Make source changes in the project checkout. A translation key can be shared by multiple views.
 
-Für ein eigenes Element eine stabile ID in `shop/elements.json` mit Seite, Sprachschlüssel und öffentlicher Methode registrieren. Die optionale Eigenschaft `workerMethod` benennt den abweichenden Handler im Worker. Dieselbe ID kommt als `data-wa-element` an den tatsächlichen Auslöser. In einer .wa-Ansicht akzeptiert `ui.link` die ID als viertes Argument. Die Auswahl der Methoden erfolgt aus dem kompilierten Programm beim Start. Der Client übergibt eine registrierte ID.
+To register an element, give it a stable ID in `shop/elements.json` and specify its page, translation key and public method. Set `workerMethod` if the Worker uses a different handler. Put the same ID on the actual trigger as `data-wa-element`. In a WA view, `ui.link` takes the ID as its fourth argument. The runtime resolves the methods from the compiled program at startup. The client sends a registered ID.

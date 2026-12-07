@@ -1,63 +1,75 @@
-# WebAssembler-Referenz für den Worker
+# WebAssembler Worker reference
 
-Der eigenständige C++-Server und seine Operationen sind im [nativen Handbuch](native.md) beschrieben.
+**English** · [Deutsch](reference.de.md) · [All guides](README.md)
 
-Eine Anweisung pro Zeile. Blöcke enden mit `end`. Mit `#` beginnen Kommentare. Ausdrücke kennen Zahlen, Zeichenketten, Listen, Booleans, `null`, Klammern, Memberzugriff und die Operatoren `+`, `-`, `*`, `/`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `not`. `and` und `or` werten ihren rechten Ausdruck bei feststehendem Ergebnis nicht aus. Ein Aufruf bekommt ein Ausführungsbudget.
+<a name="webassembler-referenz-für-den-worker"></a>
 
-| Syntax | Bedeutung |
+For the standalone C++ server and its operations, see the [native server guide](native.md).
+
+Write one statement per line and close each block with `end`. A `#` starts a comment. Expressions support numbers, strings, lists, booleans, `null`, parentheses, member access and the operators `+`, `-`, `*`, `/`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or` and `not`. Both `and` and `or` short-circuit. Each invocation gets an execution budget.
+
+| Syntax | Meaning |
 | --- | --- |
-| `class Cart implements PricePolicy` | Klasse mit optionalen Interfaceverträgen |
-| `interface PricePolicy` | Geforderte Methoden und Parameteranzahl deklarieren |
-| `method total(items)` | Instanzmethode definieren |
-| `new Cart()` | Objekt erzeugen und gegebenenfalls `init` aufrufen |
-| `set self.name = name` | Feld der aktuellen Instanz schreiben |
-| `let sum = 0`, `set sum = sum + 1` | Lokalen Wert setzen |
-| `if valid then … else … end` | Zwei Ausführungspfade, jeweils auf eigenen Zeilen |
-| `switch status`, `case "new"`, `default`, `end` | Wertabhängige Auswahl |
-| `for each item in items` | Listenelemente durchlaufen |
-| `while count < 10` | Bedingte Wiederholung |
-| `return value` | Methode mit Ergebnis verlassen |
+| `class Cart implements PricePolicy` | Declare a class with optional interface contracts |
+| `interface PricePolicy` | Declare required methods and their parameter counts |
+| `method total(items)` | Define an instance method |
+| `new Cart()` | Create an instance and call `init` if defined |
+| `set self.name = name` | Write a field on the current instance |
+| `let sum = 0`, `set sum = sum + 1` | Define or update a local value |
+| `if valid then … else … end` | Branch into two execution paths, with each part on its own line |
+| `switch status`, `case "new"`, `default`, `end` | Choose a branch by value |
+| `for each item in items` | Iterate through a list |
+| `while count < 10` | Repeat while a condition holds |
+| `return value` | End the method and return a value |
 
-## Hostoperationen
+<a name="hostoperationen"></a>
 
-Die Anwendung registriert Namensräume beim Erzeugen ihrer Laufzeit. Geschäftsregeln können nur Methoden der bereitgestellten Objekte aufrufen. Methoden für SQL, Dateien und Browserereignisse liegen in getrennten Hostadaptern.
+## Host operations
 
-| Aufruf | Wirkung |
+The application registers namespaces when it creates a runtime. Business rules can call only the methods on the supplied objects. Separate host adapters handle SQL, files and browser events.
+
+| Call | Effect |
 | --- | --- |
-| `db.read(collection, id)`, `db.list(collection)` | Datensätze einer deklarierten Collection lesen |
-| `db.save(collection, id, data)`, `db.remove(collection, id)` | Datensatz schreiben oder entfernen |
-| `file.read(path)`, `file.size(path)`, `file.list()` | Logische Datei, Größe oder Pfade lesen |
-| `file.write(path, bytes, type)`, `file.remove(path)` | Datei im gebundenen Speicher verwalten |
-| `form.check(schema, input)` | Serverseitige Feldregeln prüfen |
-| `upload.save(file)` | Bildformat anhand der Bytes und Größenlimit prüfen, Datei speichern |
-| `auth.admin()` | Fortsetzung auf das konfigurierte Administratorkonto beschränken |
-| `http.header(name)`, `http.setHeader(name, value)` | Request-Header lesen und Response-Header setzen |
-| `http.setStatus(code)`, `http.redirect(path, code)` | Status oder Weiterleitung derselben Origin setzen |
-| `ui.text(target, value)`, `ui.visible(target, value)` | Gebundenes Element aktualisieren |
-| `ui.open(target)`, `ui.close()`, `ui.go(path)` | Registriertes Fenster öffnen, schließen oder zu einer bekannten Route wechseln |
+| `db.read(collection, id)`, `db.list(collection)` | Read records in a declared collection |
+| `db.save(collection, id, data)`, `db.remove(collection, id)` | Write or delete a record |
+| `file.read(path)`, `file.size(path)`, `file.list()` | Read a logical file, its size or the available paths |
+| `file.write(path, bytes, type)`, `file.remove(path)` | Write or delete a file in the bound storage |
+| `form.check(schema, input)` | Validate fields on the server |
+| `upload.save(file)` | Verify image content and size before saving the upload |
+| `auth.admin()` | Require the configured administrator to continue |
+| `http.header(name)`, `http.setHeader(name, value)` | Read a request header or set a response header |
+| `http.setStatus(code)`, `http.redirect(path, code)` | Set the status or issue a same-origin redirect |
+| `ui.text(target, value)`, `ui.visible(target, value)` | Update a bound element |
+| `ui.open(target)`, `ui.close()`, `ui.go(path)` | Open or close a registered window, or navigate to a known route |
 
-## Ansichten und CSS
+<a name="ansichten-und-css"></a>
 
-Die Ansichtslaufzeit baut aus `ui.stack`, `ui.panel`, `ui.title`, `ui.headline`, `ui.label`, `ui.paragraph`, `ui.link` und `ui.disclosure` HTML. Geschäftsdaten werden beim Rendern maskiert. `shop/views.wa` zeigt komplette Beispiele. `panel`, `stack`, `field`, `button`, `window`, `menu` und `spinner` bezeichnen dieselben Komponenten in Oberfläche und CSS. Die Standardfarben und Abstände stehen in `shop/design.json`. SVG-Symbole liefert `icon(name)`. Für Textsymbole gibt es `glyph.add`, `glyph.close`, `glyph.more`, `glyph.check` und `glyph.minus`.
+## Views and CSS
 
-Die Routenauflösung verwendet denselben Katalog auf Server und Client. `router.link("product", "de", {id:"arc"})` liefert `/de/objekt/arc`. `router.match` ermittelt Route, Sprache und Parameter. Pro Route können Header-Modus und Response-Header hinterlegt werden. Eine initiale Anfrage liefert HTML, CSS und die Clientlaufzeit. Links, Verlauf und Sprachwechsel verwenden echte URLs.
+The view runtime generates HTML using `ui.stack`, `ui.panel`, `ui.title`, `ui.headline`, `ui.label`, `ui.paragraph`, `ui.link` and `ui.disclosure`. It escapes application data when rendering. See `shop/views.wa` for complete examples. The UI and CSS use the same component names, including `panel`, `stack`, `field`, `button`, `window`, `menu` and `spinner`. Default colors and spacing live in `shop/design.json`. Use `icon(name)` for SVG icons or `glyph.add`, `glyph.close`, `glyph.more`, `glyph.check` and `glyph.minus` for text symbols.
 
-## Live-Verbindung
+The server and client resolve routes from the same catalog. For example, `router.link("product", "en", {id:"arc"})` produces `/en/object/arc`. `router.match` returns the route, language and parameters. A route can specify its page header mode and HTTP response headers. The first request returns HTML, CSS and the client runtime. Navigation, browser history and language switching all use real URLs.
 
-`/live` akzeptiert typisierte JSON-Nachrichten. `POST /api/action` bietet dieselben fachlichen Aktionen für den HTTP-Fallback. Der Client führt ausschließlich bekannte Befehle aus. Eine Aktion trägt eine Sequenznummer zur Zuordnung der Antwort. Der Checkout ergänzt einen persistent geprüften Anforderungsschlüssel.
+<a name="live-verbindung"></a>
+
+## Live connections
+
+`/live` accepts typed JSON messages. `POST /api/action` provides the same business actions as an HTTP fallback. The client runs registered commands only. Each action carries a sequence number to match its response. Checkout also uses a request key checked against persistent storage.
 
 ```json
 {"type":"action","seq":1,"name":"cart","input":{"id":"ripple","qty":2}}
 ```
 
-Ein Produktdetail kann einen Feldwert abonnieren. Jede Verbindung erhält erst den aktuellen Wert und anschließend geänderte Werte. Nach einem Verbindungsabbruch meldet der Client sein Abonnement erneut an. Dieselbe Workerinstanz benachrichtigt verbundene Clients unmittelbar nach einer Änderung. Andere Instanzen gleichen die Datenbankrevision beim nächsten Synchronisationstakt ab. Aktuell prüft der Client sichtbare Tabs alle sechs Sekunden.
+A product detail view can subscribe to a field. Each connection receives the current value followed by any changes. After reconnecting, the client registers its subscription again. A Worker instance immediately notifies its connected clients of a change. Other instances reconcile with the database revision on the next synchronization tick. Visible tabs check every six seconds.
 
-```json
-{"type":"watch","field":{"model":"product","id":"ripple","field":"price","target":"product.price","lang":"de"}}
-```
+~~~json
+{"type":"watch","field":{"model":"product","id":"ripple","field":"price","target":"product.price","lang":"en"}}
+~~~
 
-Anwendungsaktionen und abonnierbare Felder sind explizit registriert. Neue fachliche Operationen erhalten einen Eintrag in der Referenz, einen serverseitigen Handler und bei Bedarf eine Übersetzung. Zugriff auf fremde Bestellungen und administrative Funktionen wird serverseitig kontrolliert.
+Application actions and subscribable fields must be registered. A new business operation needs a reference entry, a server handler and any required translations. The server enforces order ownership and admin access.
 
-## Integrationen und Jobs
+<a name="integrationen-und-jobs"></a>
 
-Die erweiterte Referenz beschreibt externe APIs, SOAP, JSON, AJAX, Shellprofile, Hintergrundjobs, Bildverarbeitung und ZIP-Archive. [Befehle und Beispiele](extensions.md)
+## Integrations and jobs
+
+The [integration reference](extensions.md) covers external APIs, SOAP, JSON, AJAX, shell profiles, background jobs, image processing and ZIP archives.

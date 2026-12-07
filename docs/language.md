@@ -1,10 +1,14 @@
-# Die WA-Sprache
+# The WA language
 
-`wa` ist der native C++20-Interpreter und HTTP-Server für vertrauenswürdigen Anwendungscode. Der Server liest die im Manifest benannten Dateien beim Start, kompiliert sie zu einem Syntaxbaum und erstellt pro Aufruf eine Ausführung mit eigenen lokalen Variablen und Objekten. Der Name WebAssembler bezieht sich auf diese Projektsprache. Das Dateiformat ist UTF-8-Quelltext. Für WebAssembly-Binärmodule gibt es keinen Compiler.
+**English** · [Deutsch](language.de.md) · [All guides](README.md)
+
+<a name="die-wa-sprache"></a>
+
+`wa` is the native C++20 interpreter and HTTP server for trusted application code. At startup it reads the source files named in the manifest and compiles them into a syntax tree. Each invocation gets its own local variables and objects. WebAssembler uses UTF-8 `.wa` source files. WebAssembly binary modules are a separate format and this project does not compile them.
 
 ## Syntax
 
-Eine Anweisung steht auf einer Zeile. Leerzeilen sind zulässig. Beide Lexer erkennen Kommentare ab `#` außerhalb von Strings. Bezeichner bestehen aus ASCII-Buchstaben, Ziffern und Unterstrichen und beginnen mit einem Buchstaben oder Unterstrich. Strings verwenden doppelte Anführungszeichen und JSON-Escapes.
+Write one statement per line. Blank lines are allowed. In both lexers, `#` starts a comment anywhere outside a string. Identifiers use ASCII letters, digits and underscores and must start with a letter or underscore. Strings use double quotes and JSON escape sequences.
 
 ```ebnf
 program   = { class | interface } ;
@@ -21,16 +25,22 @@ statement = ("let" | "set") ( name | "self." name ) "=" expr
           | "switch" expr NL { "case" expr NL block } [ "default" NL block ] "end" ;
 ```
 
-Werte sind Zahlen, Strings, Booleans, `null`, Listen, Datenobjekte und Instanzen. `new Class(args)` ruft einen vorhandenen Konstruktor `init` auf. `self.name` liest Instanzfelder. Eine Methode sieht ihre Parameter, lokalen Namen und die vom Host registrierten Operationen. Interfaceprüfungen vergleichen Methodennamen und Parameteranzahl. Interfaces werden in derselben Quelldatei wie die implementierende Klasse deklariert.
+Values include numbers, strings, booleans, `null`, lists, data objects and class instances. `new Class(args)` invokes `init` if the class defines it. Use `self.name` to read an instance field. A method can access its parameters, local names and host-registered operations. Interface checks match method names and parameter counts. Declare an interface in the same source file as its implementing class.
 
-Ausdrücke erlauben Literale, Namen, Listenliterale, Klammerung, Feldzugriff und Methodenaufrufe. Die Reihenfolge von schwach nach stark ist `or`, `and`, Gleichheit, Vergleiche, Addition/Subtraktion, Multiplikation/Division, unäre Operatoren und Memberzugriff. Binäre Operatoren gleicher Stärke gruppieren links. `and` und `or` werten nur die benötigten Operanden aus. Fehlende Datenfelder ergeben `null`. Native numerische Operationen erwarten Zahlen. Für Preise verwendet das Beispiel ganze Cent.
+Expressions support literals, names, list literals, parentheses, field access and method calls. Operator precedence from lowest to highest is `or`, `and`, equality, comparisons, addition and subtraction, multiplication and division, unary operators, then member access. Binary operators at the same precedence associate to the left. `and` and `or` short-circuit. A missing data field evaluates to `null`. Native arithmetic expects numbers. The shop represents prices in integer cents.
 
-Der Interpreter begrenzt Schritte, Aufruftiefe und Ausführungszeit. Die Regeln gelten für vertrauenswürdigen Quellcode aus dem Projekt. Clientanfragen können nur im Manifest eingetragene Ziele aufrufen.
+The interpreter limits execution steps, call depth and elapsed time. It runs trusted project sources. A client request can invoke only targets registered in the manifest.
 
-## Diagnose und Editor
+<a name="diagnose-und-editor"></a>
 
-`build/wa check DATEI.wa` meldet Syntaxfehler mit Dateiname, Zeile und Spalte. `build/wa lsp` spricht das Language Server Protocol über stdin/stdout und liefert beim Öffnen und Ändern eines Dokuments Diagnosen. LSP-Clients verwenden UTF-16-Positionen. Für den Start wird das gebaute Binary mit dem Argument `lsp` als Sprachserver für `*.wa` eingetragen. Die VS-Code-Syntaxdefinition liegt in `editors/vscode/`. Unter Linux oder macOS aktiviert `ln -s "$PWD/editors/vscode" ~/.vscode/extensions/maetti79.webassembler-language-0.3.0` die Hervorhebung nach dem Neuladen des Editors. Diese Erweiterung liefert ausschließlich die Grammatik.
+## Diagnostics and editor support
 
-## Gemeinsame Sprachtests
+`build/wa check FILE.wa` reports syntax errors with a filename, line and column. `build/wa lsp` speaks the Language Server Protocol over stdin and stdout. It reports diagnostics when a document is opened or changed and uses UTF-16 positions. Configure your LSP client to launch the built executable with the `lsp` argument for `*.wa` files.
 
-`make conformance` führt dieselben 22 WA-Dateien gegen beide Interpreter aus. Die Fixtures prüfen Werte, Fehlerphase und bei Syntaxfehlern Zeile und Spalte. Der native Server ist die Hauptlaufzeit.
+The VS Code syntax extension lives in `editors/vscode/`. On Linux or macOS, run `ln -s "$PWD/editors/vscode" ~/.vscode/extensions/maetti79.webassembler-language-0.3.0` from the repository root and reload the editor to enable highlighting. The extension supplies the grammar. Configure the language server separately for diagnostics.
+
+<a name="gemeinsame-sprachtests"></a>
+
+## Shared language tests
+
+`make conformance` runs the same 22 WA files against both interpreters. The fixtures check values, the phase in which an error occurs and the line and column of syntax errors. The native server is the primary runtime.
