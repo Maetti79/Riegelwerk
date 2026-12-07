@@ -13,6 +13,7 @@
 #include <poll.h>
 #include <regex>
 #include <set>
+#include <semaphore>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -352,6 +353,40 @@ Json zipFiles(App &app, const Json &a) {
   writeFile(output, std::string(buffer.data(), used));
   return {{"path", destination}, {"entries", names.size()}, {"bytes", used}};
 }
+// Only fixed raster coders may read stdin. The child has hard limits independent
+// of the ImageMagick policy installed by the operator.
+std::string convertRaster(const std::string &src, int width, int height,
+                          const std::string &format, int quality) {
+  const auto source = imageFormat(src);
+  if (source.empty()) throw RequestError(400, "image");
+  static std::counting_semaphore<2> workers(2);
+  if (!workers.try_acquire()) throw RequestError(429, "busy");
+  struct Release {
+    std::counting_semaphore<2> &slots;
+    ~Release() { slots.release(); }
+  } release{workers};
+  std::vector<std::string> command = {
+      "/usr/bin/prlimit", "--as=536870912:536870912", "--cpu=10:10",
+      "--nofile=64:64", "--fsize=16777216:16777216", "--",
+      fs::exists("/usr/bin/magick") ? "/usr/bin/magick" : "/usr/bin/convert",
+      "-limit", "thread", "1", "-limit", "memory", "64MiB", "-limit", "map", "0",
+      "-limit", "disk", "0", "-limit", "width", "8192", "-limit", "height", "8192",
+      source + ":-[0]", "-auto-orient", "-colorspace", "sRGB", "-strip", "-thumbnail",
+      std::to_string(width) + "x" + std::to_string(height) + ">"};
+  if (format == "webp") {
+    command.insert(command.end(), {"-quality", std::to_string(quality), "-define", "webp:method=4"});
+  } else {
+    command.insert(command.end(), {"-define", "png:exclude-chunks=date,time,tEXt,zTXt,iTXt,eXIf"});
+  }
+  command.push_back(format + ":-");
+  try {
+    auto output = process(command, src, limit);
+    if (imageFormat(output) == format) return output;
+  } catch (const std::runtime_error &) {
+    // Decoder stderr and local OS details never enter a public response.
+  }
+  throw RequestError(422, "image");
+}
 } // namespace
 
 Json stripeSessionRequest(const std::string &api, const std::string &secret,
@@ -374,6 +409,29 @@ Json stripeSessionRequest(const std::string &api, const std::string &secret,
     // Stripe responses, authorization headers and checkout URLs stay private.
   }
   throw RequestError(502, "paymentUnavailable");
+}
+
+std::string imageFormat(const std::string &bytes) {
+  if (bytes.size() < 12) return {};
+  if (bytes.starts_with("\x89PNG\r\n\x1a\n")) return "png";
+  if (bytes.starts_with("\xff\xd8\xff")) return "jpeg";
+  if (bytes.starts_with("RIFF") && bytes.compare(8, 4, "WEBP") == 0) return "webp";
+  return {};
+}
+Json imagePolicy(const Json &settings) {
+  const auto policy = settings.value("imageNormalization", Json::object());
+  if (!policy.is_object()) throw std::runtime_error("Invalid image normalization settings");
+  auto format = policy.value("format", Json("webp"));
+  auto edge = policy.value("maxEdge", Json(1600));
+  auto quality = policy.value("quality", Json(82));
+  if ((format != "webp" && format != "png") || !edge.is_number_integer() ||
+      edge < 1 || edge > 2048 || !quality.is_number_integer() || quality < 1 || quality > 100)
+    throw std::runtime_error("Invalid image normalization settings");
+  return {{"format",format},{"maxEdge",edge},{"quality",quality}};
+}
+std::string normalizeProductImage(const std::string &bytes, const Json &policy) {
+  return convertRaster(bytes,policy.at("maxEdge"),policy.at("maxEdge"),
+                       policy.at("format"),policy.at("quality"));
 }
 
 std::string transcodeRecording(const std::string &raw,
@@ -464,37 +522,7 @@ Json integration(App &app, const std::string &op, const Json &a) {
         !a.at(1).get<std::string>().ends_with(".png"))
       throw std::runtime_error("Invalid thumbnail dimensions or format");
     auto src = readText(app.storagePath(a.at(0)), limit);
-    std::string fmt;
-    if (src.starts_with("\x89PNG\r\n\x1a\n"))
-      fmt = "png";
-    else if (src.starts_with("\xff\xd8\xff"))
-      fmt = "jpeg";
-    else if (src.starts_with("RIFF") && src.substr(8, 4) == "WEBP")
-      fmt = "webp";
-    else
-      throw std::runtime_error("Unsupported image");
-    auto output = process(
-        {fs::exists("/usr/bin/magick") ? "/usr/bin/magick" : "/usr/bin/convert",
-         "-limit",
-         "memory",
-         "64MiB",
-         "-limit",
-         "map",
-         "0",
-         "-limit",
-         "disk",
-         "0",
-         "-limit",
-         "width",
-         "8192",
-         "-limit",
-         "height",
-         "8192",
-         fmt + ":-[0]",
-         "-thumbnail",
-         std::to_string(w) + "x" + std::to_string(h) + ">",
-         "png:-"},
-        src, limit);
+    auto output = convertRaster(src, w, h, "png", 82);
     if (output.size() < 24 || !output.starts_with("\x89PNG"))
       throw std::runtime_error("Invalid thumbnail");
     auto dim = [&](int i) {

@@ -1,4 +1,7 @@
 import { allowDevRequest } from "../scripts/dev-origin.mjs";
+import {decode as decodeWebP} from "@stacksjs/ts-webp";
+import {encode as encodePNG} from "fast-png";
+import jpeg from "jpeg-js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
@@ -77,12 +80,16 @@ test("HTTP render, route headers, product filters, source archive and 404", asyn
   const another = await workerFetch(new Request(origin + "/de"), env);
   assert.ok(!another.headers.get("content-security-policy").includes(nonce));
   assert.match(html, /href="\/de\/entwickler"[^>]*>Entwickler</);
+  const storefront = html.split('<script type="application/json"')[0];
+  assert.doesNotMatch(storefront, /href="(?:#riegelwerk|[^"]*github\.com[^"]*|\/de\/komponenten)"|data-inspect-toggle/);
   for (const [path, label] of [["/de/entwickler", "Entwickler"], ["/en/developers", "Developers"]]) {
     const page = await workerFetch(new Request(origin + path), env);
     assert.equal(page.status, 200);
     const markup = await page.text();
     assert.ok(markup.includes("<h1>" + label + "</h1>"));
     assert.match(markup, /href="https:\/\/github\.com\/Maetti79\/Riegelwerk">GitHub<\/a>/);
+    assert.match(markup, /data-inspect-toggle/);
+    assert.match(markup, /<a[^>]+href="\/(?:de\/komponenten|en\/components)"/);
     assert.ok(markup.includes("<code>POST /mcp</code>"));
     assert.ok(markup.includes("<code>GET /api/v1/actions</code>"));
   }
@@ -203,6 +210,7 @@ test("valid uploads persist and can be retrieved, other accounts cannot upload",
   const bytes = readFileSync(new URL("../public/img/ripple.webp", import.meta.url));
   assert.equal((await upload(other, bytes)).status, 403);
   assert.equal((await upload(admin, Buffer.from("not an image file at all"))).status, 400);
+  env.RGL_IMAGE_NORMALIZATION = {format:"webp",maxEdge:32,quality:82};
   const r = await upload(admin, bytes);
   assert.equal(r.status, 200);
   const {
@@ -210,7 +218,33 @@ test("valid uploads persist and can be retrieved, other accounts cannot upload",
   } = await r.json();
   const image = await workerFetch(new Request(origin + path), env);
   assert.equal(image.headers.get("content-type"), "image/webp");
-  assert.deepEqual(Buffer.from(await image.arrayBuffer()), bytes);
+  const output = decodeWebP(new Uint8Array(await image.arrayBuffer()));
+  assert.deepEqual([output.width,output.height],[32,32]);
+  const data = Uint8Array.from({length:64 * 32 * 4}, (_,i) => [204,36,51,255][i%4]);
+  const metadata = "Private camera annotation";
+  const inputs = [
+    encodePNG({width:64,height:32,channels:4,data}),
+    jpeg.encode({width:64,height:32,data,comments:[metadata]},95).data
+  ];
+  assert.ok(Buffer.from(inputs[1]).includes(metadata));
+  for (const raw of inputs) {
+    const uploaded = await upload(admin,raw);
+    assert.equal(uploaded.status,200);
+    const stored = await workerFetch(new Request(origin+(await uploaded.json()).path),env);
+    const picture = Buffer.from(await stored.arrayBuffer());
+    const pixels = decodeWebP(picture);
+    assert.deepEqual([pixels.width,pixels.height],[32,16]);
+    assert.ok(Math.abs(pixels.data[0]-204)<12);
+    assert.ok(!picture.includes(metadata));
+  }
+  assert.equal((await upload(admin,inputs[0].subarray(0,20))).status,422);
+});
+test("language preference is optional and its consent can be withdrawn",async t=>{
+  const env = setup(t);
+  const page = cookie => workerFetch(new Request(origin+"/de",{headers:{cookie}}),env);
+  assert.doesNotMatch((await page("")).headers.get("set-cookie")||"",/rgl_lang=/);
+  assert.doesNotMatch((await page("rgl_preferences=v1.deny")).headers.get("set-cookie")||"",/rgl_lang=/);
+  assert.match((await page("rgl_preferences=v1.allow")).headers.get("set-cookie")||"",/rgl_lang=de/);
 });
 test("live binding sends initial and updated price and accepts named actions", async t => {
   const env = setup(t);
@@ -425,4 +459,77 @@ test("brand migration keeps custom names and logos and upgrades a legacy guest c
   const guest = crypto.randomUUID();
   const response = await workerFetch(new Request(origin+"/de", {headers:{cookie:"wa_guest="+guest}}), env);
   assert.ok(response.headers.getSetCookie().some(line => line.startsWith("rgl_guest="+guest+";")));
+});
+
+test("French, Italian and Spanish routes preserve the product and query when switching languages",async t=>{
+  const env = setup(t);
+  const variants = [
+    ["fr","objet","Lampe de table","panier","Panier"],
+    ["it","oggetto","Lampada da tavolo","carrello","Carrello"],
+    ["es","objeto","Lámpara de mesa","carrito","Carrito"]
+  ];
+  for (const [lang,part,kind,cart,cartLabel] of variants) {
+    const response = await workerFetch(new Request(origin + "/" + lang + "/" + part + "/arc?currency=USD"),env);
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get("content-language"),lang);
+    const markup = await response.text();
+    assert.ok(markup.includes(kind));
+    assert.match(markup,/lang="en" hreflang="en" href="\/en\/object\/arc\?currency=USD"/);
+    assert.ok(markup.includes('href="/' + lang + '/' + cart + '?currency=USD" aria-label="' + cartLabel));
+    const page = await workerFetch(new Request(origin + "/api/page/" + lang + "/" + cart),env);
+    assert.equal(page.status,200);
+    assert.deepEqual((await page.json()).state.cart,{});
+  }
+  for(const [cookie,selected] of [["rgl_lang=es","fr"],["rgl_lang=es; rgl_preferences=v1.allow","es"]]){
+    const response = await workerFetch(new Request(origin + "/", {headers:{cookie,"accept-language":"fr-CA,it;q=0.8"}}),env);
+    assert.equal(response.headers.get("location"),"/"+selected);
+  }
+});
+
+test("upgrading a bilingual seed preserves custom product data and any existing USD price",async t=>{
+  const env = setup(t);
+  const products = JSON.parse(readFileSync(new URL("../shop/catalog.json",import.meta.url)));
+  const old = products.slice(0,3).map(product=>{
+    const row={...product};
+    delete row.usdPrice;
+    for(const key of ["kind","description","material"]) row[key]={de:product[key].de,en:product[key].en};
+    return row;
+  });
+  old[1].name="Customized";
+  old[2].usdPrice=9382;
+  old[2].kind.es="Mi bandeja";
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO settings VALUES('initialized','true')").bind(),
+    ...old.map(p=>env.DB.prepare("INSERT INTO products(id,data) VALUES(?,?)").bind(p.id,JSON.stringify(p)))
+  ]);
+  const response=await workerFetch(new Request(origin+"/fr/objet/arc"),env);
+  assert.equal(response.status,200);
+  const migrated = await Promise.all(old.map(async p => JSON.parse((await env.DB.prepare("SELECT data FROM products WHERE id=?").bind(p.id).first()).data)));
+  assert.equal(migrated[0].kind.fr,products[0].kind.fr);
+  assert.equal(migrated[0].usdPrice,products[0].usdPrice);
+  assert.deepEqual(migrated[1],old[1]);
+  assert.equal(migrated[2].usdPrice,9382);
+  assert.equal(migrated[2].kind.es,"Mi bandeja");
+});
+
+test("protected localized HTML returns shoppers through sign-in and private snapshots preserve authorization",async t=>{
+  const env = setup(t);
+  const routes = ["/fr/administration","/fr/apparence","/fr/parametres-boutique","/fr/adresses"];
+  for (const path of routes) {
+    const guest = await workerFetch(new Request(origin + path + "?next=https://example.test"),env);
+    assert.equal(guest.status,302);
+    assert.equal(guest.headers.get("location"),"/fr/connexion?next="+encodeURIComponent(path));
+    const data = await workerFetch(new Request(origin + "/api/page" + path),env);
+    assert.equal(data.status,401);
+    const denied = await data.json();
+    assert.equal(denied.status,401);
+    assert.equal(denied.state.profile,null);
+    assert.deepEqual(denied.state.products,[]);
+    const member = await workerFetch(new Request(origin + path,{headers:other}),env);
+    assert.equal(member.status,path.endsWith("adresses") ? 200 : 403);
+    const owner = await workerFetch(new Request(origin + path,{headers:admin}),env);
+    assert.equal(owner.status,200);
+  }
+  const login = await workerFetch(new Request(origin + "/fr/connexion?next=%2Ffr%2Fadministration"),env);
+  assert.match(await login.text(),/signin-with-chatgpt\?return_to=%2Ffr%2Fadministration/);
 });

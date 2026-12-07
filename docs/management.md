@@ -4,7 +4,7 @@
 
 <a name="shopverwaltung"></a>
 
-Sign in as an administrator and open `/en/admin` or `/de/verwaltung`. The dashboard shows total order value, order count, distinct buyers and average order value. It calculates monetary values from the line prices saved at checkout. The demo tracks orders and their processing status.
+Sign in as an administrator and open `/en/admin` or `/de/verwaltung`. The dashboard shows total order value, order count, distinct buyers and average order value. It calculates monetary values from the line prices saved at checkout. In the native shop, choose EUR or USD for reports. In live mode revenue includes only settled live orders. The navigation groups reports, sales, catalog and settings. [Configure the shop and try a voucher](demo-shop.md)
 
 <a name="recherchieren"></a>
 
@@ -22,7 +22,7 @@ Select a customer to see their contact details and ten most recent orders. For a
 
 | Action | Input | Result |
 | --- | --- | --- |
-| `admin.dashboard` | Optional `from`, `to`, `q`, `status`, `customerId`, `page` | Metrics, time series, status breakdown and a page of orders |
+| `admin.dashboard` | Optional `from`, `to`, `q`, `status`, `customerId`, `page`, native `currency` | Metrics, time series, status breakdown and a page of orders |
 | `admin.customers` | Optional `q`, `page` | Searchable customer directory |
 | `admin.customer` | `id` | Contact details, totals and recent orders |
 | `admin.order` | `id` | Historical order lines and delivery details |

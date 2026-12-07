@@ -13,23 +13,65 @@ Json loadInvoice(App &app, const std::string &id, const std::string &owner,
                  bool admin) {
   Connection db(app.databaseFile);
   Query q(db.db,
-          "SELECT p.detail,p.created,p.owner,n.seq FROM purchases p JOIN "
-          "invoice_numbers n ON n.purchase=p.id WHERE p.id=? AND (p.owner=? OR "
+          "SELECT p.detail,p.created,s.state,n.seq,s.live,p.status FROM purchases p "
+          "JOIN invoice_numbers n ON n.purchase=p.id LEFT JOIN stripe_payments s ON s.purchase=p.id "
+          "WHERE p.id=? AND (p.owner=? OR "
           "?='yes')",
           {id, owner, admin ? "yes" : "no"});
   if (!q.row())
     throw RequestError(404, "missing");
-  stripe::requireSettled(db.db, id);
+  const auto status = q.text(2);
+  if ((!status.empty() && status != "paid") || q.text(5) == "canceled" || q.text(5) == "cancelled")
+    throw RequestError(409,"paymentPending");
   auto out = app.vault->open("formwerk/order/" + id + "/detail/v1",
                              Json::parse(q.text(0)));
+  const auto mode = out.value("mode","demo");
+  if (status.empty() && mode != "demo") throw RequestError(409,"paymentPending");
+  if (mode == "stripe") out["mode"] = sqlite3_column_int(q.s,4) ? "live" : "test";
   out["date"] = q.text(1).substr(0, 10);
   out["number"] = std::string(id.starts_with("RGL-") ? "RGL-" : "FW-") + std::to_string(sqlite3_column_int64(q.s, 3));
   out["order"] = id;
   return out;
 }
-std::string money(int64_t n) {
+struct InvoiceLabels {
+  const char *invoice, *order, *billedTo, *shippingAddress, *taxId, *items, *goods, *shipping,
+             *net, *tax, *gross, *voucher, *remainder, *exemption, *demo, *test, *emailBody;
+};
+const InvoiceLabels &invoiceLabels(const std::string &lang) {
+  static const InvoiceLabels de{"Rechnung","Bestellung","Rechnungsanschrift","Lieferanschrift","Steuernummer / USt-IdNr.",
+    "Artikel · Menge × Einzelpreis · Betrag","Warenwert","Versand","Nettobetrag","Enthaltene Umsatzsteuer",
+    "Rechnungsbetrag (brutto)","Mit Wertgutschein bezahlt",
+    "Restbetrag nach Gutschein","Kein Umsatzsteuerausweis gemäß Kleinunternehmerregelung.",
+    "Demobestellung","Testbestellung","Ihre Rechnung finden Sie im Anhang."};
+  static const InvoiceLabels en{"Invoice","Order","Billing address","Shipping address","Tax / VAT ID",
+    "Item · Quantity × unit price · Amount","Merchandise","Shipping","Net amount","VAT included","Invoice total (gross)",
+    "Paid by gift voucher","Amount after voucher",
+    "VAT is not charged under the small-business scheme.","Demo order","Test order","Your invoice is attached."};
+  static const InvoiceLabels fr{"Facture","Commande","Adresse de facturation","Adresse de livraison","Identifiant fiscal",
+    "Article · Quantité × prix unitaire · Montant","Marchandises","Livraison","Montant hors taxe","TVA incluse",
+    "Total de la facture","Payé par bon d’achat",
+    "Montant après bon d’achat","TVA non facturée au titre du régime des petites entreprises.",
+    "Commande de démonstration","Commande de test","Votre facture se trouve en pièce jointe."};
+  static const InvoiceLabels it{"Fattura","Ordine","Indirizzo di fatturazione","Indirizzo di spedizione","Codice fiscale / partita IVA",
+    "Articolo · Quantità × prezzo unitario · Importo","Importo della merce","Spedizione","Imponibile","IVA inclusa",
+    "Totale lordo fattura","Pagato con buono acquisto",
+    "Importo dopo il buono","IVA non addebitata in base al regime delle piccole imprese.",
+    "Ordine dimostrativo","Ordine di prova","La fattura è allegata a questo messaggio."};
+  static const InvoiceLabels es{"Factura","Pedido","Dirección de facturación","Dirección de envío","Identificación fiscal",
+    "Artículo · Cantidad × precio unitario · Importe","Importe de los productos","Envío","Base imponible","IVA incluido",
+    "Importe total bruto","Pagado con vale",
+    "Importe tras aplicar el vale","No se aplica IVA en el régimen de pequeñas empresas.",
+    "Pedido de demostración","Pedido de prueba","Se adjunta la factura."};
+  if (lang == "en") return en;
+  if (lang == "fr") return fr;
+  if (lang == "it") return it;
+  if (lang == "es") return es;
+  return de;
+}
+std::string decimal(int64_t hundredths, const std::string &lang) {
   std::ostringstream s;
-  s << n / 100 << "," << std::setw(2) << std::setfill('0') << n % 100 << " EUR";
+  s << hundredths / 100 << (lang == "en" ? '.' : ',') << std::setw(2)
+    << std::setfill('0') << hundredths % 100;
   return s.str();
 }
 cairo_status_t appendPdf(void *closure, const unsigned char *data,
@@ -78,31 +120,63 @@ std::string pdf(const Json &d) {
     }
     draw();
   };
-  auto issuer = d.value("issuer", Json::object());
-  line(issuer.value("issuer", "Riegelwerk Demo"), 22);
-  line(issuer.value("address", ""));
+  const auto lang = d.value("lang","de"), currency = d.value("currency","EUR");
+  const auto &labels = invoiceLabels(lang);
+  const auto money = [&](int64_t cents) { return decimal(cents,lang) + " " + currency; };
+  const auto issuer = d.value("issuer", Json::object());
+  line(issuer.value("issuer", "Demo GmbH"), 22);
+  if (!issuer.value("address", "").empty()) line(issuer.at("address"));
+  if (!issuer.value("email", "").empty()) line(issuer.at("email"));
   if (!issuer.value("taxId", "").empty())
-    line(issuer.at("taxId"));
+    line(std::string(labels.taxId) + "  " + issuer.at("taxId").get<std::string>());
   y += 10;
-  line("Rechnung / Invoice " + d.at("number").get<std::string>(), 18);
-  line(d.at("date").get<std::string>() + "   |   " +
+  line(std::string(labels.invoice) + " " + d.at("number").get<std::string>(), 18);
+  line(d.at("date").get<std::string>() + "   |   " + labels.order + " " +
        d.at("order").get<std::string>());
   y += 12;
-  for (auto key : {"name", "street"})
-    line(d.at(key));
-  line(d.at("postal").get<std::string>() + " " +
-       d.at("city").get<std::string>() + "  " +
-       d.at("country").get<std::string>());
-  y += 22;
+  const auto &billing = d.contains("billing") ? d.at("billing") : d;
+  const auto printAddress = [&](const char *label, const Json &address) {
+    line(label,10);
+    line(address.at("name"));
+    line(address.at("street"));
+    line(address.at("postal").get<std::string>() + " " + address.at("city").get<std::string>() +
+         "  " + address.at("country").get<std::string>());
+  };
+  printAddress(labels.billedTo,billing);
+  if (d.contains("shippingAddress") && d.at("shippingAddress") != billing)
+    printAddress(labels.shippingAddress,d.at("shippingAddress"));
+  y += 14;
+  line(labels.items,10);
   for (auto &row : d.at("items"))
     line(row.at("name").get<std::string>() + "    " +
          std::to_string(row.at("qty").get<int>()) + " × " +
          money(row.at("price")) + "    " +
          money(row.at("qty").get<int64_t>() * row.at("price").get<int64_t>()));
   y += 15;
-  line("Gesamt / Total   " + money(d.at("total")), 16);
-  if (d.value("mode", "") == "demo")
-    line("Demobestellung / Demo order", 10);
+  const auto total = d.at("total").get<int64_t>();
+  const auto gross = d.value("gross",total), discount = d.value("discount",int64_t{0});
+  const auto amount = [&](const char *label, int64_t value, double size = 12) {
+    line(std::string(label) + "    " + money(value),size);
+  };
+  if (d.contains("subtotal")) amount(labels.goods,d.at("subtotal"));
+  if (d.contains("shipping")) amount(labels.shipping,d.at("shipping"));
+  const auto taxMode = d.value("taxMode","unset");
+  if (taxMode == "inclusive_vat") {
+    const auto tax = d.at("tax").get<int64_t>();
+    amount(labels.net,gross-tax);
+    auto label = std::string(labels.tax) + " (" + decimal(d.at("taxRateBps"),lang) + " %)";
+    amount(label.c_str(),tax);
+  } else if (taxMode == "small_business") {
+    line(labels.exemption,10);
+  }
+  amount(labels.gross,gross,16);
+  if (discount > 0) {
+    amount(labels.voucher,discount);
+    amount(labels.remainder,total);
+  }
+  const auto mode = d.value("mode", "");
+  if (mode == "demo") line(labels.demo,10);
+  if (mode == "test") line(labels.test,10);
   cairo_show_page(c);
   auto rc = cairo_status(c);
   cairo_destroy(c);
@@ -255,7 +329,7 @@ Json documentCapability(App &app, const std::string &op, const Json &args) {
     if (!invoice.contains("items") || !invoice.at("items").is_array() ||
         invoice.at("items").size() > 500)
       throw RequestError(400, "form");
-    int64_t total = 0;
+    int64_t subtotal = 0;
     for (auto &item : invoice.at("items")) {
       if (!item.is_object() || !item.contains("name") ||
           !item["name"].is_string() || !item.contains("qty") ||
@@ -264,10 +338,39 @@ Json documentCapability(App &app, const std::string &op, const Json &args) {
           !item["price"].is_number_integer() || item["price"] < 0 ||
           item["price"] > 1000000000)
         throw RequestError(400, "form");
-      total += item["qty"].get<int64_t>() * item["price"].get<int64_t>();
+      subtotal += item["qty"].get<int64_t>() * item["price"].get<int64_t>();
     }
-    if (invoice.contains("total") && invoice["total"] != total)
-      throw RequestError(400, "form");
+    const auto cents = [&](const char *name,int64_t upper) -> int64_t {
+      if (!invoice.contains(name)) return 0;
+      const auto &v = invoice.at(name);
+      if (!v.is_number_integer() || v < 0 || v > upper) throw RequestError(400,"form");
+      return v.get<int64_t>();
+    };
+    const auto gross = subtotal + cents("shipping",1000000000);
+    const auto total = gross - cents("discount",gross);
+    if ((invoice.contains("total") && invoice.at("total") != total) ||
+        (invoice.contains("subtotal") && invoice.at("subtotal") != subtotal) ||
+        (invoice.contains("gross") && invoice.at("gross") != gross))
+      throw RequestError(400,"form");
+    if (invoice.contains("currency") && invoice.at("currency") != "EUR" && invoice.at("currency") != "USD")
+      throw RequestError(400,"form");
+    for (const auto *key : {"lang","mode","taxMode"})
+      if (invoice.contains(key) && !invoice.at(key).is_string()) throw RequestError(400,"form");
+    const auto taxMode = invoice.value("taxMode","unset");
+    const auto tax = cents("tax",gross), rate = cents("taxRateBps",10000);
+    if (taxMode == "inclusive_vat") {
+      if (!invoice.contains("tax") || !invoice.contains("taxRateBps")) throw RequestError(400,"form");
+    } else if ((taxMode != "small_business" && taxMode != "unset") || tax || rate) {
+      throw RequestError(400,"form");
+    }
+    for (const auto *key : {"billing","shippingAddress"}) {
+      if (!invoice.contains(key)) continue;
+      const auto &address = invoice.at(key);
+      for (const auto *part : {"name","street","postal","city","country"})
+        if (!address.contains(part) || !address.at(part).is_string()) throw RequestError(400,"form");
+    }
+    invoice["subtotal"] = subtotal;
+    invoice["gross"] = gross;
     invoice["total"] = total;
     for (auto k : {"number", "date", "order", "name", "street", "postal",
                    "city", "country"})
@@ -305,8 +408,8 @@ Json Storefront::deliverInvoice(const std::string &id) {
                     .at("email");
   }
   auto number = d.at("number").get<std::string>();
-  return sendMail(smtp, recipient, "Rechnung / Invoice " + number,
-                  "Ihre Rechnung ist beigefuegt. Your invoice is attached.",
+  const auto &labels = invoiceLabels(d.value("lang","de"));
+  return sendMail(smtp, recipient, std::string(labels.invoice) + " " + number, labels.emailBody,
                   "invoice-" + id, pdf(d), number + ".pdf");
 }
 } // namespace rgl

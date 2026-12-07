@@ -1,6 +1,9 @@
 import {updateShopHead} from "./shop/seo.js";
 import {installUI, startTour, toast} from "./riegelwerk.js";
 import {installInspector} from "./inspector.js";
+import {checkoutMode, commerceText, internalReturn, quoteRows, validQuote} from "./shop/commerce.js";
+import {productInput} from "./shop/admin.js";
+import {installConsent, rememberLanguage} from "./shop/consent.js";
 import {passkeyClient} from "./passkeys.js";
 import { view, designVars } from "./views.js";
 import { router } from "../framework/router.mjs";
@@ -14,9 +17,7 @@ if (ctx.uiContext) {
   } catch {
     const notice = document.querySelector("#notice");
     notice.hidden = false;
-    notice.textContent = document.documentElement.lang === "de" ?
-      "Die Oberfläche konnte nicht geladen werden. Bitte lade die Seite erneut." :
-      "The interface could not be loaded. Please reload the page.";
+    notice.textContent = commerceText(document.documentElement.lang,"loadingFailure");
     throw Error("UI context unavailable");
   }
 }
@@ -24,6 +25,10 @@ const routing = router(ctx.routes),
   root = document.querySelector("#shop"),
   dialog = document.querySelector("#window"),
   notice = document.querySelector("#notice");
+function returnRoute() {
+  const hint = ctx.query.next || (["admin","merchant","editor","addresses"].includes(ctx.route.name) ? ctx.route.name : "account");
+  return internalReturn(hint,routing.match,ctx.route.lang);
+}
 let ui = view(ctx),
   checkoutKey = crypto.randomUUID(),
   adminEpoch = 0, manager = null, managerLang = "";
@@ -33,6 +38,10 @@ function notify(msg, error = false) {
 }
 function message(e) {
   const code = e?.message || "network";
+  if (["voucher","voucherInvalid","invalidVoucher","voucherUnavailable","voucherCurrency","voucherExpired"].includes(code)) return commerceText(ctx.route.lang,"voucherInvalid");
+  if (["shippingCountry","countryUnavailable"].includes(code)) return commerceText(ctx.route.lang,"checkoutCountry");
+  if (code==="checkoutClosed" || code==="merchantIncomplete") return commerceText(ctx.route.lang,"setup");
+  if (code==="quoteChanged") return commerceText(ctx.route.lang,"quoteChanged");
   if (code.startsWith("field.")) {
     const key = code.slice(6);
     return ui.t("errField", {
@@ -93,10 +102,21 @@ function watches() {
     model: "product",
     field: "price",
     id: node.dataset.watch,
-    lang: ctx.route.lang
+    lang: ctx.route.lang,
+    currency: ui.currency
   } : null);
 }
-let exportJob=sessionStorage.getItem("rgl-catalog-export")||"", exportBusy=false;
+function sessionValue(key) {
+  try { return sessionStorage.getItem(key) || ""; } catch { return ""; }
+}
+function rememberSession(key,value) {
+  try {
+    if (value) sessionStorage.setItem(key,value); else sessionStorage.removeItem(key);
+    return true;
+  } catch { return false; }
+}
+let exportJob=ctx.state.identity?.admin ? sessionValue("rgl-catalog-export") : "", exportBusy=false;
+let passkeyTicket="";
 function exportNotice(text,ready=false){
   const node=document.querySelector("[data-export-status]");if(!node)return;
   if(!ready){node.textContent=ui.t(text);return;}
@@ -107,7 +127,7 @@ async function exportCatalog(start=true){
   try{
     const prior=exportJob && await call("jobStatus",{id:exportJob});
     if(start && (!prior || ["done","failed"].includes(prior.state))){
-      exportJob=await call("exportCatalog",{key:crypto.randomUUID()});sessionStorage.setItem("rgl-catalog-export",exportJob);
+      exportJob=await call("exportCatalog",{key:crypto.randomUUID()});rememberSession("rgl-catalog-export",exportJob);
     }else if(!prior)return;
     exportNotice("workingExport");
     for(let i=0;i<35 && ctx.route.name==="admin";i++){
@@ -125,14 +145,14 @@ let closeShopTour;
 document.addEventListener("click", event => {
   const trigger=event.target.closest("[data-shop-tour]");
   if (!trigger) return;
-  const l=(de,en)=>ctx.route.lang==="de"?de:en;
+  const tip = key => commerceText(ctx.route.lang,key);
   const steps=[
-    [".hero",l("Startseite","Home"),l("Hier kommst du direkt zur Kollektion und zu den vorgestellten Produkten.","Open the collection or a featured product from here.")],
-    [".search-form",ui.t("search"),l("Suche nach Produktname, Material oder Kategorie.","Search by product, material or category.")],
-    [".filter-row",ui.t("catalog"),l("Filtere nach Kategorie, sortiere nach Preis und wechsle zwischen Karten und Tabelle.","Filter by category, sort by price and switch between cards and table.")],
-    [".add-row",ui.t("add"),l("Wähle die Menge für den Warenkorb.","Choose the quantity to add to your basket.")],
-    [".bag",ui.t("cart"),l("Öffne den Warenkorb. Vor der Bestellung meldest du dich an oder registrierst dich.","Open your basket. Sign in or register before placing an order.")],
-    [".footer",ui.t("components"),l("Im Footer findest du die Komponenten-Testseite und die rechtlichen Informationen.","Find the component test page and the legal information in the footer.")]
+    [".hero",ui.t("home"),tip("tourHome")],
+    [".search-form",ui.t("search"),tip("tourSearch")],
+    [".filter-row",ui.t("catalog"),tip("tourCatalog")],
+    [".add-row",ui.t("add"),tip("tourAdd")],
+    [".bag",ui.t("cart"),tip("tourCart")],
+    [".footer",ui.t("faq"),tip("tourFooter")]
   ];
   closeShopTour=startTour(steps.map(([selector,title,text])=>({target:root.querySelector(selector),title,text})),ctx.route.lang,trigger);
 });
@@ -164,6 +184,8 @@ function render() {
   installUI();
   mountDemo();
   void mountAdmin();
+  installConsent(ctx.route.lang);
+  void mountCheckout();
   document.querySelector(".skip").textContent = ui.t("skip");
   dialog.querySelector("[data-window-close]").setAttribute("aria-label", ui.t("close"));
   document.querySelector("#loading").setAttribute("aria-label", ui.t("loading"));
@@ -184,7 +206,7 @@ function apply(commands = []) {
 const wire = channel({
   onCommands: apply,
   onChange: async () => {
-    if (dialog.open || ctx.route.name === "editor" || document.activeElement?.matches("input,textarea,select")) return;
+    if (dialog.open || ["editor","merchant","checkout","addresses"].includes(ctx.route.name) || document.activeElement?.matches("input,textarea,select")) return;
     try {
       await refresh();
       await loadAdmin();
@@ -201,7 +223,7 @@ async function call(name, input) {
 let renderedPath = location.pathname + location.search, navEpoch = 0, refreshEpoch = 0, pendingNavigation;
 async function pageSnapshot(url, signal) {
   const response = await fetch("/api/page" + url.pathname + url.search, {cache:"no-store", signal});
-  if (!response.ok && response.status !== 404 && response.status !== 403) throw Error("network");
+  if (!response.ok && ![401,403,404].includes(response.status)) throw Error("network");
   const result = await response.json();
   if (!result.state || result.status !== response.status) throw Error("network");
   return result;
@@ -220,14 +242,14 @@ async function refresh() {
 }
 async function mountAdmin() {
   const epoch = ++adminEpoch;
-  const mount = root.querySelector("[data-admin-mount]");
-  if (!mount || !ctx.state.identity.admin || ctx.route.name !== "admin") {
-    manager?.close(); manager = null; managerLang = ""; return;
-  }
-  if (!document.querySelector("link[data-admin-style]")) {
+  const mount = root.querySelector("[data-admin-mount], [data-merchant-mount]");
+  if (ctx.state.identity.admin && ["admin","editor","merchant"].includes(ctx.route.name) && !document.querySelector("link[data-admin-style]")) {
     const style = document.createElement("link");
     style.rel = "stylesheet"; style.href = ctx.assetBase + "/ui/shop/dashboard.css";
     style.dataset.adminStyle = ""; document.head.append(style);
+  }
+  if (!mount || !ctx.state.identity.admin || !["admin","merchant"].includes(ctx.route.name)) {
+    manager?.close(); manager = null; managerLang = ""; return;
   }
   try {
     const {management} = await import("./shop/management.js");
@@ -247,12 +269,12 @@ function syncLocation() {
   const page = routing.match(location.pathname);
   ctx.route = page || {
     name: "missing",
-    lang: location.pathname.startsWith("/en") ? "en" : "de",
+    lang: ["de","en","fr","it","es"].includes(location.pathname.split("/")[1]) ? location.pathname.split("/")[1] : "de",
     params: {}
   };
   ctx.query = Object.fromEntries(new URLSearchParams(location.search));
   if (!ctx.scoped) ctx.status = page ? 200 : 404;
-  document.cookie = "rgl_lang=" + ctx.route.lang + "; Path=/; Max-Age=31536000; SameSite=Lax";
+  rememberLanguage(ctx.route.lang);
   ctx.management = null;
 }
 async function navigate(path, push = true) {
@@ -322,6 +344,55 @@ function run(task) {
     }
   });
 }
+let activeQuote, quoteVersion = 0;
+function quoteInput(form) {
+  return {currency:ui.currency, voucher:form.elements.voucher.value.trim(),country:form.elements.country.value};
+}
+function submitLabel(quote) {
+  if (quote?.discount > 0 && quote.total === 0) return commerceText(ctx.route.lang,"paidVoucher");
+  return checkoutMode(ctx) === "live" ? commerceText(ctx.route.lang,"pay") : ui.t(ctx.state.stripeMode?"stripeContinue":"demoPay");
+}
+function invalidateQuote(form, pending = false) {
+  activeQuote = undefined;
+  ++quoteVersion;
+  form.querySelector("[data-place]").disabled = true;
+  const summary = root.querySelector("[data-quote-summary]");
+  if (summary) summary.textContent = commerceText(ctx.route.lang,pending ? "quotePending":"review");
+}
+async function requestQuote(form) {
+  invalidateQuote(form,true);
+  const version = quoteVersion, input = quoteInput(form);
+  try {
+    const quote = await call("checkout.quote",input);
+    if (version !== quoteVersion || !form.isConnected) return;
+    if (!validQuote(quote,input.currency)) throw Error("quoteChanged");
+    activeQuote = {input,quote,form};
+    const output = root.querySelector("[data-quote-summary]");
+    output.innerHTML = quoteRows(quote,ctx.route.lang,ui.money);
+    const button = form.querySelector("[data-place]");
+    button.textContent = submitLabel(quote);
+    button.disabled = false;
+    form.querySelector("[data-error]")?.remove();
+  } catch (error) {
+    if (version === quoteVersion && form.isConnected) {
+      invalidateQuote(form);
+      failure(error);
+    }
+  }
+}
+async function mountCheckout() {
+  const form = root.querySelector("form[data-form=checkout]");
+  if (form && ctx.native) await requestQuote(form);
+  else { ++quoteVersion; activeQuote = undefined; }
+}
+function addressValues(values,prefix) {
+  const address = {};
+  for (const key of ["name","street","city","postal","country"]) {
+    address[key] = (values[prefix + key] || "").trim();
+  }
+  address.country = address.country.toUpperCase();
+  return address;
+}
 async function payOrder(id) {
   const result = await call("order.pay", {id});
   if (result.url) {
@@ -361,11 +432,29 @@ document.addEventListener("click", e => {
   if (b.hasAttribute("data-edit")) return modal("edit", ui.productForm(ctx.management.products.find(p => p.id === b.dataset.edit)), true);
   if (b.dataset.payOrder) return run(() => payOrder(b.dataset.payOrder));
   if (b.hasAttribute("data-payment-refresh")) return run(refresh);
+  if (b.hasAttribute("data-quote")) return run(()=>requestQuote(b.closest("form")));
   if(b.dataset.invoice)return run(async()=>{await call("invoice.email",{id:b.dataset.invoice});notify(ui.t("emailQueued"));});
   switch (b.dataset.act) {
-    case "confirmPasskey":return run(async()=>{const ticket=location.hash.slice(1);await passkeyClient().confirm(ticket);
-      if(sessionStorage.getItem("rgl-passkey-ticket")===ticket){await passkeyClient().complete(ticket);sessionStorage.removeItem("rgl-passkey-ticket");location.assign(ui.L(ctx.query.next==="checkout"?"checkout":"account"));}
-      else notify(ui.t("passkeyDone"));});
+    case "enrollHostedKey":
+    case "verifyHostedKey":
+      return run(async () => {
+        if (ctx.native || !ctx.state.identity.signed || !ctx.state.hostedKeys) return;
+        const {hostedKey} = await import("./shop/hosted-keys.js");
+        await hostedKey(b.dataset.act === "enrollHostedKey" ? "register" : "verify");
+        await refresh();
+        if (ctx.state.hostedKeys?.verified && returnRoute() !== "account") await navigate(ui.L(returnRoute()));
+        notify(ui.t("saved"));
+      });
+    case "confirmPasskey": return run(async () => {
+      const ticket = location.hash.slice(1);
+      await passkeyClient().confirm(ticket);
+      if ((passkeyTicket || sessionValue("rgl-passkey-ticket")) === ticket) {
+        await passkeyClient().complete(ticket);
+        passkeyTicket = "";
+        rememberSession("rgl-passkey-ticket","");
+        location.assign(ui.L(returnRoute()));
+      } else notify(ui.t("passkeyDone"));
+    });
     case "menu":
       return modal("menu", ui.menu());
     case "search":
@@ -378,7 +467,7 @@ document.addEventListener("click", e => {
     case "new":
       return modal("newProduct", ui.productForm(), true);
     case "side":
-      b.closest(".side-panel").classList.toggle("open");
+      b.setAttribute("aria-expanded",String(b.closest(".side-panel").classList.toggle("open")));
       return;
     case "clearlogo":
       {
@@ -399,6 +488,8 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("input", e => {
+  const checkout = e.target.closest("form[data-form=checkout]");
+  if (checkout && e.target.name === "voucher") invalidateQuote(checkout);
   const f = e.target.closest('[data-form="design"]');
   if (f && f.checkValidity()) {
     const d = theme(f);
@@ -417,6 +508,33 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const el = e.target;
+  if (el.matches("[data-currency]")) {
+    const value = el.value;
+    if (!["EUR","USD"].includes(value)) return;
+    return run(async () => {
+      if (ctx.native) {
+        try {
+          await call("commerce.currency",{currency:value});
+          const url = new URL(location.href);
+          if (url.searchParams.has("currency")) url.searchParams.set("currency",value);
+          url.searchParams.delete("page");
+          if (url.pathname + url.search !== location.pathname + location.search) await navigate(url.pathname + url.search + url.hash);
+          else await refresh();
+        } catch (error) { el.value = ui.currency; throw error; }
+      } else {
+        const url = new URL(location.href);
+        url.searchParams.set("currency",value);
+        url.searchParams.delete("page");
+        await navigate(url.pathname+url.search+url.hash);
+      }
+    });
+  }
+  if (el.matches("[data-billing-toggle]")) {
+    const fields = el.form.querySelector("[data-billing-fields]");
+    fields.hidden = fields.disabled = el.checked;
+    return;
+  }
+  if (el.form?.dataset.form === "checkout" && el.name === "country") return void requestQuote(el.form);
   if (el.matches("[data-sort]")) {
     const u = new URL(location.href);
     u.searchParams.set("sort", el.value);
@@ -465,7 +583,7 @@ document.addEventListener("submit", e => {
     v = asObject(f);
   if (mode === "search") {
     const params = new URLSearchParams();
-    for (const key of ["view","sort","category"]) if (ctx.query[key]) params.set(key,ctx.query[key]);
+    for (const key of ["view","sort","category","currency"]) if (ctx.query[key]) params.set(key,ctx.query[key]);
     if (ctx.route.name === "category") params.set("category",ctx.route.params.id);
     if (v.q?.trim()) params.set("q",v.q.trim());
     navigate(ui.L("search") + "?" + params);
@@ -475,8 +593,21 @@ document.addEventListener("submit", e => {
     if(mode==="passkey"){await passkeyClient().enroll(v.password);f.reset();notify(ui.t("saved"));return;}
     if(ctx.native && (mode==="signup" || mode==="login")){
       const res=await fetch("/api/v1/actions/"+(mode==="signup"?"account.register":"account.login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(v)});
-      if(!res.ok){const err=await res.json();throw Object.assign(Error(err.error),{reference:err.reference});}const result=(await res.json()).value;if(result.requiresPasskey){sessionStorage.setItem("rgl-passkey-ticket",result.ticket);location.assign(ui.L("passkey")+(ctx.query.next==="checkout"?"?next=checkout":"")+"#"+result.ticket);return;}
-      location.assign(ui.L(ctx.query.next==="checkout"?"checkout":"account"));return;
+      if (!res.ok) {
+        const err = await res.json();
+        throw Object.assign(Error(err.error),{reference:err.reference});
+      }
+      const result = (await res.json()).value;
+      if (result.requiresPasskey) {
+        passkeyTicket = result.ticket;
+        const next = returnRoute();
+        const dest = ui.L("passkey") + (next !== "account" ? "?next="+next : "") + "#" + result.ticket;
+        if (rememberSession("rgl-passkey-ticket",result.ticket)) location.assign(dest);
+        else await navigate(dest);
+        return;
+      }
+      location.assign(ui.L(returnRoute()));
+      return;
     }
     if (mode === "add") {
       const id = f.dataset.id;
@@ -484,15 +615,32 @@ document.addEventListener("submit", e => {
       else await qty(id, Math.min(99, (ctx.state.cart[id] || 0) + Number(v.qty)));
       notify(ui.t("added"));
     } else if (mode === "checkout") {
-      const answer = await call("checkout", {
-        ...v,
-        terms: f.elements.terms.checked,
-        key: checkoutKey
-      });
+      const current = quoteInput(f);
+      if (!activeQuote || activeQuote.form !== f || JSON.stringify(current) !== JSON.stringify(activeQuote.input)) {
+        await requestQuote(f);
+        return;
+      }
+      const shipping = addressValues(v,"");
+      const billing = f.elements.sameBilling.checked ? shipping : addressValues(v,"billing.");
+      const expectedTotal = activeQuote.quote.total;
+      let answer;
+      try {
+        answer = await call("checkout", {...shipping,email:v.email,billing,terms:f.elements.terms.checked,
+          currency:current.currency,lang:ctx.route.lang,voucher:current.voucher,expectedTotal,key:checkoutKey});
+      } catch (error) {
+        if (["cartChanged","quoteChanged","voucherInvalid"].includes(error.message)) await requestQuote(f);
+        throw error;
+      }
+      checkoutKey = crypto.randomUUID();
       if (!ctx.scoped) await refresh();
       await navigate(ui.L("receipt", answer.id));
-      checkoutKey = crypto.randomUUID();
       if (answer.paymentRequired) await payOrder(answer.id);
+    } else if (mode === "addresses") {
+      const shipping = addressValues(v,"shipping.");
+      const billing = f.elements.sameBilling.checked ? shipping : addressValues(v,"billing.");
+      await call("profile.addresses",{billing,shipping});
+      await navigate(ui.L("account"));
+      notify(ui.t("saved"));
     } else if (mode === "register") {
       await call("register", {
         name: v.name
@@ -501,21 +649,7 @@ document.addEventListener("submit", e => {
       await navigate(ui.L("account"));
       notify(ui.t("saved"));
     } else if (mode === "product") {
-      const obj = {
-        ...v,
-        rank: Number(v.rank),
-        price: Math.round(Number(v.price) * 100),
-        active: f.elements.active.checked
-      };
-      for (const k of ["kind", "description", "material"]) {
-        obj[k] = {
-          de: v[k + "_de"],
-          en: v[k + "_en"]
-        };
-        delete obj[k + "_de"];
-        delete obj[k + "_en"];
-      }
-      await call("product", obj);
+      await call("product", productInput(f));
       dialog.close();
       await refresh();
       await loadAdmin();
@@ -529,7 +663,7 @@ document.addEventListener("submit", e => {
 });
 addEventListener("popstate", () => navigate(location.href, false));
 syncLocation();
-if(ctx.native)render();else {mountDemo();void mountAdmin();}
+if(ctx.native)render();else {mountDemo();void mountAdmin();installConsent(ctx.route.lang);}
 wire.watch(ctx.state.revision);
 variables(ctx.state.design);
 watches();

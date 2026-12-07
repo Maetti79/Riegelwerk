@@ -1,5 +1,6 @@
 #include "app.hpp"
 #include "storefront.hpp"
+#include "shop_locale.hpp"
 #include "input_json.hpp"
 #include <boost/asio.hpp>
 #include <boost/asio/ssl.hpp>
@@ -301,13 +302,7 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
       token = auth.substr(7);
       app.shop->session(token, false);
     }
-    auto lang = cookies.find("rgl_lang=de") != cookies.npos   ? "de"
-                : cookies.find("rgl_lang=en") != cookies.npos ? "en"
-                : cookies.find("wa_lang=de") != cookies.npos ? "de"
-                : cookies.find("wa_lang=en") != cookies.npos ? "en"
-                : value(req[http::field::accept_language]).starts_with("en")
-                    ? "en"
-                    : "de";
+    const auto lang = shopLocale::preferred(cookies,value(req[http::field::accept_language]));
     if (method == "POST" && path != "/api/upload" &&
         !value(req[http::field::content_type]).starts_with("application/json"))
       throw RequestError(415, "form");

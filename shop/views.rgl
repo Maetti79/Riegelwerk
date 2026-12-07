@@ -8,8 +8,7 @@ class HeroCopy implements View
     let title = ui.headline(i18n.text("heroTitle"), i18n.text("heroItalic"))
     let intro = ui.paragraph(i18n.text("heroText"))
     let link = ui.link(i18n.text("explore"), "#collection", "primary", "home.explore")
-    let inside = ui.link(i18n.text("insideShop"), "#riegelwerk", "under", "home.about")
-    return ui.stack("hero-copy", [label, title, intro, link, inside])
+    return ui.stack("hero-copy", [label, title, intro, link])
   end
 end
 
@@ -41,17 +40,5 @@ class DeveloperPage
       return [intro, api, ui.link(i18n.text("actionCatalog"), "/api/v1/actions", "under"), mcp, inspector]
     end
     return [intro, api, mcp, inspector]
-  end
-end
-
-class FrameworkStory
-  method show(native)
-    let runtime = i18n.text("runHosted")
-    if native then
-      set runtime = i18n.text("runNative")
-    end
-    let language = ui.stack("story-intro", [ui.title(i18n.text("insideShop"), 2), ui.paragraph(i18n.text("frameworkWhy")), ui.paragraph(runtime)])
-    let example = ui.stack("panel dev-card", [ui.title(i18n.text("frameworkClick"), 2), ui.paragraph(i18n.text("frameworkTrace")), ui.code("ui.text(\"cart.count\", shop.count(cart))")])
-    return ui.stack("story-grid", [language, example])
   end
 end

@@ -59,7 +59,7 @@ An application manifest without a shop also gets HTTP API, WebSocket and MCP sup
 
 ## Element inspector
 
-On the developer page or in the layout editor, choose **Inspect an element**. The footer also opens the **Element inspector**. Outlines identify registered elements. Click an element or focus it and press Enter to inspect its context. Selection mode suppresses the element's usual action. **Translation field** shows one English or German entry from `shop/messages.json`. **RGL method** shows the compiled method name, relative source path, one-based line numbers and matching source excerpt. Choose **Copy context** to use the selection in an editor or an AI task.
+Open **Developers** in the footer and choose **Inspect an element**. Outlines identify registered elements. Click an element or focus it and press Enter to inspect its context. Selection mode suppresses the element's usual action. **Translation field** shows the entry in the selected shop language from `shop/messages.json`. **RGL method** shows the compiled method name, relative source path, one-based line numbers and matching source excerpt. Choose **Copy context** to use the selection in an editor or an AI task.
 
 | Tool | Example arguments | Response |
 | --- | --- | --- |

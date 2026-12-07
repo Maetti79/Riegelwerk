@@ -203,3 +203,47 @@
 .rgl-admin-inventory>summary {cursor:pointer;font-size:1.15rem;font-weight:650}
 .rgl-admin-inventory[open]>summary {margin-bottom:1.2rem}
 .rgl-admin-inventory .rgl-dash-pager {display:flex;align-items:center;gap:1rem;margin-block:1rem}
+
+.rgl-admin-side { min-width: 13.5rem; }
+.rgl-admin-side .rgl-admin-group { display: grid; gap: .14rem; }
+.rgl-admin-side .rgl-admin-group + .rgl-admin-group { margin-top: .9rem; }
+.rgl-admin-group > p { padding: .3rem .6rem; margin: 0; font-size: .79rem; font-weight: 650; color: var(--muted); }
+.rgl-admin-side nav a { width: 100%; padding: .48rem .6rem; white-space: normal; font-size: .91rem; }
+.rgl-admin-side nav .current { background: var(--rgl-accent,var(--surface)); color: var(--rgl-accent-foreground,var(--ink)); font-weight: 650; }
+.rgl-admin-side .icon { flex: 0 0 1.05rem; width: 1.05rem; height: 1.05rem; }
+.rgl-admin-images { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,14rem),1fr)); gap: 1rem; }
+.rgl-admin-image { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
+.rgl-admin-image img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.rgl-admin-image figcaption { display: flex; padding: .8rem; gap: .6rem; align-items: center; justify-content: space-between; }
+.rgl-merchant [hidden] { display: none !important; }
+.rgl-merchant :is(input,textarea,select) { max-width: 100%; }
+.rgl-merchant :is(fieldset,form,details) { min-width: 0; }
+.rgl-merchant .stack { gap: max(1rem,var(--gap)); }
+.rgl-merchant h3 { margin-top: .25rem; }
+.rgl-merchant textarea { resize: vertical; }
+.rgl-merchant-status { display: grid; }
+.rgl-merchant-status > div { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: space-between; padding-block: .8rem; border-bottom: 1px solid var(--dash-border); }
+.rgl-merchant-status dd { font-weight: 600; }
+.rgl-merchant-legal { border-top: 1px solid var(--dash-border); }
+.rgl-merchant-legal summary { cursor: pointer; font-weight: 600; padding-block: .7rem; }
+.rgl-merchant-code { display: grid; justify-items: start; gap: .6rem; border: 1px solid var(--dash-border); border-radius: var(--radius); padding: 1rem; }
+.rgl-merchant-code code { overflow-wrap: anywhere; user-select: all; font-size: 1.1rem; }
+.rgl-merchant-save { margin-top: 1rem; gap: .75rem; }
+.rgl-merchant-category { display: grid; gap: .9rem; padding: 1rem; border: 1px solid var(--dash-border); border-radius: var(--radius); }
+.rgl-merchant-category > button { justify-self: start; }
+.rgl-merchant-issue,.rgl-merchant-locales { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); }
+.rgl-merchant-issue { align-items: end; }
+.rgl-merchant [data-voucher-list] .text-btn { margin-inline-start: .35rem; }
+@media (min-width:701px) {
+  .rgl-admin-side[data-mode=rail] { min-width: 0; }
+  .rgl-admin-side[data-mode=rail] .rgl-admin-group > p { display: none; }
+}
+@media (min-width:701px) and (max-width:1000px) {
+  .rgl-admin-side[data-mode=auto] { min-width: 0; }
+  .rgl-admin-side[data-mode=auto] .rgl-admin-group > p { display: none; }
+}
+@media (max-width:700px) {
+  .rgl-admin-side { min-width: 0; }
+  .rgl-admin-side.open nav { grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: 1rem; align-items: start; }
+  .rgl-admin-side.open .rgl-admin-group { margin: 0; }
+}

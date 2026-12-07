@@ -16,7 +16,13 @@
       100
     ]
   },
-  "orderRef": {"id": ["text", 1, 80]},
+  "orderRef": {
+    "id": [
+      "text",
+      1,
+      80
+    ]
+  },
   "checkout": {
     "name": [
       "text",
@@ -42,16 +48,61 @@
       12
     ],
     "country": [
-      "oneOf",
-      "DE",
-      "AT",
-      "NL"
+      "text",
+      2,
+      2
     ],
     "terms": [
       "true"
     ],
     "key": [
       "uuid"
+    ],
+    "currency": [
+      "optional",
+      [
+        "oneOf",
+        "EUR",
+        "USD"
+      ]
+    ],
+    "voucher": [
+      "optional",
+      [
+        "stringLimit",
+        80
+      ]
+    ],
+    "expectedTotal": [
+      "optional",
+      [
+        "int",
+        0,
+        99999999
+      ]
+    ],
+    "billing": [
+      "optional",
+      [
+        "address"
+      ]
+    ],
+    "shipping": [
+      "optional",
+      [
+        "address"
+      ]
+    ],
+    "lang": [
+      "optional",
+      [
+        "oneOf",
+        "de",
+        "en",
+        "fr",
+        "it",
+        "es"
+      ]
     ]
   },
   "product": {
@@ -64,11 +115,7 @@
       75
     ],
     "category": [
-      "oneOf",
-      "light",
-      "table",
-      "living",
-      "desk"
+      "slug"
     ],
     "kind": [
       "locale"
@@ -99,6 +146,14 @@
     ],
     "image": [
       "media"
+    ],
+    "usdPrice": [
+      "optional",
+      [
+        "nullableInt",
+        1,
+        10000000
+      ]
     ]
   },
   "design": {

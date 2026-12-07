@@ -1,6 +1,6 @@
 import { decode as decodePNG, encode as encodePNG } from "fast-png";
 import jpeg from "jpeg-js";
-import { decode as decodeWebP, parseRiff } from "@stacksjs/ts-webp";
+import { decode as decodeWebP, encode as encodeWebP, parseRiff } from "@stacksjs/ts-webp";
 import { zipSync } from "fflate";
 import { readBytes } from "./network.mjs";
 import { validFilePath } from "./storage.mjs";
@@ -15,6 +15,51 @@ async function fromFile(store, path, limit) {
   const object = await store.read(path);
   if (!object) throw Error("File no longer exists");
   return readBytes(object.body, limit);
+}
+// Public uploads can carry optional compressed profiles and text. Only pixel
+// chunks are passed to the PNG decoder, with a bound on the inflated scanlines.
+async function rasterPNG(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 33 || view.getUint32(8) !== 13 || view.getUint32(12) !== 0x49484452) throw Error("Invalid PNG header");
+  const width = view.getUint32(16), height = view.getUint32(20);
+  dimensions(width,height);
+  const depth = bytes[24], channels = {0:1,2:3,3:1,4:2,6:4}[bytes[25]];
+  if (!channels || ![1,2,4,8,16].includes(depth) || bytes[28] > 1) throw Error("Invalid PNG layout");
+  const passes = bytes[28] === 0 ? [[0,0,1,1]] : [[0,0,8,8],[4,0,8,8],[0,4,4,8],[2,0,4,4],[0,2,2,4],[1,0,2,2],[0,1,1,2]];
+  let expected = 0;
+  for (const [x,y,dx,dy] of passes) {
+    if (x < width && y < height)
+      expected += Math.ceil((height-y)/dy) * (1 + Math.ceil(Math.ceil((width-x)/dx) * depth * channels / 8));
+  }
+  const chunks = [bytes.subarray(0,8)], compressed = [];
+  let ended = false;
+  for (let at=8, count=0; at+12<=bytes.length;) {
+    if (++count > 8192) throw Error("Unexpected number of PNG chunks");
+    const length = view.getUint32(at), end = at + 12 + length;
+    if (end > bytes.length) throw Error("Truncated PNG chunk");
+    const type = String.fromCharCode(...bytes.subarray(at+4, at+8));
+    if ((type === "IHDR" && at !== 8) || ["acTL","fcTL","fdAT"].includes(type)) throw Error("Expected one static PNG frame");
+    if (["IHDR","PLTE","tRNS","IDAT","IEND"].includes(type)) chunks.push(bytes.subarray(at,end));
+    if (type === "IDAT") compressed.push(bytes.subarray(at+8,end-4));
+    if (type === "IEND") { ended = length === 0; break; }
+    at = end;
+  }
+  if (!ended || !compressed.length) throw Error("Incomplete PNG");
+  const reader = new Blob(compressed).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+  let inflated = 0;
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      inflated += value.length;
+      if (inflated > expected) {
+        await reader.cancel();
+        throw Error("PNG pixel data too large");
+      }
+    }
+  } finally { reader.releaseLock(); }
+  if (inflated !== expected) throw Error("Incomplete PNG pixel data");
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
 }
 function rgbaPNG(bytes) {
   const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -101,18 +146,30 @@ function resizeRGBA(source, w, h) {
   }
   return out;
 }
+function fitImage(bytes, maxWidth, maxHeight) {
+  const image = decodeImage(bytes);
+  dimensions(image.width, image.height);
+  const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
+  const width = Math.max(1, Math.round(image.width * scale));
+  const height = Math.max(1, Math.round(image.height * scale));
+  const data = width === image.width && height === image.height ? image.data : resizeRGBA(image, width, height);
+  return {width, height, data};
+}
+export async function normalizeProductImage(bytes, policy) {
+  if (bytes[0] === 137) bytes = await rasterPNG(bytes);
+  const pixels = fitImage(bytes, policy.maxEdge, policy.maxEdge);
+  const result = policy.format === "webp" ? encodeWebP(pixels, {lossless:false, quality:policy.quality})
+    : encodePNG({...pixels, channels:4});
+  if (!result.length || result.length > 8 * 1024 * 1024) throw Error("Image output is too large");
+  return result;
+}
 export function mediaTools(store) {
   return {
     image: {
       async resize(source, dest, maxWidth, maxHeight) {
         dimensions(maxWidth, maxHeight);
         if (!/\.png$/i.test(dest)) throw Error("Resize output must be a PNG path");
-        const image = decodeImage(await fromFile(store, source, 8 * 1024 * 1024));
-        dimensions(image.width, image.height);
-        const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1),
-          width = Math.max(1, Math.round(image.width * scale)),
-          height = Math.max(1, Math.round(image.height * scale));
-        const data = width === image.width && height === image.height ? image.data : resizeRGBA(image, width, height);
+        const {width, height, data} = fitImage(await fromFile(store, source, 8 * 1024 * 1024), maxWidth, maxHeight);
         await store.write(dest, encodePNG({
           width,
           height,

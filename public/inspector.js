@@ -1,3 +1,5 @@
+import {languageNames} from "../framework/i18n.mjs";
+
 export function installInspector({language, translate, report, navigate, home}) {
   const toolbar = document.createElement("aside");
   toolbar.className = "inspect-bar";
@@ -9,7 +11,7 @@ export function installInspector({language, translate, report, navigate, home}) 
   heading.id = "rgl-inspect-heading";
   const label = document.createElement("label");
   const locale = document.createElement("select");
-  for (const [value,name] of [["de","Deutsch"],["en","English"]]) locale.add(new Option(name,value));
+  for (const [value,name] of Object.entries(languageNames)) locale.add(new Option(name,value));
   const controls = document.createElement("div");
   controls.className = "kit-actions";
   const status = document.createElement("p");
@@ -101,7 +103,7 @@ export function installInspector({language, translate, report, navigate, home}) 
   document.addEventListener("keydown",event=>{
     if (event.key === "Escape" && !toolbar.hidden && !dialog.open && !document.querySelector("dialog[open]")) setPicking(false);
   });
-  document.addEventListener("click",event=>{
+  document.addEventListener("click",async event=>{
     const target = event.target.closest?.("[data-inspect-toggle], [data-rgl-element]");
     if (!target || (!target.hasAttribute("data-inspect-toggle") && toolbar.hidden)) return;
     event.preventDefault();
@@ -109,8 +111,8 @@ export function installInspector({language, translate, report, navigate, home}) 
     if (target.hasAttribute("data-inspect-toggle")) {
       trigger = target;
       if (toolbar.hidden) {
-        if (target.dataset.inspectPath) navigate(target.dataset.inspectPath);
-        else if (!document.querySelector("[data-rgl-element]:not(:disabled)")) navigate(home());
+        if (target.dataset.inspectPath) await navigate(target.dataset.inspectPath);
+        else if (!document.querySelector("[data-rgl-element]:not(:disabled)")) await navigate(home());
         setPicking(true);
       } else setPicking(false);
       return;

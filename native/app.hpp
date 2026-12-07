@@ -41,7 +41,7 @@ public:
   fs::path root, data, databaseFile;
   std::map<std::string, fs::path> publicFiles;
   PublicAssets publicAssets;
-  Json config, settings;
+  Json config, settings, imageNormalization;
   std::string assetPrefix;
   std::string sessionIndex(const std::string &) const;
   Program program;
@@ -70,6 +70,9 @@ Reply readPublicResource(const fs::path &base, const fs::path &relative,
 using OperationCall = std::function<Reply(const std::string &, Json)>;
 Reply mcpRequest(App &, const std::string &, const Json &,
                  const OperationCall &);
+Json imagePolicy(const Json &privateSettings);
+std::string imageFormat(const std::string &bytes);
+std::string normalizeProductImage(const std::string &, const Json &policy);
 std::string transcodeRecording(const std::string &, const std::string &);
 Json documentCapability(App &, const std::string &, const Json &);
 Json stripeSessionRequest(const std::string &api, const std::string &secret,

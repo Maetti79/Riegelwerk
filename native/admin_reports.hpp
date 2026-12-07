@@ -17,6 +17,7 @@ class AdminReports {
   std::deque<std::string> age;
   Json summary(const Vault &, const std::string &key, const std::string &encrypted, bool order);
 public:
-  Json read(sqlite3 *, const Vault &, const std::string &name, const Json &input);
+  Json read(sqlite3 *, const Vault &, const std::string &name, const Json &input,
+            bool liveOnly = false);
 };
 } // namespace rgl

@@ -1,5 +1,6 @@
 import definitions from "../shop/elements.json" with {type:"json"};
 import operations from "../shop/operations.json" with {type:"json"};
+import {languages} from "../framework/i18n.mjs";
 import {fail} from "../framework/storage.mjs";
 
 // Resolve only explicitly published targets in the same programs that render the shop.
@@ -10,13 +11,13 @@ export function elementInspector(sources, messages) {
     const [type, member] = method.split(".");
     const file = sources.find(s => s.program.classes.get(type)?.methods.has(member));
     const range = file?.program.classes.get(type).methods.get(member);
-    if (!range || ["de","en"].some(lang => typeof messages[entry.key]?.[lang] !== "string"))
+    if (!range || languages.some(lang => typeof messages[entry.key]?.[lang] !== "string"))
       throw Error("Invalid element definition: " + id);
     elements.set(id, {...entry, logic:{id, method, path:file.path, startLine:range.at.line,
       endLine:range.endLine, source:file.lines.slice(range.at.line - 1, range.endLine).join("\n")}});
   }
   return (name, args) => {
-    if (!args || typeof args !== "object" || Array.isArray(args) || !["de","en"].includes(args.lang)) fail("form",400);
+    if (!args || typeof args !== "object" || Array.isArray(args) || !languages.includes(args.lang)) fail("form",400);
     if (name === "element.list") {
       if (Object.keys(args).length !== 1) fail("form",400);
       return Array.from(elements, ([id,e]) => ({id, page:e.page, label:messages[e.key][args.lang]}));

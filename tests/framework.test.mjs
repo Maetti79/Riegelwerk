@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { compile, runtime } from "../framework/language.mjs";
 import { router, pageHeaders } from "../framework/router.mjs";
-import { internationalize } from "../framework/i18n.mjs";
+import { internationalize, languages, preferredLanguage } from "../framework/i18n.mjs";
 import { readFileSync } from "node:fs";
 const source = readFileSync(new URL("../shop/shop.rgl", import.meta.url), "utf8");
 test("classes instantiate objects, field state, interfaces, foreach, switch, while and if/else", async () => {
@@ -36,7 +36,7 @@ test("actual shop price implementation sums integer cents", async () => {
 test("routes round trip across languages, reject malformed IDs and apply header policy", () => {
   const routeData = JSON.parse(readFileSync(new URL("../shop/routes.json", import.meta.url)));
   const r = router(routeData);
-  for (const route of routeData) for (const lang of ["de", "en"]) {
+  for (const route of routeData) for (const lang of languages) {
     const path = r.link(route.name, lang, {
       id: "ripple"
     });
@@ -50,14 +50,21 @@ test("routes round trip across languages, reject malformed IDs and apply header 
     "X-View": "cart"
   }).get("x-view"), "cart");
 });
-test("both translations include every UI key and currency formats", () => {
+test("all five translations preserve every UI key and format both currencies", () => {
   const m = JSON.parse(readFileSync(new URL("../shop/messages.json", import.meta.url)));
   for (const v of Object.values(m)) {
-    assert.ok(v.de);
-    assert.ok(v.en);
+    for (const lang of languages) {
+      assert.ok(v[lang], lang);
+      assert.deepEqual((v[lang].match(/\{\w+\}/g) || []).sort(), (v.en.match(/\{\w+\}/g) || []).sort());
+    }
   }
   assert.equal(internationalize(m, "de").get("objects", {
     n: 3
   }), "3 Objekte");
   assert.match(internationalize(m, "en").money(3599), /35\.99/);
+  assert.equal(internationalize(m, "fr").money(3599, "USD"), new Intl.NumberFormat("fr-FR", {style:"currency",currency:"USD"}).format(35.99));
+  assert.equal(internationalize(m, "es").get("cart"), "Carrito");
+  assert.equal(preferredLanguage("fr-CA;q=0.3, it-IT;q=0.9, es;q=0"), "it");
+  assert.equal(preferredLanguage("pl-PL, es-MX;q=0.8"), "es");
+  assert.equal(preferredLanguage("xx;q=2, en;q=0"), "de");
 });

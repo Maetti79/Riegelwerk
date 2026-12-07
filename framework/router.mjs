@@ -1,6 +1,7 @@
-export function router(routes, languages = ["de", "en"]) {
+export function router(routes, languages) {
   const matchers = [];
-  for (const route of routes) for (const lang of languages) {
+  for (const route of routes) for (const lang of Object.keys(route.paths)) {
+    if (languages && !languages.includes(lang)) continue;
     const parts = route.paths[lang].split("/").filter(Boolean);
     matchers.push({
       route,

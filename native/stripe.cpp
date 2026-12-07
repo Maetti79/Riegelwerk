@@ -1,4 +1,5 @@
 #include "input_json.hpp"
+#include "commerce.hpp"
 #include "sql.hpp"
 #include "storefront.hpp"
 #include "vault.hpp"
@@ -34,23 +35,20 @@ std::string field(const Json &obj, const std::string &key) {
   const auto it = obj.find(key);
   return it != obj.end() && it->is_string() ? it->get<std::string>() : "";
 }
-int orderAmount(const Vault &vault, const std::string &id,
-                const std::string &ciphertext) {
-  return vault
-      .open("formwerk/order/" + id + "/detail/v1", Json::parse(ciphertext))
-      .at("total")
-      .get<int>();
+struct Price { int due; std::string iso; };
+Price orderPrice(const Vault &vault,const std::string &id,const std::string &ciphertext) {
+  const auto detail=vault.open("formwerk/order/"+id+"/detail/v1",Json::parse(ciphertext));
+  const auto iso=commerce::currency(detail.value("currency","EUR"));
+  return {detail.at("total").get<int>(),iso=="USD" ? "usd" : "eur"};
 }
-bool validAmount(const Json &session, int expected) {
-  return field(session, "currency") == "eur" &&
-         session.contains("amount_total") &&
-         session.at("amount_total").is_number_integer() &&
-         session.at("amount_total") == expected;
+bool validAmount(const Json &session,const Price &price) {
+  return field(session,"currency")==price.iso && session.contains("amount_total") &&
+         session.at("amount_total").is_number_integer() && session.at("amount_total")==price.due;
 }
 struct Attempt {
   std::string token, session, returnUrl;
-  int amount = 0;
-  int64_t expires = 0;
+  Price price{0,"eur"};
+  int64_t expires=0;
 };
 std::string encode(const std::string &s) {
   constexpr char hex[] = "0123456789ABCDEF";
@@ -75,8 +73,8 @@ std::string checkoutForm(const std::string &id, const Attempt &a) {
       {"adaptive_pricing[enabled]", "false"},
       {"client_reference_id", id},
       {"metadata[rgl_attempt]", a.token},
-      {"line_items[0][price_data][currency]", "eur"},
-      {"line_items[0][price_data][unit_amount]", std::to_string(a.amount)},
+      {"line_items[0][price_data][currency]", a.price.iso},
+      {"line_items[0][price_data][unit_amount]", std::to_string(a.price.due)},
       {"line_items[0][price_data][product_data][name]", id},
       {"line_items[0][quantity]", "1"},
       {"success_url", a.returnUrl + "?result=success"},
@@ -91,7 +89,7 @@ std::string checkoutForm(const std::string &id, const Attempt &a) {
   return form;
 }
 bool sessionMatches(const Json &session, const std::string &id,
-                    const std::string &attempt, bool live, int amount) {
+                    const std::string &attempt, bool live, const Price &amount) {
   return field(session, "object") == "checkout.session" &&
          field(session, "mode") == "payment" && session.contains("livemode") &&
          session.at("livemode") == live &&
@@ -180,7 +178,11 @@ void initialize(Connection &c) {
          "TEXT);");
 }
 void record(sqlite3 *db, const Configuration &config, const std::string &id,
-            const Json &total) {
+            const Json &total, bool voucherPaid) {
+  if (voucherPaid && total==0) {
+    Query(db,"INSERT INTO stripe_payments(purchase,live,state) VALUES(?,?,'paid')",{id,config.live?"1":"0"}).row();
+    return;
+  }
   if (!total.is_number_integer() || total < minAmount || total > maxAmount)
     throw RequestError(400, "paymentAmount");
   Query(db, "INSERT INTO stripe_payments(purchase,live) VALUES(?,?)",
@@ -209,6 +211,7 @@ Json checkout(Connection &c, const Configuration &config, const Vault &vault,
   Attempt attempt;
   {
     Transaction tx(c);
+    commerce::reap(c.db);
     Query q(
         c.db,
         "SELECT "
@@ -221,11 +224,12 @@ Json checkout(Connection &c, const Configuration &config, const Vault &vault,
     auto state = q.text(2);
     if (state == "paid")
       return {{"id", id}, {"status", "paid"}};
+    if (state=="canceled") {tx.commit();return {{"id",id},{"status","canceled"}};}
     if (state.empty() || !config.enabled ||
         config.live != bool(sqlite3_column_int(q.s, 1)))
       throw RequestError(409, "paymentUnavailable");
     throttle(c.db, "stripe/" + owner, 24);
-    attempt.amount = orderAmount(vault, id, q.text(0));
+    attempt.price = orderPrice(vault, id, q.text(0));
     attempt.token = q.text(3);
     if (attempt.token.empty() || state == "expired") {
       attempt.token = randomHex(16);
@@ -252,7 +256,7 @@ Json checkout(Connection &c, const Configuration &config, const Vault &vault,
       attempt.session.empty() ? checkoutForm(id, attempt) : "",
       "rgl-" + attempt.token);
   const auto session = field(result, "id");
-  if (!sessionMatches(result, id, attempt.token, config.live, attempt.amount) ||
+  if (!sessionMatches(result, id, attempt.token, config.live, attempt.price) ||
       (!attempt.session.empty() && attempt.session != session))
     throw RequestError(502, "paymentUnavailable");
   Transaction tx(c);
@@ -269,7 +273,8 @@ Json checkout(Connection &c, const Configuration &config, const Vault &vault,
     Query(c.db, "UPDATE stripe_payments SET state='expired' WHERE purchase=?",
           {id})
         .row();
-    value["status"] = "expired";
+    commerce::release(c.db,id);
+    value=status(c.db,owner,id);
   } else if (value.at("status") == "pending" && remote == "open") {
     const auto url = field(result, "url");
     if (!url.starts_with("https://checkout.stripe.com/") || url.size() > 4096 ||
@@ -319,9 +324,9 @@ void webhook(Connection &c, const Configuration &config, const Vault &vault,
   auto current = q.text(0), session = field(s, "id"), owner = q.text(3);
   if ((!q.text(1).empty() && q.text(1) != session) ||
       !sessionMatches(s, id, token, config.live,
-                      orderAmount(vault, id, q.text(2))))
+                      orderPrice(vault, id, q.text(2))))
     throw RequestError(400, "form");
-  if (current == "paid")
+  if (current == "paid" || current == "canceled")
     return;
   const bool expired =
       type == "checkout.session.expired" && field(s, "status") == "expired";
@@ -333,7 +338,9 @@ void webhook(Connection &c, const Configuration &config, const Vault &vault,
   Query(c.db, "UPDATE stripe_payments SET state=?,session=? WHERE purchase=?",
         {paid ? "paid" : "expired", session, id})
       .row();
+  if (expired) commerce::release(c.db,id);
   if (paid) {
+    commerce::capture(c.db,id);
     Query(
         c.db,
         "INSERT INTO shop_events(owner,name,detail) VALUES(?,'payment.paid',?)",

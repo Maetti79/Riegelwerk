@@ -14,7 +14,8 @@
     "design": "design.json",
     "forms": "forms.json",
     "operations": "operations.json",
-    "elements": "elements.json"
+    "elements": "elements.json",
+    "merchant": "merchant.json"
   },
   "routes": {},
   "actions": {},
@@ -73,6 +74,11 @@
     "/ui/shop/dashboard.js": "../public/shop/dashboard.js",
     "/ui/shop/dashboard.css": "../public/shop/dashboard.css",
     "/ui/shop/management.js": "../public/shop/management.js",
-    "/ui/shop/seo.js": "../public/shop/seo.js"
+    "/ui/shop/seo.js": "../public/shop/seo.js",
+    "/ui/shop/commerce.js": "../public/shop/commerce.js",
+    "/ui/shop/merchant.js": "../public/shop/merchant.js",
+    "/ui/shop/consent.js": "../public/shop/consent.js",
+    "/ui/shop/consent.css": "../public/shop/consent.css",
+    "/ui/shop/hosted-keys.js": "../public/shop/hosted-keys.js"
   }
 }

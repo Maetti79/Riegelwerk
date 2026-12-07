@@ -6,20 +6,30 @@
     "price": 16900,
     "kind": {
       "de": "Tischleuchte",
-      "en": "Table lamp"
+      "en": "Table lamp",
+      "fr": "Lampe de table",
+      "it": "Lampada da tavolo",
+      "es": "Lámpara de mesa"
     },
     "material": {
       "de": "Polierter Stahl",
-      "en": "Polished steel"
+      "en": "Polished steel",
+      "fr": "Acier poli",
+      "it": "Acciaio lucido",
+      "es": "Acero pulido"
     },
     "description": {
       "de": "Eine ruhige Silhouette aus poliertem Stahl. Der gewölbte Schirm lenkt das Licht auf Tisch und Arbeitsfläche.",
-      "en": "A quiet silhouette in polished steel. Its domed shade directs light down onto a desk or side table."
+      "en": "A quiet silhouette in polished steel. Its domed shade directs light down onto a desk or side table.",
+      "fr": "Une silhouette discrète en acier poli. Son abat-jour bombé dirige la lumière sur un bureau ou une table d’appoint.",
+      "it": "Una sagoma discreta in acciaio lucido. Il paralume a cupola dirige la luce verso la scrivania o il tavolino.",
+      "es": "Una silueta discreta de acero pulido. Su pantalla abovedada dirige la luz hacia el escritorio o la mesa auxiliar."
     },
     "size": "Ø 28 × 36 cm",
     "image": "/img/arc.webp",
     "active": true,
-    "rank": 0
+    "rank": 0,
+    "usdPrice": 18900
   },
   {
     "id": "ripple",
@@ -28,20 +38,30 @@
     "price": 3400,
     "kind": {
       "de": "Keramikbecher",
-      "en": "Ceramic cup"
+      "en": "Ceramic cup",
+      "fr": "Tasse en céramique",
+      "it": "Tazza in ceramica",
+      "es": "Taza de cerámica"
     },
     "material": {
       "de": "Glasierte Keramik",
-      "en": "Glazed ceramic"
+      "en": "Glazed ceramic",
+      "fr": "Céramique émaillée",
+      "it": "Ceramica smaltata",
+      "es": "Cerámica esmaltada"
     },
     "description": {
       "de": "Das Relief liegt angenehm in der Hand. Eine tiefblaue Glasur sammelt sich in den Rillen.",
-      "en": "Ridges fit comfortably in the hand. A deep blue glaze settles into the grooves."
+      "en": "Ridges fit comfortably in the hand. A deep blue glaze settles into the grooves.",
+      "fr": "Son relief épouse la main. Un émail bleu profond se loge dans les cannelures.",
+      "it": "Le scanalature si adattano alla mano. Lo smalto di un blu intenso si raccoglie nei solchi.",
+      "es": "El relieve se adapta a la mano. Un esmalte azul intenso se acumula en las hendiduras."
     },
     "size": "Ø 8 × 10 cm",
     "image": "/img/ripple.webp",
     "active": true,
-    "rank": 1
+    "rank": 1,
+    "usdPrice": 3900
   },
   {
     "id": "fold",
@@ -50,20 +70,30 @@
     "price": 5900,
     "kind": {
       "de": "Ablageschale",
-      "en": "Catchall tray"
+      "en": "Catchall tray",
+      "fr": "Vide-poche",
+      "it": "Vassoio svuotatasche",
+      "es": "Bandeja vaciabolsillos"
     },
     "material": {
       "de": "Beschichtetes Metall",
-      "en": "Coated metal"
+      "en": "Coated metal",
+      "fr": "Métal laqué",
+      "it": "Metallo rivestito",
+      "es": "Metal revestido"
     },
     "description": {
       "de": "Gefaltete Kanten geben Schlüsseln, Stiften und kleinen Fundstücken einen festen Platz.",
-      "en": "Folded edges give keys, pens and small finds a place of their own."
+      "en": "Folded edges give keys, pens and small finds a place of their own.",
+      "fr": "Ses bords repliés accueillent les clés, les stylos et les petits objets du quotidien.",
+      "it": "I bordi ripiegati raccolgono chiavi, penne e piccoli oggetti di ogni giorno.",
+      "es": "Sus bordes plegados guardan llaves, bolígrafos y pequeños objetos cotidianos."
     },
     "size": "24 × 16 × 4 cm",
     "image": "/img/fold.webp",
     "active": true,
-    "rank": 2
+    "rank": 2,
+    "usdPrice": 6900
   },
   {
     "id": "column",
@@ -72,20 +102,30 @@
     "price": 4600,
     "kind": {
       "de": "Stifthalter",
-      "en": "Pen holder"
+      "en": "Pen holder",
+      "fr": "Pot à crayons",
+      "it": "Portapenne",
+      "es": "Portalápices"
     },
     "material": {
       "de": "Gebürsteter Stahl",
-      "en": "Brushed steel"
+      "en": "Brushed steel",
+      "fr": "Acier brossé",
+      "it": "Acciaio spazzolato",
+      "es": "Acero cepillado"
     },
     "description": {
       "de": "Ein kompakter Zylinder mit feinem Bürstenstrich für die Dinge, die auf dem Schreibtisch bleiben.",
-      "en": "A compact cylinder with a fine brushed finish for the tools that stay on your desk."
+      "en": "A compact cylinder with a fine brushed finish for the tools that stay on your desk.",
+      "fr": "Un cylindre compact à la finition finement brossée pour les outils que l’on garde sur son bureau.",
+      "it": "Un cilindro compatto con una fine finitura spazzolata per gli strumenti che tieni sulla scrivania.",
+      "es": "Un cilindro compacto de acabado cepillado fino para los útiles que tienes en el escritorio."
     },
     "size": "Ø 7 × 11 cm",
     "image": "/img/column.webp",
     "active": true,
-    "rank": 3
+    "rank": 3,
+    "usdPrice": 5400
   },
   {
     "id": "ember",
@@ -94,20 +134,30 @@
     "price": 3800,
     "kind": {
       "de": "Kerzenhalter",
-      "en": "Candle holder"
+      "en": "Candle holder",
+      "fr": "Bougeoir",
+      "it": "Portacandela",
+      "es": "Candelero"
     },
     "material": {
       "de": "Glasierte Keramik",
-      "en": "Glazed ceramic"
+      "en": "Glazed ceramic",
+      "fr": "Céramique émaillée",
+      "it": "Ceramica smaltata",
+      "es": "Cerámica esmaltada"
     },
     "description": {
       "de": "Warme Glasur und eine breite Standfläche rahmen eine einzelne Stabkerze.",
-      "en": "A warm glaze and broad base frame a single taper candle."
+      "en": "A warm glaze and broad base frame a single taper candle.",
+      "fr": "Un émail chaleureux et une large base mettent en valeur une bougie fine.",
+      "it": "Uno smalto dai toni caldi e una base ampia incorniciano una singola candela affusolata.",
+      "es": "Un esmalte cálido y una base ancha enmarcan una vela alargada."
     },
     "size": "Ø 10 × 9 cm",
     "image": "/img/ember.webp",
     "active": true,
-    "rank": 4
+    "rank": 4,
+    "usdPrice": 4400
   },
   {
     "id": "flute",
@@ -116,19 +166,29 @@
     "price": 2400,
     "kind": {
       "de": "Trinkglas",
-      "en": "Drinking glass"
+      "en": "Drinking glass",
+      "fr": "Verre à boire",
+      "it": "Bicchiere",
+      "es": "Vaso"
     },
     "material": {
       "de": "Geripptes Glas",
-      "en": "Ribbed glass"
+      "en": "Ribbed glass",
+      "fr": "Verre strié",
+      "it": "Vetro scanalato",
+      "es": "Vidrio acanalado"
     },
     "description": {
       "de": "Feine vertikale Rillen brechen das Licht. Für Wasser, Saft oder den gedeckten Tisch.",
-      "en": "Fine vertical ribs catch the light. For water, juice or the dinner table."
+      "en": "Fine vertical ribs catch the light. For water, juice or the dinner table.",
+      "fr": "De fines stries verticales accrochent la lumière. Pour l’eau, les jus ou une table dressée.",
+      "it": "Le sottili scanalature verticali catturano la luce. Per acqua, succhi o una tavola apparecchiata.",
+      "es": "Las finas estrías verticales captan la luz. Para agua, zumos o una mesa puesta."
     },
     "size": "Ø 8 × 11 cm",
     "image": "/img/flute.webp",
     "active": true,
-    "rank": 5
+    "rank": 5,
+    "usdPrice": 2900
   }
 ]

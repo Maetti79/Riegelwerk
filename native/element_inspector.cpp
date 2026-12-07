@@ -1,4 +1,5 @@
 #include "storefront.hpp"
+#include "shop_locale.hpp"
 #include <sstream>
 
 namespace rgl {
@@ -36,7 +37,7 @@ void Storefront::loadElements(const Json &definitions) {
 
 Json Storefront::inspectElement(const std::string &name, const Json &args) const {
   auto lang = args.value("lang", Json(nullptr));
-  if (lang != "de" && lang != "en")
+  if (!lang.is_string() || !shopLocale::supported(lang.get_ref<const std::string &>()))
     throw RequestError(400, "form");
   if (name == "element.list") {
     if (args.size() != 1)

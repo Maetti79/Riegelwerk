@@ -3,7 +3,10 @@
     "name": "home",
     "paths": {
       "de": "",
-      "en": ""
+      "en": "",
+      "fr": "",
+      "it": "",
+      "es": ""
     },
     "header": "inherit",
     "headers": {
@@ -14,7 +17,10 @@
     "name": "catalog",
     "paths": {
       "de": "kollektion",
-      "en": "collection"
+      "en": "collection",
+      "fr": "collection",
+      "it": "collezione",
+      "es": "coleccion"
     },
     "header": "inherit",
     "headers": {
@@ -25,7 +31,10 @@
     "name": "categories",
     "paths": {
       "de": "kategorien",
-      "en": "categories"
+      "en": "categories",
+      "fr": "categories",
+      "it": "categorie",
+      "es": "categorias"
     },
     "header": "inherit",
     "headers": {
@@ -36,7 +45,10 @@
     "name": "category",
     "paths": {
       "de": "kategorie/:id",
-      "en": "category/:id"
+      "en": "category/:id",
+      "fr": "categorie/:id",
+      "it": "categoria/:id",
+      "es": "categoria/:id"
     },
     "header": "inherit",
     "headers": {
@@ -47,7 +59,10 @@
     "name": "product",
     "paths": {
       "de": "objekt/:id",
-      "en": "object/:id"
+      "en": "object/:id",
+      "fr": "objet/:id",
+      "it": "oggetto/:id",
+      "es": "objeto/:id"
     },
     "header": "inherit",
     "headers": {
@@ -58,7 +73,10 @@
     "name": "search",
     "paths": {
       "de": "suche",
-      "en": "search"
+      "en": "search",
+      "fr": "recherche",
+      "it": "ricerca",
+      "es": "buscar"
     },
     "header": "inherit",
     "headers": {
@@ -69,7 +87,10 @@
     "name": "cart",
     "paths": {
       "de": "warenkorb",
-      "en": "cart"
+      "en": "cart",
+      "fr": "panier",
+      "it": "carrello",
+      "es": "carrito"
     },
     "header": "inherit",
     "headers": {
@@ -80,7 +101,10 @@
     "name": "checkout",
     "paths": {
       "de": "kasse",
-      "en": "checkout"
+      "en": "checkout",
+      "fr": "paiement",
+      "it": "cassa",
+      "es": "finalizar-compra"
     },
     "header": "compact",
     "headers": {
@@ -91,7 +115,10 @@
     "name": "receipt",
     "paths": {
       "de": "bestellung/:id",
-      "en": "order/:id"
+      "en": "order/:id",
+      "fr": "commande/:id",
+      "it": "ordine/:id",
+      "es": "pedido/:id"
     },
     "header": "compact",
     "headers": {
@@ -102,7 +129,10 @@
     "name": "account",
     "paths": {
       "de": "konto",
-      "en": "account"
+      "en": "account",
+      "fr": "compte",
+      "it": "account",
+      "es": "cuenta"
     },
     "header": "inherit",
     "headers": {
@@ -113,7 +143,10 @@
     "name": "register",
     "paths": {
       "de": "registrieren",
-      "en": "register"
+      "en": "register",
+      "fr": "inscription",
+      "it": "registrazione",
+      "es": "registro"
     },
     "header": "compact",
     "headers": {
@@ -124,7 +157,10 @@
     "name": "login",
     "paths": {
       "de": "anmelden",
-      "en": "login"
+      "en": "login",
+      "fr": "connexion",
+      "it": "accesso",
+      "es": "iniciar-sesion"
     },
     "header": "compact",
     "headers": {
@@ -135,7 +171,10 @@
     "name": "admin",
     "paths": {
       "de": "verwaltung",
-      "en": "admin"
+      "en": "admin",
+      "fr": "administration",
+      "it": "amministrazione",
+      "es": "administracion"
     },
     "header": "inherit",
     "headers": {
@@ -146,7 +185,10 @@
     "name": "editor",
     "paths": {
       "de": "gestaltung",
-      "en": "editor"
+      "en": "editor",
+      "fr": "apparence",
+      "it": "aspetto",
+      "es": "diseno"
     },
     "header": "inherit",
     "headers": {
@@ -157,7 +199,10 @@
     "name": "faq",
     "paths": {
       "de": "hilfe",
-      "en": "faq"
+      "en": "faq",
+      "fr": "aide",
+      "it": "assistenza",
+      "es": "ayuda"
     },
     "header": "inherit",
     "headers": {
@@ -168,7 +213,10 @@
     "name": "imprint",
     "paths": {
       "de": "impressum",
-      "en": "imprint"
+      "en": "imprint",
+      "fr": "mentions-legales",
+      "it": "note-legali",
+      "es": "aviso-legal"
     },
     "header": "inherit",
     "headers": {
@@ -179,7 +227,10 @@
     "name": "terms",
     "paths": {
       "de": "bedingungen",
-      "en": "terms"
+      "en": "terms",
+      "fr": "conditions-de-vente",
+      "it": "condizioni-di-vendita",
+      "es": "condiciones-de-venta"
     },
     "header": "inherit",
     "headers": {
@@ -190,7 +241,10 @@
     "name": "privacy",
     "paths": {
       "de": "datenschutz",
-      "en": "privacy"
+      "en": "privacy",
+      "fr": "confidentialite",
+      "it": "privacy",
+      "es": "privacidad"
     },
     "header": "inherit",
     "headers": {
@@ -201,7 +255,10 @@
     "name": "components",
     "paths": {
       "de": "komponenten",
-      "en": "components"
+      "en": "components",
+      "fr": "composants",
+      "it": "componenti",
+      "es": "componentes"
     },
     "header": "inherit",
     "headers": {
@@ -212,7 +269,10 @@
     "name": "passkey",
     "paths": {
       "de": "passkey",
-      "en": "passkey"
+      "en": "passkey",
+      "fr": "cle-acces",
+      "it": "passkey",
+      "es": "clave-acceso"
     },
     "header": "compact",
     "headers": {
@@ -223,7 +283,52 @@
     "name": "developers",
     "paths": {
       "de": "entwickler",
-      "en": "developers"
+      "en": "developers",
+      "fr": "developpeurs",
+      "it": "sviluppatori",
+      "es": "desarrolladores"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "cookies",
+    "paths": {
+      "de": "cookies",
+      "en": "cookies",
+      "fr": "cookies",
+      "it": "cookie",
+      "es": "cookies"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "merchant",
+    "paths": {
+      "de": "shop-einstellungen",
+      "en": "shop-settings",
+      "fr": "parametres-boutique",
+      "it": "impostazioni-negozio",
+      "es": "ajustes-tienda"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "addresses",
+    "paths": {
+      "de": "adressen",
+      "en": "addresses",
+      "fr": "adresses",
+      "it": "indirizzi",
+      "es": "direcciones"
     },
     "header": "inherit",
     "headers": {

@@ -89,13 +89,25 @@ export function form(schema, input) {
   }
   return input;
 }
-export async function uploadImage(file, storage) {
+export function productImagePolicy(setting) {
+  const policy = typeof setting === "string" ? JSON.parse(setting) : (setting ?? {});
+  if (!policy || Array.isArray(policy) || typeof policy !== "object") throw Error("Invalid image normalization settings");
+  const {format = "webp", maxEdge = 1600, quality = 82} = policy;
+  if (!["png","webp"].includes(format) || !Number.isInteger(maxEdge) || maxEdge < 1 || maxEdge > 2048 ||
+      !Number.isInteger(quality) || quality < 1 || quality > 100) throw Error("Invalid image normalization settings");
+  return {format, maxEdge, quality};
+}
+export async function uploadImage(file, storage, policy = productImagePolicy()) {
   if (!file || !Number.isInteger(file.size) || file.size < 12 || file.size > 2 * 1024 * 1024) fail("image");
   const bytes = new Uint8Array(await file.arrayBuffer());
   const starts = (...xs) => xs.every((v, i) => bytes[i] === v);
-  const ext = starts(137, 80, 78, 71, 13, 10, 26, 10) ? "png" : starts(255, 216, 255) ? "jpeg" : starts(82, 73, 70, 70) && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP" ? "webp" : null;
-  if (!ext) fail("image");
-  const path = crypto.randomUUID() + "." + ext;
-  await storage.write(path, bytes, "image/" + ext);
+  if (!starts(137,80,78,71,13,10,26,10) && !starts(255,216,255) &&
+      !(starts(82,73,70,70) && String.fromCharCode(...bytes.slice(8,12)) === "WEBP")) fail("image");
+  const {normalizeProductImage} = await import("./media.mjs");
+  let image;
+  try { image = await normalizeProductImage(bytes, policy); }
+  catch { fail("image",422); }
+  const path = crypto.randomUUID() + "." + policy.format;
+  await storage.write(path, image, "image/" + policy.format);
   return "/media/" + path;
 }

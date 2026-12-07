@@ -1,7 +1,14 @@
 import {showBusy} from "../framework/busy.js";
+const controlCopy = {
+  de:["Dunkelmodus","Schließen","Kopiert.","Bitte Text markieren und kopieren."],
+  en:["Dark mode","Close","Copied.","Please select and copy the text."],
+  fr:["Mode sombre","Fermer","Copié.","Sélectionnez le texte et copiez-le."],
+  it:["Modalità scura","Chiudi","Copiato.","Seleziona e copia il testo."],
+  es:["Modo oscuro","Cerrar","Copiado.","Selecciona y copia el texto."]
+};
 // Delegated controls also work with fragments from the native .rgl renderer.
 export function themeButton(lang) {
-  const label = lang === "de" ? "Dunkelmodus" : "Dark mode";
+  const label = (controlCopy[lang] || controlCopy.en)[0];
   return `<button type="button" class="rgl-theme-toggle" data-rgl-theme aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path class="rgl-moon" d="M20 14a8 8 0 0 1-10-10 8.3 8.3 0 1 0 10 10Z"/><g class="rgl-sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g></svg></button>`;
 }
 
@@ -16,7 +23,7 @@ export function toast(region, message, kind = "ok") {
   const close = document.createElement("button");
   close.type = "button";
   close.textContent = "×";
-  close.ariaLabel = document.documentElement.lang === "de" ? "Schließen" : "Close";
+  close.ariaLabel = (controlCopy[document.documentElement.lang] || controlCopy.en)[1];
   const remove = () => { entry.remove(); region.hidden = !region.childElementCount; };
   close.addEventListener("click", remove);
   entry.append(mark, text, close);
@@ -73,7 +80,7 @@ export function installUI() {
     if (b.hasAttribute("data-rgl-theme")) {
       const theme = root.dataset.theme === "dark" ? "light" : "dark";
       root.dataset.theme = theme;
-      try { localStorage.setItem("riegelwerk-theme",theme); } catch {}
+      window.dispatchEvent(new CustomEvent("rgl:theme", {detail:theme}));
     }
     if (b.matches('[role="tab"]') && b.closest("[data-rgl-tabs]")) selectTab(b);
     const group = b.closest("[data-rgl-segmented]");
@@ -94,12 +101,12 @@ export function installUI() {
       const source = document.getElementById(b.dataset.rglCopy);
       const region = document.querySelector("[data-rgl-toasts], #notice");
       if (!source || !region) return;
-      const de = root.lang === "de";
+      const labels = controlCopy[root.lang] || controlCopy.en;
       Promise.resolve().then(()=>navigator.clipboard.writeText(source.textContent)).then(()=>{
         b.classList.add("rgl-copied");
         setTimeout(()=>b.classList.remove("rgl-copied"),1500);
-        toast(region,de ? "Kopiert." : "Copied.");
-      }).catch(()=>toast(region,de ? "Bitte Text markieren und kopieren." : "Please select and copy the text.","danger"));
+        toast(region,labels[2]);
+      }).catch(()=>toast(region,labels[3],"danger"));
     }
   });
   document.addEventListener("focusin",event=>{
