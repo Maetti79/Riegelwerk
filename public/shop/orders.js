@@ -39,17 +39,48 @@ export function shopOrders({context, r, s, query, lang, items, A, T, L, t, money
     return '<section class="wrap page narrow"><div class="eyebrow">' + t("receipt") + '</div><h1>' + t("thanks") + '</h1><section class="panel"><h2>' + esc(o.id) + '</h2><p>' + i18n.date(o.created) + ' · ' + t(o.status) + '</p>' + o.items.map(x => '<div class="receipt-line"><span>' + esc(x.name) + ' × ' + x.qty + '</span>' + money(x.price * x.qty) + '</div>').join("") + '<div class="total"><b>' + t("sum") + '</b><b>' + money(o.total) + '</b></div><p>' + t("demoNote") + '</p>'+invoice+'' + A("account", t("goAccount"), "btn") + '</section></section>';
   }
   function account() {
-    const authLink = '<a class="btn primary" target="_top" href="/signin-with-chatgpt?return_to=' + encodeURIComponent(L(query.next==="checkout"?"checkout":r.name === "register" ? "register" : "account")) + '">' + t("authGo") + '</a>';
-    let body = "";
-    if (r.name === "register" && s.identity.signed) body = '<p>' + t("signupInfo") + '</p><form data-form="register" class="stack">' + formInput("name", "name", "text", s.profile?.name || "", 'required minlength="2" autocomplete="name"') + '<p>' + esc(s.identity.email) + '</p><button class="btn primary">' + t("saveProfile") + '</button></form>';else if (!s.identity.signed) body = '<p>' + t("authInfo") + '</p>' + authLink + ' ' + (r.name === "register" ? T("login", "btn") : T("register", "btn"));else body = '<p>' + t("signed") + ' <b>' + esc(s.identity.email) + '</b></p>' + (s.profile ? '<h2>' + esc(s.profile.name) + '</h2>' : A("register", t("accountNew"), "btn primary")) + ' <a class="btn" target="_top" href="/signout-with-chatgpt?return_to=' + encodeURIComponent(L("home")) + '">' + t("signout") + '</a>';
-    if(context.native && !s.identity.signed){
-      const signup=r.name==="register";
-      body='<form data-form="'+(signup?"signup":"login")+'" class="stack">'+(signup?formInput("name","name","text","","required minlength=2 maxlength=100 autocomplete=name"):"")+formInput("email","email","email","","required autocomplete=email")+formInput("password","password","password","",signup?'required minlength=12 autocomplete=new-password':'required autocomplete=current-password')+'<button class="btn primary">'+t(signup?"register":"login")+'</button></form><p>'+'<a class="under" href="'+L(signup?"login":"register")+(context.query?.next==="checkout"?"?next=checkout":"")+'">'+t(signup?"login":"register")+'</a>'+'</p>';
-    }else if(context.native && s.identity.signed && r.name!=="register"){
-      body='<p>'+esc(s.identity.email)+'</p><h2>'+esc(s.profile?.name)+'</h2>'+T("register","btn")+' <button class="btn" data-act="logout">'+t("signout")+'</button>';
+    const {signed, admin, email} = s.identity;
+    const signup = r.name === "register";
+    const next = query.next === "checkout" ? "checkout" : signup ? "register" : "account";
+    const actions = content => '<div class="account-actions">' + content + '</div>';
+    let body;
+    if (signed && signup) {
+      body = '<p>' + t("signupInfo") + '</p><form data-form="register" class="stack">' +
+        formInput("name", "name", "text", s.profile?.name || "", 'required minlength="2" autocomplete="name"') +
+        '<p class="account-email">' + esc(email) + '</p><button class="btn primary">' + t("saveProfile") + '</button></form>';
+    } else if (signed) {
+      const profile = s.profile?.name ? '<h2>' + esc(s.profile.name) + '</h2>' : "";
+      const edit = context.native ? T("register", "btn") :
+        s.profile ? "" : A("register", t("accountNew"), "btn primary");
+      const signout = context.native ? '<button class="btn" data-act="logout">' + t("signout") + '</button>' :
+        '<a class="btn" target="_top" href="/signout-with-chatgpt?return_to=' + encodeURIComponent(L("home")) + '">' + t("signout") + '</a>';
+      body = '<div class="account-identity">' + profile + '<p>' + t("signed") +
+        ' <strong class="account-email">' + esc(email) + '</strong></p></div>' + actions(edit + signout);
+      if (context.native && r.name === "account") {
+        body += '<form class="stack account-security" data-form="passkey"><h3>' + t("addPasskey") + '</h3>' +
+          formInput("password", "password", "password", "", "required autocomplete=current-password") +
+          '<button class="btn">' + t("addPasskey") + '</button></form>';
+      }
+    } else if (context.native) {
+      body = '<form data-form="' + (signup ? "signup" : "login") + '" class="stack">' +
+        (signup ? formInput("name","name","text","","required minlength=2 maxlength=100 autocomplete=name") : "") +
+        formInput("email","email","email","","required autocomplete=email") +
+        formInput("password","password","password","",signup ? "required minlength=12 autocomplete=new-password" : "required autocomplete=current-password") +
+        '<button class="btn primary">' + t(signup ? "register" : "login") + '</button></form>' +
+        '<p><a class="under" href="' + L(signup ? "login" : "register") + (query.next === "checkout" ? "?next=checkout" : "") +
+        '">' + t(signup ? "login" : "register") + '</a></p>';
+    } else {
+      const signin = '<a class="btn primary" target="_top" href="/signin-with-chatgpt?return_to=' +
+        encodeURIComponent(L(next)) + '">' + t("authGo") + '</a>';
+      body = '<p>' + t("authInfo") + '</p>' + actions(signin + T(signup ? "login" : "register", "btn"));
     }
-    if(context.native&&s.identity.signed&&r.name==="account")body+='<form class="stack" data-form="passkey"><h3>'+t("addPasskey")+'</h3>'+formInput("password","password","password","","required autocomplete=current-password")+'<button class="btn">'+t("addPasskey")+'</button></form>';
-    return '<section class="wrap page narrow"><h1>' + t(r.name) + '</h1><div class="panel">' + body + (s.identity.admin ? '<p>' + T("admin", "under") + ' · ' + T("editor", "under") + '</p>' : "") + '</div>' + (r.name === "account" ? '<h2 class="related-title">' + t("orders") + '</h2>' + (s.orders.map(orderCard).join("") || '<p>' + t("noOrders") + '</p>') : "") + '</section>';
+    const management = admin ? '<nav class="account-management" aria-label="' + esc(t("admin")) + '">' +
+      T("admin", "under") + T("editor", "under") + '</nav>' : "";
+    const orders = r.name === "account" ? '<section class="account-orders"><h2>' + t("orders") + '</h2>' +
+      (s.orders.length ? '<div>' + s.orders.map(orderCard).join("") + '</div>' :
+        '<div class="account-orders-empty">' + icon("bag") + '<p>' + t("noOrders") + '</p></div>') + '</section>' : "";
+    return '<section class="wrap page narrow account-page"><h1>' + t(r.name) + '</h1><div class="panel account-panel">' +
+      body + management + '</div>' + orders + '</section>';
   }
   return {cart, checkout, receipt, account};
 }
