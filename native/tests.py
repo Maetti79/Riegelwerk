@@ -140,6 +140,23 @@ end
 """)
         self.assertEqual(subprocess.check_output([BIN, "run", src, "Main.count"]), b"5\n")
 
+    def test_unknown_access_policy_stops_startup(self):
+        app = self.dir / "app.json"
+        config = {"actions": {"change": "Example.change"},
+                  "actionInfo": {"change": {"access": "administrator"}}}
+        app.write_text(json.dumps(config))
+        proc = subprocess.run([BIN, "serve", app, "--data", self.dir, "--port", "0"],
+                              capture_output=True, timeout=5)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn(b"Unknown action access rule", proc.stderr)
+
+    def test_public_manifest_requires_sandbox(self):
+        proc = subprocess.run([BIN, "serve", EXAMPLE / "app.json", "--data", self.dir,
+                               "--host", "0.0.0.0", "--port", "0"],
+                              capture_output=True, timeout=5)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn(b"--sandbox", proc.stderr)
+
     def test_two_clients_http_and_restart(self):
         manifest = EXAMPLE / "app.json"
         with serving(manifest, self.dir) as port:
@@ -195,6 +212,22 @@ end
             self.assertEqual((self.dir/"files"/stored).read_bytes(),raw)
             self.assertEqual(req(port,"/exports/demo")[0],403)
             self.assertEqual(req(port,"/exports/demo",admin=True)[0],404)
+
+    def test_manifest_actions_share_http_websocket_and_mcp(self):
+        with serving(EXAMPLE / "app.json",self.dir) as port:
+            args={"id":"ripple","qty":2}
+            status,result=req(port,"/api/v1/actions/quote",args)
+            self.assertEqual((status,result["value"]),(200,6800))
+            self.assertEqual(req(port,"/api/v1/actions/price",{})[0],403)
+            self.assertTrue(any(d["name"]=="quote" for d in req(port,"/api/v1/actions")[1]["actions"]))
+            msg={"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"quote","arguments":args}}
+            request=urllib.request.Request(f"http://127.0.0.1:{port}/mcp",data=json.dumps(msg).encode(),headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream"})
+            with urllib.request.urlopen(request) as resp:self.assertEqual(json.load(resp)["result"]["structuredContent"]["value"],6800)
+            peer=Peer(port)
+            try:
+                peer.send({"type":"action","seq":1,"name":"quote","input":args})
+                self.assertEqual(peer.read()["result"],6800)
+            finally:peer.close()
 
     def test_tools(self):
         class Provider(BaseHTTPRequestHandler):

@@ -110,9 +110,28 @@ Json action(App &app, const Json &msg, bool admin) {
   auto actions = app.config.value("actions", Json::object());
   if (!actions.contains(name))
     throw RequestError(404, "Unknown action");
+  if (app.config.value("actionInfo", Json::object())
+              .value(name, Json::object())
+              .value("access", "handler") == "admin" &&
+      !admin)
+    throw RequestError(403, "adminOnly");
   auto r = app.execute(actions.at(name),
                        Json::array({msg.value("input", Json(nullptr))}), admin);
   return r.value;
+}
+Json appCatalog(const App &app) {
+  Json out = Json::array();
+  auto info = app.config.value("actionInfo", Json::object());
+  auto actions = app.config.value("actions", Json::object());
+  for (const auto &[name, target] : actions.items()) {
+    auto op = info.value(name, Json::object());
+    out.push_back({{"name", name},
+                   {"description", op.value("description", name)},
+                   {"kind", op.value("kind", "action")},
+                   {"access", op.value("access", "handler")},
+                   {"inputSchema", {{"type", "object"}}}});
+  }
+  return out;
 }
 std::string uploaded(const Req &req) {
   auto type = value(req[http::field::content_type]);
@@ -162,7 +181,7 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
   auto path = target.substr(0, split), method = value(req.method_string());
   if (method == "POST")
     origin(req, tls);
-  if (app.shop && path == "/mcp") {
+  if (path == "/mcp") {
     const auto host = value(req[http::field::host]);
     const auto expected = (tls ? "https://" : "http://") + host;
     auto conf = app.settings.value("publicOrigin", "");
@@ -193,11 +212,22 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
       throw RequestError(400, "version");
     auto auth = value(req[http::field::authorization]);
     auto token = Formwerk::tokenFromCookie(value(req[http::field::cookie]));
-    if (auth.starts_with("Bearer ")) {
+    if (app.shop && auth.starts_with("Bearer ")) {
       token = auth.substr(7);
       app.shop->session(token, false);
     }
-    auto result = app.shop->mcp(req.body(), token, tls, peer, auth);
+    auto result =
+        app.shop ? app.shop->mcp(req.body(), token, tls, peer, auth)
+                 : mcpRequest(app, req.body(), appCatalog(app),
+                              [&](const std::string &name, Json args) {
+                                Reply r;
+                                r.value = {{"value",
+                                            action(app,
+                                                   {{"name", name},
+                                                    {"input", std::move(args)}},
+                                                   authorized(req))}};
+                                return r;
+                              });
     auto res = response(result.status, "application/json",
                         result.bytes ? *result.bytes : result.value.dump());
     for (const auto &[key, v] : result.headers)
@@ -255,6 +285,22 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
     for (const auto &[key, v] : result.headers)
       res.set(key, v);
     return res;
+  }
+  if (!app.shop && method == "GET" && path == "/api/v1/actions")
+    return response(200, "application/json",
+                    Json{{"actions", appCatalog(app)}}.dump());
+  if (!app.shop && method == "POST" && path.starts_with("/api/v1/actions/")) {
+    if (!value(req[http::field::content_type]).starts_with("application/json"))
+      throw RequestError(415, "form");
+    auto args = Json::parse(req.body(), nullptr, false);
+    if (!args.is_object())
+      throw RequestError(400, "form");
+    return response(200, "application/json",
+                    Json{{"value", action(app,
+                                          {{"name", path.substr(16)},
+                                           {"input", std::move(args)}},
+                                          authorized(req))}}
+                        .dump());
   }
   if (method == "POST" && path == "/api/action") {
     auto body = Json::parse(req.body(), nullptr, false);
@@ -466,14 +512,15 @@ void serve(App &app, const std::string &host, unsigned short port,
     if (SSL_CTX_check_private_key(ctx) != 1)
       throw std::runtime_error("Certificate and key do not match");
   }
-  if (app.shop && !restricted && !asio::ip::make_address(host).is_loopback())
-    throw std::runtime_error("Public storefront requires --sandbox PROJECT");
-  if (app.shop && !tls && !asio::ip::make_address(host).is_loopback())
+  const auto bindAddress = asio::ip::make_address(host);
+  if (!restricted && !bindAddress.is_loopback())
+    throw std::runtime_error("Public listeners require --sandbox PROJECT");
+  if (!tls && !bindAddress.is_loopback())
     throw std::runtime_error(
-        "Public storefront listeners require TLS certificates");
+        "Public listeners require TLS certificates");
   asio::io_context io;
   tcp::acceptor acceptor(io);
-  tcp::endpoint address(asio::ip::make_address(host), port);
+  tcp::endpoint address(bindAddress, port);
   acceptor.open(address.protocol());
   acceptor.set_option(tcp::acceptor::reuse_address(true));
   acceptor.bind(address);

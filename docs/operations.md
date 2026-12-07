@@ -47,7 +47,7 @@ Die einmalige Initialisierung erzeugt ein zufälliges 256-Bit-`appSecret`. Ergä
 
 Lege Zertifikatskette und privaten TLS-Schlüssel als `private/chain.pem` und `private/server.key` ab. Installiere die Unit, führe `systemctl daemon-reload` und `systemctl enable --now webassembler` aus. HTTPS und WSS teilen Port 8443. Netzwerk-Clients müssen TLS 1.3 und die hybride Gruppe X25519MLKEM768 unterstützen. Die Authentisierung des Servers hängt zusätzlich vom verwendeten Zertifikat ab.
 
-Der externe Listener verlangt die Linux-Dateisandbox. Ohne Landlock ABI 3 oder neuer bricht der Start ab. Sie erlaubt das Lesen des Projekts, Schreiben in `/uploads` und im privaten `/tmp` sowie die benötigten Systembibliotheken, Fontdateien, CA-/DNS-Daten, Systemprogramme und Geräte. Die Unit ergänzt ein schreibgeschütztes System, private Geräte und einen Dienst ohne Linux-Capabilities. Für Serverdateien ist ausschließlich die exakte URL-Zuordnung in `publicFiles` vorgesehen. Ein neues Dokument in einem Asset-Ordner wird dadurch nicht automatisch öffentlich. Bild-URLs benötigen einen registrierten Upload. Rechnungen, Logs und Aufnahmen befinden sich außerhalb der öffentlichen Zuordnung. Beim Lesen öffnet der Server die Pfadteile ohne Symlink-Folgen und liefert nur reguläre Dateien mit einem Hardlink aus.
+Auch eigene WA-Anwendungen verlangen für einen Listener außerhalb von Loopback TLS 1.3 und die Linux-Dateisandbox. Ohne Landlock ABI 3 oder neuer bricht der Start ab. Sie erlaubt das Lesen des Projekts, Schreiben in `/uploads` und im privaten `/tmp` sowie die benötigten Systembibliotheken, Fontdateien, CA-/DNS-Daten, Systemprogramme und Geräte. Die Unit ergänzt ein schreibgeschütztes System, private Geräte und einen Dienst ohne Linux-Capabilities. Für Serverdateien ist ausschließlich die exakte URL-Zuordnung in `publicFiles` vorgesehen. Ein neues Dokument in einem Asset-Ordner wird dadurch nicht automatisch öffentlich. Bild-URLs benötigen einen registrierten Upload. Rechnungen, Logs und Aufnahmen befinden sich außerhalb der öffentlichen Zuordnung. Beim Lesen öffnet der Server die Pfadteile ohne Symlink-Folgen und liefert nur reguläre Dateien mit einem Hardlink aus.
 
 ## Daten, Konten und Fehler
 
@@ -60,3 +60,9 @@ Der externe Listener verlangt die Linux-Dateisandbox. Ohne Landlock ABI 3 oder n
 * `shop/assets.json` steuert die Asset-Version. Beim Release erhöhen und den Prozess neu starten bzw. den Worker neu bauen. Der HTML-Einstieg und die Modulbasis wechseln gemeinsam, etwa zu `/v/5/ui/app.js?v=5`. Auch relative Imports erhalten dadurch neue Cache-Schlüssel.
 
 [WebAuthn](https://www.w3.org/TR/webauthn-3/) · [ML-KEM / FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) · [Argon2 / RFC 9106](https://www.rfc-editor.org/rfc/rfc9106) · [Linux Landlock](https://docs.kernel.org/userspace-api/landlock.html)
+
+## PDF und SMTP im eigenen WA-Programm
+
+`pdf.invoice(path, invoice)` schreibt eine PDF-Datei in den privaten Dateispeicher. Die Rechnungsdaten enthalten `number`, `date`, `order`, `name`, `street`, `postal`, `city`, `country`, `items` und `total`. Jede Position hat `name`, `qty` und den Einzelpreis `price` in Cent. Der Aussteller kommt aus der privaten Konfiguration. Die Funktion berechnet die Summe in Cent und lehnt eine abweichende übermittelte Gesamtsumme ab.
+
+`mail.send("office", subject, text)` versendet eine Textnachricht. Der Betreiber ordnet dem Alias in `smtp.recipients` eine feste Mailadresse zu. Die gesonderte Shop-Aktion für Kundenrechnungen verwendet ausschließlich die gespeicherte Kontoadresse und hängt das PDF an. SMTP-Aktionen mit externen Seiteneffekten lassen sich in registrierten WA-Jobs ausführen.

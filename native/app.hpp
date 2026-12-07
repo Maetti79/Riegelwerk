@@ -62,7 +62,11 @@ public:
 };
 std::string readPublicFile(const fs::path &base, const fs::path &relative,
                            size_t limit = 8 * 1024 * 1024);
+using OperationCall = std::function<Reply(const std::string &, Json)>;
+Reply mcpRequest(App &, const std::string &, const Json &,
+                 const OperationCall &);
 std::string transcodeRecording(const std::string &, const std::string &);
+Json documentCapability(App &, const std::string &, const Json &);
 Json integration(App &, const std::string &, const Json &);
 void serve(App &, const std::string &host, unsigned short port,
            const std::string &cert = "", const std::string &key = "",

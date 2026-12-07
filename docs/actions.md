@@ -46,3 +46,7 @@ Für Desktop-Clients startet das gleiche Binary einen lokalen stdio-Client. Er v
 Die beiden Secrets `WA_MCP_EMAIL` und `WA_MCP_PASSWORD` im Prozesskontext dieses Clients hinterlegen. Erst der ausdrückliche Aufruf von `account.register` (Argument `name`), `account.login` oder `passkey.enroll` sendet sie im TLS-geschützten Authorization-Header. Gäste können ohne Zugangsdaten beginnen. Ein direkter HTTP-MCP-Client benötigt für einen mehrstufigen Einkauf einen Cookie-Speicher oder eine zuvor ausgestellte Shop-Sitzung. Ein MCP-Host mit ausschließlicher OAuth-Unterstützung benötigt eine gesonderte OAuth-Anbindung. Der integrierte stdio-Client funktioniert ohne Node.
 
 [Protokoll und Transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+
+## Eigene native WA-Anwendungen
+
+Auch ein Manifest ohne Shop bekommt HTTP-API, WebSocket und MCP. Jede Operation unter `actions` verweist auf eine WA-Methode mit einem Eingabeobjekt. Optional beschreibt `actionInfo` den Zweck, die Art und die Zugriffsregel. `access: "admin"` setzt die Rollenprüfung vor allen drei Transporten durch. Der Handler prüft die fachlichen Felder. Das Beispiel `examples/catalog/app.json` veröffentlicht `quote` und schützt seine Preisänderung und Exporte.

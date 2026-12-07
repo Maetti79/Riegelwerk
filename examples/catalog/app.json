@@ -41,5 +41,25 @@
     "/img/ripple.webp": "../../public/img/ripple.webp",
     "/assets/catalog.css": "assets/catalog.css",
     "/assets/catalog.js": "assets/catalog.js"
+  },
+  "actionInfo": {
+    "quote": {
+      "kind": "query",
+      "description": "Calculate the current total for a catalog item."
+    },
+    "price": {
+      "access": "admin",
+      "description": "Change a catalog price."
+    },
+    "export": {
+      "kind": "task",
+      "access": "admin",
+      "description": "Queue a catalog export."
+    },
+    "job": {
+      "access": "admin",
+      "kind": "query",
+      "description": "Read the catalog task status."
+    }
   }
 }

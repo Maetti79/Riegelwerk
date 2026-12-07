@@ -100,7 +100,8 @@ std::string pdf(const Json &d) {
          money(row.at("qty").get<int64_t>() * row.at("price").get<int64_t>()));
   y += 15;
   line("Gesamt / Total   " + money(d.at("total")), 16);
-  line("Demobestellung / Demo order", 10);
+  if (d.value("mode", "") == "demo")
+    line("Demobestellung / Demo order", 10);
   cairo_show_page(c);
   auto rc = cairo_status(c);
   cairo_destroy(c);
@@ -157,23 +158,16 @@ Json Formwerk::invoiceAction(const CustomerSession &me, const std::string &op,
       .row();
   return task;
 }
-Json Formwerk::deliverInvoice(const std::string &id) {
-  auto d = loadInvoice(app, id, "", true);
-  const auto &smtp = app.settings.at("smtp");
-  std::string url = smtp.at("url"), sender = smtp.at("from"), recipient;
-  {
-    Connection c(app.data / "wa.sqlite");
-    Query q(c.db,
-            "SELECT u.id,u.contact FROM purchases p JOIN customer_accounts u "
-            "ON p.owner='u:'||u.id WHERE p.id=?",
-            {id});
-    if (!q.row())
-      throw std::runtime_error("Recipient missing");
-    recipient = app.vault
-                    ->open("formwerk/account/" + q.text(0) + "/contact/v1",
-                           Json::parse(q.text(1)))
-                    .at("email");
-  }
+namespace {
+Json sendMail(const Json &smtp, const std::string &recipient,
+              const std::string &subject, const std::string &body,
+              const std::string &msgId, const std::string &attachment = {},
+              const std::string &filename = {}) {
+  std::string url = smtp.at("url"), sender = smtp.at("from");
+  if (subject.empty() || subject.size() > 160 || body.size() > 65536 ||
+      subject.find_first_of("\r\n") != subject.npos ||
+      subject.find('\0') != subject.npos)
+    throw RequestError(400, "form");
   if (!mailbox(sender) || !mailbox(recipient) ||
       !std::regex_match(url, std::regex(R"(smtps?://[a-zA-Z0-9.:-]+/?)")))
     throw std::runtime_error("Invalid SMTP settings");
@@ -200,31 +194,93 @@ Json Formwerk::deliverInvoice(const std::string &id) {
   using List = std::unique_ptr<curl_slist, decltype(&curl_slist_free_all)>;
   List to(curl_slist_append(nullptr, mailTo.c_str()), curl_slist_free_all);
   curl_easy_setopt(h, CURLOPT_MAIL_RCPT, to.get());
-  std::string number = d.at("number");
   curl_slist *hs = nullptr;
-  for (const auto &v : {"From: " + mailFrom, "To: " + mailTo,
-                        "Subject: Rechnung / Invoice " + number,
-                        "Message-ID: <invoice-" + id + "@" +
-                            sender.substr(sender.find('@') + 1) + ">"})
+  for (const auto &v :
+       {"From: " + mailFrom, "To: " + mailTo, "Subject: " + subject,
+        "Message-ID: <" + msgId + "@" + sender.substr(sender.find('@') + 1) +
+            ">"})
     hs = curl_slist_append(hs, v.c_str());
   List headers(hs, curl_slist_free_all);
   curl_easy_setopt(h, CURLOPT_HTTPHEADER, hs);
   std::unique_ptr<curl_mime, decltype(&curl_mime_free)> mime(curl_mime_init(h),
                                                              curl_mime_free);
   auto text = curl_mime_addpart(mime.get());
-  curl_mime_data(text,
-                 "Ihre Rechnung ist beigefuegt. Your invoice is attached.",
-                 CURL_ZERO_TERMINATED);
+  curl_mime_data(text, body.data(), body.size());
   curl_mime_type(text, "text/plain; charset=UTF-8");
-  auto part = curl_mime_addpart(mime.get());
-  auto doc = pdf(d);
-  curl_mime_data(part, doc.data(), doc.size());
-  curl_mime_type(part, "application/pdf");
-  curl_mime_filename(part, (number + ".pdf").c_str());
-  curl_mime_encoder(part, "base64");
+  if (!attachment.empty()) {
+    auto part = curl_mime_addpart(mime.get());
+    curl_mime_data(part, attachment.data(), attachment.size());
+    curl_mime_type(part, "application/pdf");
+    curl_mime_filename(part, filename.c_str());
+    curl_mime_encoder(part, "base64");
+  }
   curl_easy_setopt(h, CURLOPT_MIMEPOST, mime.get());
   if (curl_easy_perform(h) != CURLE_OK)
     throw std::runtime_error("SMTP delivery failed");
   return {{"delivered", true}};
+}
+} // namespace
+Json documentCapability(App &app, const std::string &op, const Json &args) {
+  if (op == "pdf.invoice") {
+    if (args.size() != 2 || !args[0].is_string() || !args[1].is_object() ||
+        args[1].dump().size() > 65536)
+      throw RequestError(400, "form");
+    auto invoice = args[1];
+    invoice["issuer"] = app.settings.value("invoice", Json::object());
+    if (!invoice.contains("items") || !invoice.at("items").is_array() ||
+        invoice.at("items").size() > 500)
+      throw RequestError(400, "form");
+    int64_t total = 0;
+    for (auto &item : invoice.at("items")) {
+      if (!item.is_object() || !item.contains("name") ||
+          !item["name"].is_string() || !item.contains("qty") ||
+          !item["qty"].is_number_integer() || item["qty"] < 1 ||
+          item["qty"] > 1000000 || !item.contains("price") ||
+          !item["price"].is_number_integer() || item["price"] < 0 ||
+          item["price"] > 1000000000)
+        throw RequestError(400, "form");
+      total += item["qty"].get<int64_t>() * item["price"].get<int64_t>();
+    }
+    if (invoice.contains("total") && invoice["total"] != total)
+      throw RequestError(400, "form");
+    invoice["total"] = total;
+    for (auto k : {"number", "date", "order", "name", "street", "postal",
+                   "city", "country"})
+      if (!invoice.contains(k) || !invoice[k].is_string())
+        throw RequestError(400, "form");
+    return integration(app, "file.write", Json::array({args[0], pdf(invoice)}));
+  }
+  auto cfg = app.settings.value("smtp", Json(nullptr));
+  if (!cfg.is_object() || args.size() != 3 || !args[0].is_string() ||
+      !args[1].is_string() || !args[2].is_string())
+    throw RequestError(400, "mailUnavailable");
+  auto recipients = cfg.value("recipients", Json::object());
+  std::string alias = args.at(0);
+  if (!recipients.contains(alias))
+    throw RequestError(403, "mailUnavailable");
+  return sendMail(cfg, recipients.at(alias), args.at(1), args.at(2),
+                  "wa-" + randomHex(16));
+}
+Json Formwerk::deliverInvoice(const std::string &id) {
+  auto d = loadInvoice(app, id, "", true);
+  const auto &smtp = app.settings.at("smtp");
+  std::string recipient;
+  {
+    Connection c(app.data / "wa.sqlite");
+    Query q(c.db,
+            "SELECT u.id,u.contact FROM purchases p JOIN customer_accounts u "
+            "ON p.owner='u:'||u.id WHERE p.id=?",
+            {id});
+    if (!q.row())
+      throw std::runtime_error("Recipient missing");
+    recipient = app.vault
+                    ->open("formwerk/account/" + q.text(0) + "/contact/v1",
+                           Json::parse(q.text(1)))
+                    .at("email");
+  }
+  auto number = d.at("number").get<std::string>();
+  return sendMail(smtp, recipient, "Rechnung / Invoice " + number,
+                  "Ihre Rechnung ist beigefuegt. Your invoice is attached.",
+                  "invoice-" + id, pdf(d), number + ".pdf");
 }
 } // namespace wa

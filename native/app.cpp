@@ -56,6 +56,17 @@ bool inside(const fs::path &parent, const fs::path &p) {
 App::App(const fs::path &manifest, const fs::path &directory) {
   root = fs::canonical(manifest).parent_path();
   config = Json::parse(readText(manifest));
+  auto actionInfo = config.value("actionInfo", Json::object());
+  auto actions = config.value("actions", Json::object());
+  if (!actionInfo.is_object())
+    throw std::runtime_error("Expected actionInfo object");
+  for (const auto &[name, info] : actionInfo.items()) {
+    if (!actions.contains(name) || !info.is_object())
+      throw std::runtime_error("Invalid actionInfo entry: " + name);
+    auto access = info.value("access", "handler");
+    if (access != "handler" && access != "admin")
+      throw std::runtime_error("Unknown action access rule: " + name);
+  }
   settings = privateSettings();
   if (settings.contains("services"))
     for (const auto &[name, service] : settings.at("services").items())
@@ -420,6 +431,8 @@ Reply App::execute(const std::string &target, const Json &args, bool admin,
                    const std::string *upload, const Host &extra) {
   Reply reply;
   auto host = [&](const std::string &op, const Json &a) -> Json {
+    if (op == "pdf.invoice" || op == "mail.send")
+      return documentCapability(*this, op, a);
     if (op == "mail.invoice" && shop)
       return shop->deliverInvoice(a.at(0));
     if (op == "upload.save") {

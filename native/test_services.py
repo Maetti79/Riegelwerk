@@ -40,7 +40,7 @@ class Services(unittest.TestCase):
                 smtp.socket=tls.wrap_socket(smtp.socket,server_side=True);threading.Thread(target=smtp.serve_forever,daemon=True).start()
                 cfg=tmp/"settings.json";subprocess.run([BIN,"config","init",cfg],check=True)
                 d=json.loads(cfg.read_text());self.assertEqual(cfg.stat().st_mode&0o777,0o600)
-                d.update(invoice={"issuer":"Studio Example","address":"Sample 3","taxId":""},smtp={"url":"smtps://localhost:"+str(smtp.server_address[1]),"from":"studio@example.test","caFile":str(tmp/"ca.pem")})
+                d.update(invoice={"issuer":"Studio Example","address":"Sample 3","taxId":""},smtp={"url":"smtps://localhost:"+str(smtp.server_address[1]),"from":"studio@example.test","caFile":str(tmp/"ca.pem"),"recipients":{"office":"office@example.test"}})
                 cfg.write_text(json.dumps(d));server=Server(tmp,extra_env={"WA_CONFIG":str(cfg)})
                 try:
                     c=Client(server);api=lambda n,p:c.request("/api/v1/actions/"+n,p)
@@ -58,6 +58,20 @@ class Services(unittest.TestCase):
                         time.sleep(.1)
                     self.assertEqual(len(mail),1);self.assertIn(CREDS["email"],mail[0]["To"])
                     self.assertTrue(any(part.get_content_type()=="application/pdf" and part.get_payload(decode=True).startswith(b"%PDF-") for part in mail[0].walk()))
+                    custom=tmp/"custom";custom.mkdir()
+                    (custom/"documents.wa").write_text('class Docs\n  method pdf(input)\n    return pdf.invoice("reports/test.pdf",input)\n  end\n  method send(input)\n    return mail.send(input.alias,"Native test","Test body")\n  end\nend\n')
+                    manifest=custom/"app.json"
+                    manifest.write_text(json.dumps({"sources":["documents.wa"],"routes":{},"actions":{"pdf":"Docs.pdf","send":"Docs.send"}}))
+                    second=Server(custom,manifest=manifest,extra_env={"WA_CONFIG":str(cfg)})
+                    try:
+                        client=Client(second)
+                        invoice=dict(number="INV-1",date="2026-01-01",name="Private Test",order="A-1",street="Test 1",postal="12345",city="Berlin",country="DE",items=[dict(name="Arc",qty=2,price=3400)])
+                        self.assertEqual(client.request("/api/v1/actions/pdf",invoice)[0],200)
+                        self.assertTrue((second.data/"files/reports/test.pdf").read_bytes().startswith(b"%PDF-"))
+                        self.assertEqual(client.request("/api/v1/actions/send",{"alias":"missing"})[0],403)
+                        self.assertEqual(client.request("/api/v1/actions/send",{"alias":"office"})[0],200)
+                        self.assertEqual(len(mail),2);self.assertIn("office@example.test",mail[1]["To"])
+                    finally:second.close()
                 finally:server.close();smtp.shutdown()
 
     def test_private_audio_and_video_recordings(self):

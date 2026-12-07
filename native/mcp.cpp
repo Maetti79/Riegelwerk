@@ -1,4 +1,5 @@
 #include "formwerk.hpp"
+#include <algorithm>
 
 namespace wa {
 std::string decode64(const std::string &);
@@ -18,9 +19,8 @@ const std::string current = "2025-11-25";
 bool mcpVersion(const std::string &v) {
   return v == "2025-03-26" || v == "2025-06-18" || v == current;
 }
-Reply Formwerk::mcp(const std::string &body, const std::string &token,
-                    bool secure, const std::string &peer,
-                    const std::string &authorization) {
+Reply mcpRequest(App &app, const std::string &body, const Json &catalog,
+                 const OperationCall &call) {
   const auto msg = Json::parse(body, nullptr, false);
   if (msg.is_discarded())
     return error(nullptr, -32700, "Parse error", 400);
@@ -47,17 +47,17 @@ Reply Formwerk::mcp(const std::string &body, const std::string &token,
         !p.contains("clientInfo") || !p["clientInfo"].is_object())
       return error(id, -32602, "Invalid initialize params");
     std::string v = p["protocolVersion"];
-    return rpc(id, "result",
-               {{"protocolVersion", mcpVersion(v) ? v : current},
-                {"capabilities", {{"tools", Json::object()}}},
-                {"serverInfo",
-                 {{"name", "webassembler-formwerk"}, {"version", "0.4.0"}}}});
+    return rpc(
+        id, "result",
+        {{"protocolVersion", mcpVersion(v) ? v : current},
+         {"capabilities", {{"tools", Json::object()}}},
+         {"serverInfo", {{"name", "webassembler"}, {"version", "0.4.0"}}}});
   }
   if (method == "ping")
     return rpc(id, "result", Json::object());
   if (method == "tools/list") {
     Json tools = Json::array();
-    for (auto &x : catalog(true)) {
+    for (auto x : catalog) {
       tools.push_back({{"name", x["name"]},
                        {"description", x["description"]},
                        {"inputSchema", x["inputSchema"]},
@@ -70,28 +70,15 @@ Reply Formwerk::mcp(const std::string &body, const std::string &token,
   if (method != "tools/call")
     return error(id, -32601, "Method not found");
   if (!p.contains("name") || !p["name"].is_string() ||
-      !operations.contains(p["name"].get<std::string>()))
+      std::none_of(catalog.begin(), catalog.end(),
+                   [&](const Json &op) { return op.at("name") == p["name"]; }))
     return error(id, -32602, "Unknown tool");
   auto name = p.at("name").get<std::string>();
   auto args = p.value("arguments", Json::object());
   if (!args.is_object())
     return error(id, -32602, "Expected object arguments");
   try {
-    if (name == "account.register" || name == "account.login" ||
-        name == "passkey.enroll") {
-      if (args.contains("email") || args.contains("password"))
-        throw RequestError(400, "useClientCredentials");
-      if (!authorization.starts_with("Basic ") || authorization.size() > 2048)
-        throw RequestError(401, "configureClientCredentials");
-      auto basic = decode64(authorization.substr(6));
-      auto pos = basic.find(':');
-      if (pos == basic.npos)
-        throw RequestError(400, "credentialsRequired");
-      args["email"] = basic.substr(0, pos);
-      args["password"] = basic.substr(pos + 1);
-    }
-    auto me = session(token, true);
-    auto called = perform(me, name, args, secure, peer);
+    auto called = call(name, std::move(args));
     Json value = {{"value", called.value.at("value")}};
     auto r = rpc(
         id, "result",
@@ -99,8 +86,6 @@ Reply Formwerk::mcp(const std::string &body, const std::string &token,
          {"content", Json::array({{{"type", "text"}, {"text", value.dump()}}})},
          {"isError", false}});
     r.headers = std::move(called.headers);
-    if (me.fresh && !r.headers.contains("Set-Cookie"))
-      r.headers["Set-Cookie"] = cookie(me.token, secure);
     return r;
   } catch (const RequestError &err) {
     Json detail = app.failure(err, "mcp");
@@ -117,5 +102,31 @@ Reply Formwerk::mcp(const std::string &body, const std::string &token,
         id, "error",
         {{"code", -32603}, {"message", "Internal error"}, {"data", detail}});
   }
+}
+Reply Formwerk::mcp(const std::string &body, const std::string &token,
+                    bool secure, const std::string &peer,
+                    const std::string &authorization) {
+  return mcpRequest(app, body, catalog(true),
+                    [&](const std::string &name, Json args) {
+                      if (name == "account.register" ||
+                          name == "account.login" || name == "passkey.enroll") {
+                        if (args.contains("email") || args.contains("password"))
+                          throw RequestError(400, "useClientCredentials");
+                        if (!authorization.starts_with("Basic ") ||
+                            authorization.size() > 2048)
+                          throw RequestError(401, "configureClientCredentials");
+                        auto basic = decode64(authorization.substr(6));
+                        auto pos = basic.find(':');
+                        if (pos == basic.npos)
+                          throw RequestError(400, "credentialsRequired");
+                        args["email"] = basic.substr(0, pos);
+                        args["password"] = basic.substr(pos + 1);
+                      }
+                      auto me = session(token, true);
+                      auto called = perform(me, name, args, secure, peer);
+                      if (me.fresh && !called.headers.contains("Set-Cookie"))
+                        called.headers["Set-Cookie"] = cookie(me.token, secure);
+                      return called;
+                    });
 }
 } // namespace wa
