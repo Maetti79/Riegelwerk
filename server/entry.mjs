@@ -30,7 +30,7 @@ function contentViews() {
         }
       });
       const pages = {};
-      for (const [target, cls, args] of [["hero", "HeroCopy", []], ["faq", "ServicePage", []], ["developers", "DeveloperPage", [false]], ...["imprint", "terms", "privacy"].map(name => [name, "InfoPage", [name]])]) {
+      for (const [target, cls, args] of [["hero", "HeroCopy", []], ["faq", "ServicePage", []], ["developers", "DeveloperPage", [false]], ["frameworkStory", "FrameworkStory", [false]], ...["imprint", "terms", "privacy"].map(name => [name, "InfoPage", [name]])]) {
         pages[target] = renderComponent(await vm.invoke(await vm.object(cls, []), "show", args));
       }
       result[lang] = pages;

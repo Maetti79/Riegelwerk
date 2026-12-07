@@ -78,6 +78,7 @@ Json Formwerk::renderContent() const {
       return html;
     };
     out[lang]["hero"] = show("HeroCopy.show");
+    out[lang]["frameworkStory"] = show("FrameworkStory.show", Json::array({true}));
     out[lang]["developers"] = show("DeveloperPage.show", Json::array({true}));
     out[lang]["faq"] = show("ServicePage.show");
     for (std::string key : {"imprint", "terms", "privacy"})
@@ -175,6 +176,8 @@ Reply Formwerk::page(const CustomerSession &me, const std::string &path,
       intro += "<a href=\"/" + lang + "/" +
                (lang == "de" ? "objekt/" : "object/") + esc(product.at("id")) +
                "\">" + esc(product.at("name")) + "</a> ";
+  if (name == "home")
+    intro += "<section id=\"webassembler\">" + content.at(lang).at("frameworkStory").get<std::string>() + "</section>";
   if (name == "product")
     for (auto &p : state.at("products"))
       if (p.at("id") == id)

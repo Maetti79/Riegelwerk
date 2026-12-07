@@ -911,3 +911,10 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 .developer-page, .dev-card { display:grid; gap:var(--gap, 1rem); }
 .developer-page > h1, .dev-card > :is(h2,p) { margin:0; }
 .dev-card code { overflow-wrap:anywhere; font-family:var(--wa-font-mono); }
+
+.framework-story { padding-block:clamp(2rem,6vw,5rem); scroll-margin-top:5rem; }
+.story-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap:clamp(1.5rem,5vw,4rem); align-items:start; }
+.story-intro { display:grid; gap:1rem; }
+.story-intro > :is(h2,p) { margin:0; }
+.framework-story .kit-actions { margin-top:1.5rem; }
+.hero-copy > .under { display:inline-flex; width:fit-content; min-height:44px; padding:0; margin:.25rem 0 0; border:0; background:transparent; color:var(--ink); text-decoration:underline; }

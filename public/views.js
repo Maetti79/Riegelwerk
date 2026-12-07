@@ -64,6 +64,15 @@ export function view(context) {
   function infos() {
     return '<section class="wrap page narrow"><h1>' + esc(t(r.name)) + '</h1>' + context.views[lang][r.name] + '</section>';
   }
+  function frameworkStory() {
+    const source = sourceRepository + "/blob/main/shop/";
+    const product = items.find(item => item.active);
+    const tryProduct = product ? A("product", esc(t("tryItem")), "under", product.id) : "";
+    return '<section class="wrap framework-story" id="webassembler">' + context.views[lang].frameworkStory +
+      '<div class="kit-actions">' + tryProduct + T("developers", "under") +
+      '<a class="under" href="' + source + 'shop.wa">' + esc(t("sourceShop")) + '</a><a class="under" href="' +
+      source + 'views.wa">' + esc(t("sourceViews")) + '</a></div></section>';
+  }
   function missing() {
     return '<section class="wrap page narrow"><h1>' + t("missing") + '</h1>' + T("catalog", "btn primary") + '</section>';
   }
@@ -75,7 +84,7 @@ export function view(context) {
   function content() {
     switch (r.name) {
       case "home":
-        return hero() + catalog(true);
+        return hero() + catalog(true) + frameworkStory();
       case "passkey":return '<section class="wrap page narrow"><h1>Passkey</h1><p>'+t("passkeyConfirm")+'</p><button class="btn primary" data-act="confirmPasskey">'+t("confirm")+'</button></section>';
       case "developers": {
         const docs = sourceRepository + "/blob/main/docs/actions.md";
