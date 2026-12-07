@@ -766,3 +766,83 @@ body:has(.footer[data-mode=fixed]) main {
 }
 
 .export-actions { margin-top: calc(var(--gap) * 2); flex-wrap: wrap; }
+
+/* Reference shop mappings. CSS properties set in the layout editor take precedence. */
+:root {
+  --ink:var(--wa-foreground); --paper:var(--wa-background); --surface:var(--wa-muted);
+  --accent:var(--wa-brand-blue); --muted:var(--wa-muted-foreground); --line:var(--wa-border);
+  --radius:var(--wa-radius); --font:var(--wa-font-sans); --gutter:32px; --elevation:var(--wa-shadow-pop);
+}
+.site-header { background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(10px); }
+.wrap { max-width:1200px; }
+.header-inner { min-height:56px;height:auto;padding-block:8px; }
+.wordmark { font-weight:600;letter-spacing:-.02em;font-size:19px; }
+.brand-mark { width:28px;height:28px; }
+.brand-product { display:block;margin-top:3px;font-size:9px;line-height:1.2;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:var(--muted); }
+.head-tools { gap:8px; }
+.hero-copy { background:var(--wa-card);border:1px solid var(--line);border-radius:16px 0 0 16px; }
+.hero-photo { border-radius:0 16px 16px 0; }
+.hero h1 { font-weight:600;letter-spacing:-.035em;line-height:.98; }
+.hero h1 em { font:inherit;color:var(--wa-accent-foreground); }
+.button,.btn,.upload-control { border-radius:999px;min-height:36px;font-weight:500;font-size:.875rem; }
+.primary { background:var(--ink);border-color:var(--ink);color:var(--paper); }
+.panel,fieldset,.preview-panel,.window,.kit-dialog { background:var(--wa-card); }
+.field input,.field select,.field textarea,.add-row input { background-color:var(--wa-card);border-color:var(--wa-input);border-radius:10px; }
+.crumb,.price,.table-product,.count { font-variant-numeric:tabular-nums; }
+.card { min-width:0;background:var(--wa-card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden; }
+.card .product-image { border-radius:0; }
+.card-info { padding:14px 16px; }
+.table-product { display:inline-flex;align-items:center;gap:12px;text-align:left; }
+.table-product-photo { width:52px;height:52px;object-fit:cover;border-radius:8px; }
+.collection h1,.section-title h2,.kit-title h1,.kit-section h2 { font-weight:600;letter-spacing:-.035em; }
+.collection .search-form { max-width:36rem; margin-block:20px; }
+.filter-row { flex-wrap:wrap; }.filter-row .view-choice { margin:0; }
+.wa-table-wrap thead th { text-align:left; }.collection .wa-table td:last-child,.collection .wa-table thead th:last-child { text-align:right; }
+.footer { background:var(--wa-card); }
+.footer-tour { color:inherit;text-align:start;padding:0;width:fit-content;font:inherit; }
+.footer-tour:hover { color:var(--wa-accent-foreground);text-decoration:underline; }
+.loading-overlay { background:color-mix(in srgb,var(--paper) 74%,transparent);backdrop-filter:blur(3px); }
+.window::backdrop,.kit-dialog::backdrop { background:var(--wa-scrim); }
+.inline-error { color:var(--wa-destructive); }
+.kit.wrap { max-width:1200px;grid-template-columns:220px minmax(0,1fr);gap:32px;padding-block:32px 64px; }
+.kit-body { min-width:0; }
+.kit-side { top:76px;background:var(--wa-sidebar);border:1px solid var(--line);border-radius:var(--radius);padding:20px 12px; }
+.kit-side .wa-t-eyebrow,.wa-drawer .wa-t-eyebrow { margin:4px 10px 12px; }
+.kit-side nav,.wa-drawer nav { display:grid;gap:2px;margin-bottom:16px; }
+.kit-side nav button,.wa-drawer nav button { border:0;background:none;color:var(--muted);padding:9px 10px;font-size:14px; }
+.kit-side nav button[aria-current],.wa-drawer nav button[aria-current]{background:var(--wa-accent);color:var(--ink);font-weight:600;}
+.kit [aria-current=location]::before { content:"";width:2px;position:absolute;inset:7px auto 7px 0;background:var(--accent); }
+.kit .kit-mobile-nav { display:none; }.wa-drawer { margin:0 auto 0 0;min-height:100dvh;width:min(280px,86vw);border:0;background:var(--wa-sidebar);color:var(--ink);padding:20px; }
+.wa-drawer>.wa-btn:first-child {margin-bottom:20px;}
+.kit-title { display:grid;grid-template-columns:minmax(0,1fr) 25%;border:1px solid var(--line);background:var(--wa-card);border-radius:16px;overflow:hidden; }
+.kit-title>div:first-child { padding:clamp(22px,3vw,40px);align-self:center; }.kit-title h1 {font-size:clamp(28px,4.2vw,56px);line-height:1.08;margin-block:8px 12px;overflow-wrap:anywhere; }
+.kit-title p { max-width:48ch;line-height:1.55; }
+.kit-brand-art { display:grid;place-items:center;min-height:146px;background:var(--wa-brand-gradient); }
+.kit-brand-art img { width:clamp(44px,6vw,80px); }
+.kit-section { margin-top:32px;padding:24px;background:var(--wa-card);border:1px solid var(--line);border-radius:var(--radius); }
+.kit-section h2 {font-size:24px;line-height:1.2;}
+.kit-section h3 {font-size:18px;line-height:1.3;letter-spacing:-.015em;}
+.kit code,.kit kbd { font-family:var(--wa-font-mono);font-size:.875em; }
+.kit .wa-grid,.kit .wa-stack,.kit .wa-panel { min-width:0; }
+.kit [data-patterns] .wa-btn:hover {outline:0;}
+.kit .wa-panel:has(.wa-menu.wa-is-open) {overflow:visible;}
+.kit .wa-kpi {justify-items:start;gap:6px;display:grid;}
+.kit .wa-kpi__value { font-family:var(--wa-font-sans); }
+.kit .wa-menu__list {z-index:4;}
+.kit-highlight {outline:2px solid var(--wa-ring);outline-offset:3px;}
+.wa-modal .wa-input {min-width:0;width:100%;}
+.wa-modal .wa-modal__body {padding-inline:24px;}
+body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
+@media(max-width:900px) {
+  .kit.wrap {grid-template-columns:minmax(0,1fr);}.kit-side {display:none;}.kit .kit-mobile-nav {display:inline-flex;margin-bottom:12px;}
+}
+@media(max-width:700px) {
+  .head-tools {gap:4px;}.tool-divider {display:none;}.head-links {display:none;}
+  .hero-copy {border-radius:16px 16px 0 0;}.hero-photo {border-radius:0 0 16px 16px;}
+  .kit-title {grid-template-columns:minmax(0,1fr) 18%;}.kit-brand-art {min-height:112px;}.kit-brand-art img {width:32px;}
+  .kit-section {padding:16px;}.wa-tabs {gap:14px;}.wa-grid-2 {grid-template-columns:minmax(0,1fr);}
+}
+
+.kit .kit-drop { grid-template-columns:minmax(0,1fr); }
+.kit .kit-drop input { min-width:0;width:100%; }
+.kit input,.kit select,.kit textarea { min-width:0;max-width:100%; }

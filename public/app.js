@@ -1,3 +1,4 @@
+import {installUI, startTour, toast} from "./blocksign.js";
 import {passkeyClient} from "./passkeys.js";
 import {mountComponents} from "./components.js";
 import { view, designVars } from "./views.js";
@@ -9,16 +10,11 @@ const ctx = JSON.parse(document.querySelector("#initial-state").textContent),
   dialog = document.querySelector("#window"),
   notice = document.querySelector("#notice");
 let ui = view(ctx),
-  timer,
   checkoutKey = crypto.randomUUID(),
   adminEpoch = 0;
 const guard = busyGuard(document.querySelector("#loading"));
 function notify(msg, error = false) {
-  notice.textContent = msg;
-  notice.hidden = false;
-  notice.classList.toggle("error", error);
-  clearTimeout(timer);
-  timer = setTimeout(() => notice.hidden = true, 4000);
+  toast(notice, msg, error ? "danger" : "ok");
 }
 function message(e) {
   const code = e?.message || "network";
@@ -107,14 +103,32 @@ async function exportCatalog(start=true){
     exportNotice("jobPending");
   }catch(e){failure(e);}finally{exportBusy=false;}
 }
+installUI();
+let closeShopTour;
+document.addEventListener("click", event => {
+  const trigger=event.target.closest("[data-shop-tour]");
+  if (!trigger) return;
+  const l=(de,en)=>ctx.route.lang==="de"?de:en;
+  const steps=[
+    [".hero",l("Startseite","Home"),l("Hier kommst du direkt zur Kollektion und zu den vorgestellten Produkten.","Open the collection or a featured product from here.")],
+    [".search-form",ui.t("search"),l("Suche nach Produktname, Material oder Kategorie.","Search by product, material or category.")],
+    [".filter-row",ui.t("catalog"),l("Filtere nach Kategorie, sortiere nach Preis und wechsle zwischen Karten und Tabelle.","Filter by category, sort by price and switch between cards and table.")],
+    [".add-row",ui.t("add"),l("Wähle die Menge für den Warenkorb.","Choose the quantity to add to your basket.")],
+    [".bag",ui.t("cart"),l("Öffne den Warenkorb. Vor der Bestellung meldest du dich an oder registrierst dich.","Open your basket. Sign in or register before placing an order.")],
+    [".footer",ui.t("components"),l("Im Footer findest du die Komponenten-Testseite und die rechtlichen Informationen.","Find the component test page and the legal information in the footer.")]
+  ];
+  closeShopTour=startTour(steps.map(([selector,title,text])=>({target:root.querySelector(selector),title,text})),ctx.route.lang,trigger);
+});
 let unmountDemo=()=>{};
 function render() {
+  closeShopTour?.();
   unmountDemo();
   ui = view(ctx);
   document.documentElement.lang = ctx.route.lang;
   document.title = (ctx.route.name === "home" ? ui.t("heroSmall") : ui.t(ctx.route.name)) + " · " + ctx.state.design.brand;
   variables(ctx.state.design);
   root.innerHTML = ui.header() + '<main id="main" tabindex="-1">' + ui.content() + '</main>' + ui.footer();
+  installUI();
   unmountDemo=mountComponents(root,notify,ctx.native&&ctx.state.identity.signed?call:null);
   document.querySelector(".skip").textContent = ui.t("skip");
   dialog.querySelector("[data-window-close]").setAttribute("aria-label", ui.t("close"));
@@ -183,7 +197,8 @@ function navigate(path, push = true) {
   if (push) history.pushState(null, "", path);
   syncLocation();
   render();
-  if (location.hash === "#collection") requestAnimationFrame(() => document.querySelector("#collection")?.scrollIntoView());else {
+  const anchor = document.getElementById(location.hash.slice(1));
+  if (anchor) requestAnimationFrame(() => anchor.scrollIntoView()); else {
     window.scrollTo(0, 0);
     document.querySelector("#main")?.focus({
       preventScroll: true
@@ -354,7 +369,11 @@ document.addEventListener("submit", e => {
   const mode = f.dataset.form,
     v = asObject(f);
   if (mode === "search") {
-    navigate(ui.L("search") + "?q=" + encodeURIComponent(v.q || ""));
+    const params = new URLSearchParams();
+    for (const key of ["view","sort","category"]) if (ctx.query[key]) params.set(key,ctx.query[key]);
+    if (ctx.route.name === "category") params.set("category",ctx.route.params.id);
+    if (v.q?.trim()) params.set("q",v.q.trim());
+    navigate(ui.L("search") + "?" + params);
     return;
   }
   return run(async () => {

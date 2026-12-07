@@ -1,3 +1,4 @@
+import {showBusy} from "./busy.js";
 import { ajaxClient } from "./ajax.js";
 export function channel({
   url = "/live",
@@ -118,23 +119,7 @@ export function channel({
   };
 }
 export function busyGuard(overlay) {
-  let locked = false;
-  return async fn => {
-    if (locked) return;
-    locked = true;
-    const timer = setTimeout(() => {
-      overlay.hidden = false;
-      document.body.setAttribute("aria-busy", "true");
-    }, 150);
-    try {
-      return await fn();
-    } finally {
-      clearTimeout(timer);
-      overlay.hidden = true;
-      document.body.removeAttribute("aria-busy");
-      locked = false;
-    }
-  };
+  return work => showBusy(document.body, overlay, work);
 }
 export function openWindow(dialog, {
   title,

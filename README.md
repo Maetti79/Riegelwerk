@@ -18,7 +18,7 @@ export WA_KEY_DIR="$private/keys"
 
 Shop unter `/de` und `/en`, Komponenten unter `/de/komponenten` und `/en/components`. Der Produktkatalog bietet Suche, Filter, Sortierung sowie Karten- und Tabellenansicht. Die interaktive Testseite zeigt Formularzustände, Spinner, Modals, Tour, Drag-and-drop, Galerie, QR-Code sowie Kamera- und Audiosteuerung.
 
-[API und MCP](docs/actions.md) · [TLS, Dateisandbox, Schlüssel und SMTP](docs/operations.md) · [Sprache und Editor](docs/language.md) · [Interaktive Komponenten-Demo](https://webassembler-komponenten.maetti79.chatgpt.site)
+[API und MCP](docs/actions.md) · [TLS, Dateisandbox, Schlüssel und SMTP](docs/operations.md) · [Sprache und Editor](docs/language.md) · [Demo-Shop](https://formwerk-webassembler.maetti79.chatgpt.site/de) · [Komponenten im Shop](https://formwerk-webassembler.maetti79.chatgpt.site/de/komponenten) · [Komponenten für eigene WA-Anwendungen](docs/components.md)
 
 ## Formwerk mit dem Worker-Adapter starten
 

@@ -2,7 +2,8 @@
   "sources": [
     "../../shop/shop.wa",
     "../../shop/jobs.wa",
-    "catalog.wa"
+    "catalog.wa",
+    "../../framework/components.wa"
   ],
   "routes": {
     "GET /": "Catalog.page",
@@ -40,7 +41,11 @@
     "/img/hero.webp": "../../public/img/hero.webp",
     "/img/ripple.webp": "../../public/img/ripple.webp",
     "/assets/catalog.css": "assets/catalog.css",
-    "/assets/catalog.js": "assets/catalog.js"
+    "/assets/catalog.js": "assets/catalog.js",
+    "/assets/blocksign.css": "../../public/blocksign.css",
+    "/assets/theme.js": "../../public/theme.js",
+    "/assets/fonts/inter.woff2": "../../public/fonts/inter.woff2",
+    "/assets/fonts/jetbrains-mono.woff2": "../../public/fonts/jetbrains-mono.woff2"
   },
   "actionInfo": {
     "quote": {

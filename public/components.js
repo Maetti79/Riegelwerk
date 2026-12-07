@@ -1,3 +1,7 @@
+import {showBusy} from "../framework/busy.js";
+import {collection} from "./collection.js";
+import {startTour} from "./blocksign.js";
+import {patternExamples,mountPatterns} from "./design-demo.js";
 import QRCode from "./qr.js";
 import {controls,mountCapture} from "./capture.js";
 import {icon} from "./icons.js";
@@ -5,12 +9,17 @@ const photos=[{id:"arc",name:"Arc"},{id:"ripple",name:"Ripple"},{id:"ember",name
 export function componentPage(lang,signed=false) {
   const de = lang === "de";
   const l = (g, e) => de ? g : e;
-  const nav = [["controls",l("Formulare","Forms"),"sliders"],["feedback","Feedback","check"],["files",l("Dateien & Listen","Files & lists"),"file"],["media",l("Medien","Media"),"grid"],["codes","QR-Code","grid"],["data",l("Katalogansicht","Catalog view"),"tableView"]];
+  const nav = [["controls",l("Formulare","Forms"),"sliders"],["feedback","Feedback","check"],["files",l("Dateien & Listen","Files & lists"),"file"],["media",l("Medien","Media"),"grid"],["codes","QR-Code","grid"],["data",l("Katalogansicht","Catalog view"),"tableView"],["patterns",l("Designsystem","Design system"),"grid"]];
   const section = (id, body) => `<section class="kit-section" id="kit-${id}" tabindex="-1"><h2>${nav.find(n=>n[0]===id)[1]}</h2>${body}</section>`;
   const check = (type, group, title, attrs="") => `<label class="kit-choice"><input type="${type}" name="${group}" ${attrs}> ${title}</label>`;
   const images = photos.map(p=>`<button type="button" class="kit-thumb" data-zoom="${p.id}" aria-label="${l("Vergrößern","Enlarge")} ${p.name}"><img src="/img/${p.id}.webp" alt="${p.name}"></button>`).join("");
-  return `<div class="wrap kit" data-kit data-lang="${lang}"><aside class="kit-side"><nav aria-label="${l("Seitennavigation","Section navigation")}">${nav.map(([id,label,ico])=>`<button data-section="${id}">${icon(ico)}${label}</button>`).join("")}</nav><button class="btn" data-demo="tour">${icon("user")}${l("Hilfetour","Guided tour")}</button></aside>
-  <article class="kit-body"><header class="kit-title"><h1>${l("Komponenten","Components")}</h1><p>${l("Bediene die Formulare, sortiere Dateien und teste die Medienansichten.","Try the controls, reorder files and explore the media views.")}</p></header>
+  const navButtons = () => [...nav.slice(-1),...nav.slice(0,-1)].map(([id,label,ico])=>`<button data-section="${id}" class="wa-nav__item" ${id==="patterns"?'aria-current="location"':""}>${icon(ico)}${label}</button>`).join("");
+  const navigation = (drawer=false) => `<div class="wa-t-eyebrow">${l("Bibliothek","Library")}</div><nav aria-label="${l("Seitennavigation","Section navigation")}">${navButtons()}</nav><button class="wa-btn wa-btn--outline" data-demo="${drawer?"drawer-tour":"tour"}">${icon("user")}${l("Hilfetour","Guided tour")}</button>`;
+  return `<div class="wrap kit" data-kit data-lang="${lang}"><aside class="kit-side">${navigation()}</aside>
+  <dialog class="wa-drawer" id="kit-drawer" aria-label="${l("Seitennavigation","Section navigation")}" data-wa-dialog><button class="wa-btn wa-btn--outline" data-wa-close>${l("Schließen","Close")} ×</button>${navigation(true)}</dialog>
+  <article class="kit-body"><button class="kit-mobile-nav wa-btn wa-btn--outline" data-wa-open="kit-drawer">${icon("menu")}${l("Bibliothek","Library")}</button>
+  <header class="kit-title"><div><div class="wa-t-eyebrow">WebAssembler</div><h1>${l("Komponenten","Components")}</h1><p>${l("Formulare, Navigation und Rückmeldungen für deine Webanwendung.","Forms, navigation and feedback for your web application.")}</p></div><div class="kit-brand-art" aria-hidden="true"><img src="/ui/mark-inverse.svg" alt=""></div></header>
+  ${section("patterns",patternExamples(lang))}
   ${section("controls",`<form class="kit-form"><div class="kit-fields"><label class="field">${l("Bezeichnung","Label")}<input name="label" required maxlength="60" placeholder="${l("Neue Kollektion","New collection")}"></label><label class="field">${l("Kategorie","Category")}<select name="category"><option>Studio</option><option>Design</option><option>Print</option></select></label></div>
   <div class="kit-fields"><fieldset><legend>${l("Ausgabe","Output")}</legend>${check("radio","layout",l("Karten","Cards"),"checked")}${check("radio","layout",l("Tabelle","Table"))}</fieldset><fieldset><legend>${l("Optionen","Options")}</legend>${check("checkbox","caption",l("Bildtitel","Captions"),"checked")}${check("checkbox","export",l("Export gesperrt","Export locked"),"disabled")}</fieldset></div>
   <div class="kit-fields"><label class="kit-choice"><input class="kit-toggle" type="checkbox" role="switch" checked> ${l("Vorschau","Preview")}</label><label class="field">${l("Abstand","Spacing")} <output data-range>16 px</output><input type="range" min="0" max="40" value="16" name="spacing"></label></div>
@@ -31,16 +40,27 @@ export function mountComponents(root, notify, call=null) {
   const de=kit.dataset.lang==="de", l=(g,e)=>de?g:e;
   const controller=new AbortController(), options={signal:controller.signal};
   const get=sel=>kit.querySelector(sel);
-  const dialog=get("dialog"), body=get("[data-dialog-body]"), list=get(".kit-list");
-  let timer, slide=0, step=0, drag=null, focus=null;
+  const dialog=get(".kit-dialog"), body=get("[data-dialog-body]"), list=get(".kit-list");
+  let stopTour, slide=0, drag=null, focus=null;
   const files=[{name:"Arc.webp"},{name:"Ripple.webp"},{name:"Ember.webp"}];
-  const sections=[...kit.querySelectorAll(".kit-section")];
-  const tips=[l("Probiere Auswahlfelder und Schalter aus.","Try the selection controls and switches."),l("Teste Toast und Ladezustand.","Try notifications and loading feedback."),l("Füge Dateien hinzu und ändere ihre Reihenfolge.","Add files and change their order."),l("Spiele Medien ab oder vergrößere ein Bild.","Play the media or enlarge a photo."),l("Erzeuge einen QR-Code.","Generate a QR code."),l("Filtere und sortiere die Produktansicht.","Filter and sort the product view.")];
+  const sections=["controls","feedback","files","media","codes","data","patterns"].map(id=>get("#kit-"+id));
+  const tips=[l("Probiere Auswahlfelder und Schalter aus.","Try the selection controls and switches."),l("Teste Toast und Ladezustand.","Try notifications and loading feedback."),l("Füge Dateien hinzu und ändere ihre Reihenfolge.","Add files and change their order."),l("Spiele Medien ab oder vergrößere ein Bild.","Play the media or enlarge a photo."),l("Erzeuge einen QR-Code.","Generate a QR code."),l("Filtere und sortiere die Produktansicht.","Filter and sort the product view."),l("Teste Status, Dialoge und Menüs.","Try statuses, dialogs and menus.")];
   const endCapture=mountCapture(kit,kit.dataset.lang,call);
+  mountPatterns(kit,notify,controller.signal);
+  function activeSection(id){
+    kit.querySelectorAll("[data-section]").forEach(b=>{if(b.dataset.section===id)b.setAttribute("aria-current","location");else b.removeAttribute("aria-current");});
+  }
+  const observer = new IntersectionObserver(entries=>{
+    const visible=entries.filter(item=>item.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top);
+    if(visible.length) activeSection(visible[0].target.id.slice(4));
+  },{rootMargin:"-8% 0px -65% 0px"});
+  for(const section of sections) observer.observe(section);
   function samples(){
     const prices=[169,34,89,59], rows=photos.map((p,i)=>({...p,price:prices[i]})).filter(p=>p.name.toLowerCase().includes(get("[data-find]").value.trim().toLowerCase()));
     const sort=get("[data-order]").value;rows.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="low"?a.price-b.price:b.price-a.price);
-    get("[data-samples]").innerHTML=get("[data-display]").value==="table"?'<div class="wa-table-wrap"><table class="wa-table"><thead><tr><th>Name</th><th>'+l("Preis","Price")+'</th></tr></thead><tbody>'+rows.map(p=>'<tr><th>'+p.name+'</th><td>'+p.price+' €</td></tr>').join("")+'</tbody></table></div>':'<div class="kit-gallery">'+rows.map(p=>'<figure><img src="/img/'+p.id+'.webp" alt="'+p.name+'"><figcaption>'+p.name+' · '+p.price+' €</figcaption></figure>').join("")+'</div>';
+    const money=new Intl.NumberFormat(kit.dataset.lang,{style:"currency",currency:"EUR"});
+    const display=rows.map(p=>({name:p.name,image:"/img/"+p.id+".webp",price:money.format(p.price)}));
+    get("[data-samples]").innerHTML=collection(display,get("[data-display]").value,[["name","Name"],["price",l("Preis","Price")]]);
     if(!rows.length)get("[data-samples]").textContent=l("Keine Treffer","No matches");
   }
   for(const field of ["[data-find]","[data-order]","[data-display]"])get(field).addEventListener("input",samples,options);samples();
@@ -77,33 +97,36 @@ export function mountComponents(root, notify, call=null) {
   list.addEventListener("dragover",e=>e.preventDefault(),options);
   list.addEventListener("drop",e=>{e.preventDefault();const row=e.target.closest("li");if(row)reorder(drag,Number(row.dataset.index));drag=null;},options);
   list.addEventListener("dragend",()=>{drag=null;},options);renderFiles();
-  function showTour(){
-    const node=sections[step];sections.forEach(s=>s.classList.toggle("kit-highlight",s===node));node.scrollIntoView({block:"center",behavior:"instant"});
-    body.innerHTML=`<small>${step+1} / ${sections.length}</small><h3>${node.querySelector("h2").textContent}</h3><p>${tips[step]}</p><div class="kit-actions"><button class="btn" data-demo="back" ${step===0?"disabled":""}>${l("Zurück","Back")}</button><button class="btn primary" data-demo="next">${step===sections.length-1?l("Fertig","Finish"):l("Weiter","Next")}</button></div>`;
-    dialog.classList.add("kit-tour");dialog.setAttribute("aria-label",l("Hilfetour","Guided tour"));if(!dialog.open)dialog.showModal();body.querySelector("[data-demo=next]").focus();
-  }
   function showSlide(){const p=photos[slide],img=get("[data-slide]");img.src="/img/"+p.id+".webp";img.alt=p.name;get("[data-caption]").textContent=p.name;}
   kit.addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
-    if(b.dataset.section){const section=get("#kit-"+b.dataset.section);section.focus();section.scrollIntoView({block:"start"});return;}
+    if(b.dataset.section){b.closest("dialog[open]")?.close();activeSection(b.dataset.section);const section=get("#kit-"+b.dataset.section);section.focus();section.scrollIntoView({block:"start"});return;}
     if(b.hasAttribute("data-segment")){b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");return;}
     if(b.hasAttribute("data-move")){const i=Number(b.closest("li").dataset.index);reorder(i,i+Number(b.dataset.move));return;}
     if(b.hasAttribute("data-step")){slide=(slide+Number(b.dataset.step)+photos.length)%photos.length;showSlide();return;}
     if(b.dataset.zoom){const p=photos.find(x=>x.id===b.dataset.zoom);if(!p)return;focus=b;body.innerHTML=`<img class="kit-zoom" src="/img/${p.id}.webp" alt="${p.name}"><h3>${p.name}</h3>`;dialog.setAttribute("aria-label",p.name);dialog.showModal();return;}
     switch(b.dataset.demo){
-      case "tour":focus=b;step=0;showTour();break;
-      case "back":step--;showTour();break;
-      case "next":if(step===sections.length-1)dialog.close();else{step++;showTour();}break;
+      case "drawer-tour":
+      case "tour":{
+        const drawer=b.closest("dialog[open]");drawer?.close();
+        stopTour=startTour(sections.map((target,i)=>({target,title:target.querySelector("h2").textContent,text:tips[i]})),kit.dataset.lang,drawer?get("[data-wa-open=kit-drawer]"):b);
+        break;
+      }
       case "dismiss":dialog.close();break;
       case "toast":notify(l("Die Vorschau ist bereit.","The preview is ready."));break;
       case "spinner":{
-        if(timer)return;const overlay=document.querySelector("#loading");const previous=document.activeElement;overlay.hidden=false;document.body.setAttribute("aria-busy","true");root.inert=true;
-        timer=setTimeout(()=>{timer=undefined;overlay.hidden=true;root.inert=false;document.body.removeAttribute("aria-busy");previous?.focus();},5000);break;
+        const wait = () => new Promise(resolve=>{
+          const finish=()=>{clearTimeout(timer);controller.signal.removeEventListener("abort",finish);resolve();};
+          const timer=setTimeout(finish,5000);
+          controller.signal.addEventListener("abort",finish,{once:true});
+        });
+        void showBusy(document.body,document.querySelector("#loading"),wait,{content:root,button:b,delay:0}).then(()=>{if(b.isConnected)b.focus();});
+        break;
       }
     }
   },options);
   dialog.addEventListener("close",()=>{dialog.classList.remove("kit-tour");sections.forEach(s=>s.classList.remove("kit-highlight"));focus?.focus();},options);
   get(".kit-form").addEventListener("submit",e=>{e.preventDefault();notify(l("Formular übernommen.","Form applied."));},options);
   get("[name=spacing]").addEventListener("input",e=>{get("[data-range]").textContent=e.target.value+" px";},options);
-  return ()=>{endCapture();controller.abort();if(timer){clearTimeout(timer);document.querySelector("#loading").hidden=true;root.inert=false;document.body.removeAttribute("aria-busy");}if(dialog.open)dialog.close();};
+  return ()=>{observer.disconnect();stopTour?.();endCapture();controller.abort();if(dialog.open)dialog.close();};
 }

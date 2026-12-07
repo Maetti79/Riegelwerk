@@ -11,9 +11,12 @@ class Catalog
       set intro = "Lighting, ceramics and objects for everyday life."
       set quoteLabel = "Price for two"
     end
+    let kit = new Components()
+    let count = 0
     let rows = ""
     for each product in db.list("products")
       if product.active then
+        set count = count + 1
         let card = view.read("card")
         set card = text.replace(card, "{{image}}", html.escape(product.image))
         set card = text.replace(card, "{{kind}}", html.escape(data.get(product.kind, lang)))
@@ -28,6 +31,7 @@ class Catalog
     set page = text.replace(page, "{{lang}}", lang)
     set page = text.replace(page, "{{title}}", title)
     set page = text.replace(page, "{{intro}}", intro)
+    set page = text.replace(page, "{{summary}}", kit.kpi(title, count))
     set page = text.replace(page, "{{cards}}", rows)
     http.setHeader("Content-Language", lang)
     return http.html(page)

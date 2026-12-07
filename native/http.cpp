@@ -62,6 +62,7 @@ std::string mime(const fs::path &path) {
       {".css", "text/css; charset=utf-8"},
       {".webm", "video/webm"},
       {".ogg", "audio/ogg"},
+      {".woff2", "font/woff2"},
       {".js", "text/javascript; charset=utf-8"},
       {".svg", "image/svg+xml"},
       {".webp", "image/webp"},

@@ -96,7 +96,9 @@ std::string Formwerk::executePage(const Json &ctx,
          app.assetPrefix + "/ui/framework.css?v=" + app.assetPrefix.substr(3) +
          "\"><link rel=\"stylesheet\" href=\"" + app.assetPrefix +
          "/ui/shop.css?v=" + app.assetPrefix.substr(3) +
-         "\"></head><body><a class=\"skip\" href=\"#main\">" +
+         "\"><link rel=\"stylesheet\" href=\"" + app.assetPrefix +
+         "/ui/blocksign.css\"><script src=\"" + app.assetPrefix + "/ui/theme.js\"></script>"
+         "</head><body><a class=\"skip\" href=\"#main\">" +
          esc(messages.at("skip").at(lang)) +
          "</a><div id=\"shop\"><main id=\"main\" tabindex=\"-1\" class=\"wrap "
          "page\">" +

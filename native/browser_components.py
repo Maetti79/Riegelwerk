@@ -7,6 +7,67 @@ import json
 from playwright.sync_api import sync_playwright,expect
 from test_storefront import Client, Server
 
+def check_design(page, server):
+    page.goto(server.origin + "/de")
+    expect(page.locator(".hero h1")).to_be_visible()
+    expect(page.locator("header a[href='/de/komponenten']")).to_have_count(0)
+    page.locator("[data-shop-tour]").click()
+    expect(page.locator(".kit-tour h3")).to_have_text("Startseite")
+    page.keyboard.press("Escape")
+    expect(page.locator("[data-shop-tour]")).to_be_focused()
+
+    page.locator("footer a[href='/de/komponenten']").click()
+    tabs = page.locator("[data-wa-tabs] [role=tab]")
+    tabs.first.focus()
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#kit-pane-statuses")).to_be_visible()
+    page.keyboard.press("End")
+    page.locator("[data-error-toast]").click()
+    expect(page.locator(".wa-toast--danger")).to_be_visible()
+    tabs.first.click()
+    trigger = page.locator("[data-wa-menu] [aria-haspopup]")
+    trigger.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    dialog = page.locator("#kit-edit")
+    expect(dialog).to_be_visible()
+    field = dialog.locator("input")
+    field.fill("")
+    dialog.locator("button[type=submit]").click()
+    expect(field).to_have_attribute("aria-invalid", "true")
+    field.fill("Winterkatalog")
+    dialog.locator("button[type=submit]").click()
+    expect(page.locator("[data-item-title]")).to_have_text("Winterkatalog")
+    page.locator("[data-approve-trigger]").click()
+    page.locator("[data-confirm]").click()
+    expect(page.locator("[data-pending]")).to_have_text("0")
+    page.locator("[data-refresh]").click()
+    expect(page.locator("[data-wa-overlay]")).to_be_visible()
+    expect(page.locator("[data-wa-overlay]")).to_be_hidden()
+    page.locator("[data-demo=spinner]").click()
+    expect(page.locator("#loading")).to_be_visible()
+    expect(page.locator("#loading")).to_be_hidden(timeout=7000)
+    expect(page.locator(".wa-toast--danger")).to_be_visible()
+    page.locator(".wa-toast--danger button").click()
+
+    page.locator("[data-wa-theme]").click()
+    theme = page.locator("html").get_attribute("data-theme")
+    page.reload()
+    expect(page.locator("html")).to_have_attribute("data-theme", theme)
+    for width in (1440, 768, 390):
+        page.set_viewport_size({"width":width, "height":880})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        if width < 900:
+            page.locator("[data-wa-open=kit-drawer]").click()
+            page.locator("#kit-drawer [data-section=feedback]").click()
+            expect(page.locator("#kit-drawer")).to_be_hidden()
+    page.goto(server.origin+"/de/kollektion?view=table")
+    expect(page.locator(".table-product-photo").first).to_be_visible()
+    page.locator(".collection .search-form input").fill("Ripple")
+    page.locator(".collection .search-form button").click()
+    expect(page.locator(".wa-table tbody tr")).to_have_count(1)
+    expect(page.locator(".wa-table tbody tr img")).to_be_visible()
+
 def run():
     with tempfile.TemporaryDirectory() as tmp:
         server=Server(Path(tmp),tls=True,passkeys=True)
@@ -44,6 +105,7 @@ def run():
                 page.locator("[data-device=video]").click();expect(page.locator("[data-camera]")).to_be_visible();expect(page.locator("[data-camera]")).to_have_js_property("videoWidth",640)
                 page.locator("[data-record]").click();expect(page.locator("[data-stop]")).to_be_enabled();page.wait_for_timeout(1600);page.locator("[data-stop]").click();expect(page.locator("[data-saved] a")).to_contain_text("MP4",timeout=20000)
                 page.goto(server.origin+"/en/collection?sort=low&view=table");expect(page.locator("table.wa-table tbody tr").first).to_be_visible()
+                check_design(page,server)
                 assert not errors,errors;browser.close()
         finally:server.close()
 

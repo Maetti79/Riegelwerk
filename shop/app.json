@@ -49,6 +49,19 @@
     "/ui/passkeys.js": "../public/passkeys.js",
     "/ui/components.js": "../public/components.js",
     "/ui/demo/studio.webm": "../public/demo/studio.webm",
-    "/ui/demo/chime.ogg": "../public/demo/chime.ogg"
+    "/ui/demo/chime.ogg": "../public/demo/chime.ogg",
+    "/ui/blocksign.css": "../public/blocksign.css",
+    "/ui/blocksign.js": "../public/blocksign.js",
+    "/ui/theme.js": "../public/theme.js",
+    "/ui/design-demo.js": "../public/design-demo.js",
+    "/ui/fonts/inter.woff2": "../public/fonts/inter.woff2",
+    "/ui/fonts/jetbrains-mono.woff2": "../public/fonts/jetbrains-mono.woff2",
+    "/ui/collection.js": "../public/collection.js",
+    "/ui/mark-inverse.svg": "../public/mark-inverse.svg",
+    "/framework/busy.js": "../framework/busy.js",
+    "/ui/shop/catalog.js": "../public/shop/catalog.js",
+    "/ui/shop/layout.js": "../public/shop/layout.js",
+    "/ui/shop/admin.js": "../public/shop/admin.js",
+    "/ui/shop/orders.js": "../public/shop/orders.js"
   }
 }

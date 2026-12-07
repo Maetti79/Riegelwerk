@@ -26,7 +26,7 @@ conformance: build/wa
 	node conformance/check.mjs
 
 package: build/wa
-	tar -czf build/webassembler-linux-x86_64.tar.gz build/wa shop public framework/client.js framework/ajax.js framework/router.mjs framework/i18n.mjs examples/catalog docs LICENSE deploy/webassembler.service
+	tar -czf build/webassembler-linux-x86_64.tar.gz build/wa shop public framework/components.wa framework/client.js framework/busy.js framework/ajax.js framework/router.mjs framework/i18n.mjs examples/catalog docs LICENSE deploy/webassembler.service
 
 clean:
 	rm -rf build/native build/wa
