@@ -1,5 +1,8 @@
 #include "formwerk.hpp"
 #include "input_json.hpp"
+#include "sql.hpp"
+#include "vault.hpp"
+#include <charconv>
 #include <algorithm>
 #include <regex>
 
@@ -21,6 +24,26 @@ std::string scriptJson(const Json &value) {
   for (char c : value.dump())
     s += c == '<' ? "\\u003c" : std::string(1, c);
   return s;
+}
+std::string listingLink(const std::string &path, const Json &query, int page) {
+  constexpr char hex[]="0123456789ABCDEF";
+  auto encode = [&](const std::string &value) {
+    std::string out;
+    for (unsigned char c : value) {
+      if ((c>='a'&&c<='z') || (c>='A'&&c<='Z') || (c>='0'&&c<='9') || c=='-' || c=='_' || c=='.' || c=='~') out+=char(c);
+      else { out+='%'; out+=hex[c>>4]; out+=hex[c&15]; }
+    }
+    return out;
+  };
+  std::string url=path;
+  auto add = [&](const std::string &key,const std::string &value) {
+    url += url.size()==path.size() ? '?' : '&';
+    url += key+"="+encode(value);
+  };
+  for (const char *k : {"q","category","sort","view"})
+    if (query.contains(k) && !query.at(k).get_ref<const std::string &>().empty()) add(k,query.at(k));
+  if (page>1) add("page",std::to_string(page));
+  return esc(url+"#collection");
 }
 Json input(const std::string &s) {
   if (s.size() > 65536)
@@ -106,18 +129,15 @@ Json Formwerk::renderContent() const {
   return out;
 }
 std::string Formwerk::executePage(const Json &ctx,
-                                  const std::string &intro) const {
+                                  const std::string &intro, int status, const std::string &nonce) const {
   auto lang = ctx.at("route").at("lang").get<std::string>(),
        name = ctx.at("route").at("name").get<std::string>();
-  auto title = esc(messages.at(name == "home" ? "heroSmall" : name).at(lang)) +
-               " · " + esc(ctx.at("state").at("design").at("brand"));
+  auto head = seo::head(ctx, routes, messages, searchSeo, status, nonce);
   const std::string preload = uiContextUrl.empty() ? "" :
       "<link rel=\"preload\" as=\"fetch\" crossorigin href=\"" + uiContextUrl + "\">";
   return "<!doctype html><html lang=\"" + lang +
          "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" "
-         "content=\"width=device-width,initial-scale=1\"><title>" +
-         title +
-         "</title>" + preload + "<link rel=\"icon\" href=\"" + app.assetPrefix + "/ui/weba-mark.svg\"><link "
+         "content=\"width=device-width,initial-scale=1\">" + head + preload + "<link rel=\"icon\" href=\"" + app.assetPrefix + "/ui/weba-mark.svg\"><link "
          "rel=\"stylesheet\" href=\"" +
          app.assetPrefix + "/ui/framework.css?v=" + app.assetPrefix.substr(3) +
          "\"><link rel=\"stylesheet\" href=\"" + app.assetPrefix +
@@ -139,12 +159,12 @@ std::string Formwerk::executePage(const Json &ctx,
          "class=\"loading-overlay\" id=\"loading\" role=\"status\" "
          "hidden><span class=\"spinner\"></span></div><script "
          "type=\"application/json\" id=\"initial-state\">" +
-         scriptJson(ctx) + "</script><script type=\"module\" src=\"" +
+         scriptJson(ctx) + "</script><script type=\"module\" nonce=\"" + nonce + "\" src=\"" +
          app.assetPrefix + "/ui/app.js?v=" + app.assetPrefix.substr(3) +
          "\"></script></body></html>";
 }
 Reply Formwerk::page(const CustomerSession &me, const std::string &path,
-                     const Json &query) {
+                     const Json &query, bool stateOnly) {
   std::string lang = path == "/en" || path.starts_with("/en/") ? "en" : "de",
               id;
   Json route = {
@@ -169,7 +189,7 @@ Reply Formwerk::page(const CustomerSession &me, const std::string &path,
       break;
     }
   }
-  auto state = action(me, "state", nullptr).at("value");
+  auto state = pageState(me, route, query);
   auto name = route.at("name").get<std::string>();
   Reply result;
   auto has = [&](const char *collection) {
@@ -183,9 +203,12 @@ Reply Formwerk::page(const CustomerSession &me, const std::string &path,
     result.status = 404;
   if ((name == "admin" || name == "editor") && !me.admin)
     result.status = 403;
-  Json management = name == "admin" && me.admin
-                        ? action(me, "admin", nullptr).at("value")
-                        : Json(nullptr);
+  if (stateOnly) {
+    result.value = {{"state",std::move(state)},{"status",result.status}};
+    result.headers["Cache-Control"] = "private, no-store";
+    return result;
+  }
+  Json management = nullptr;
   std::string intro =
       "<h1>" + esc(messages.at(name == "home" ? "heroSmall" : name).at(lang)) +
       "</h1>";
@@ -193,25 +216,48 @@ Reply Formwerk::page(const CustomerSession &me, const std::string &path,
     intro = "<section class=\"hero wrap\">" + content.at(lang).at("hero").get<std::string>() +
             "<div class=\"hero-photo\">" + content.at(lang).value("heroImage", "") + "</div></section>";
   }
-  if (content.at(lang).contains(name))
+  if (name != "home" && content.at(lang).contains(name))
     intro += content.at(lang).at(name).get<std::string>();
-  if (name == "home" || name == "catalog")
+  if (name == "home" || name == "catalog" || name == "category" || name == "search")
     for (auto &product : state.at("products"))
       intro += "<a href=\"/" + lang + "/" +
                (lang == "de" ? "objekt/" : "object/") + esc(product.at("id")) +
                "\">" + esc(product.at("name")) + "</a> ";
+  if (state.contains("listing") && state.at("listing").at("pages") > 1) {
+    const auto &listing=state.at("listing");
+    const int current=listing.at("page"), pages=listing.at("pages");
+    intro += "<nav aria-label=\"" + esc(messages.at("catalogPages").at(lang)) + "\">";
+    auto link = [&](const std::string &target,int page,const char *label) {
+      intro += "<a href=\"" + listingLink(target,query,page) + "\">" + esc(messages.at(label).at(lang)) + "</a> ";
+    };
+    if (name == "home") {
+      for (const auto &candidate : routes) if (candidate.at("name") == "catalog") {
+        link("/"+lang+"/"+candidate.at("paths").at(lang).get<std::string>(),1,"showCollection");
+        break;
+      }
+    } else {
+      if (current > 1) link(path,current-1,"previous");
+      if (current < pages) link(path,current+1,"nextPage");
+    }
+    intro += "</nav>";
+  }
   if (name == "home")
     intro += "<section id=\"webassembler\">" + content.at(lang).at("frameworkStory").get<std::string>() + "</section>";
   if (name == "product")
     for (auto &p : state.at("products"))
       if (p.at("id") == id)
-        intro = "<h1>" + esc(p.at("name")) + "</h1><p>" +
-                esc(p.at("description").at(lang)) + "</p>";
-  Json ctx = {{"native", true}, {"route", route}, {"state", std::move(state)},
+        intro = seo::productIntro(p, lang, routes, messages, app.assetPrefix);
+  Json ctx = {{"native", true}, {"scoped", true}, {"route", route}, {"state", std::move(state)},
               {"query", query}, {"management", std::move(management)},
               {"assetBase", app.assetPrefix}, {"uiContext", uiContextUrl}};
   if (!inlineUi.is_null()) ctx.update(inlineUi);
-  result.bytes = executePage(ctx, intro);
+  ctx["seo"] = {{"origin",searchSeo.origin},{"index",searchSeo.index},{"offers",searchSeo.offers}};
+  ctx["status"] = result.status;
+  const auto nonce = randomHex(18);
+  result.bytes = executePage(ctx, intro, result.status, nonce);
+  result.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'nonce-" + nonce +
+    "'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; "
+    "base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
   result.headers["Content-Type"] = "text/html; charset=utf-8";
   auto pageHeaders =
       app.execute("PageHeaders.apply", Json::array({name, lang}));
@@ -224,6 +270,30 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
                         const std::string &langHint, const std::string &peer,
                         const std::string *upload, const MediaRequest &media) {
   Reply r;
+  if ((method == "GET" || media.head) && (path == "/robots.txt" || path == "/sitemap.xml")) {
+    if (path == "/robots.txt") {
+      r.bytes = seo::robots(searchSeo);
+      r.headers["Content-Type"] = "text/plain; charset=utf-8";
+    } else {
+      if (!searchSeo.index) throw RequestError(404,"missing");
+      size_t part=0;
+      if (!query.empty()) {
+        auto str=query.value("p",std::string());
+        auto parsed=std::from_chars(str.data(),str.data()+str.size(),part);
+        if (query.size()!=1 || str.empty() || !part || parsed.ec!=std::errc{} || parsed.ptr!=str.data()+str.size())
+          throw RequestError(404,"missing");
+      }
+      Connection db(app.data / "wa.sqlite");
+      Query rows(db.db, "SELECT id FROM records WHERE collection='products' AND json_extract(data,'$.active')=1 ORDER BY id");
+      Json products=Json::array();
+      while (rows.row()) products.push_back({{"id",rows.text(0)},{"active",true}});
+      auto xml=seo::sitemap(routes,products,searchSeo,part);
+      if (xml.empty()) throw RequestError(404,"missing");
+      r.bytes=std::move(xml);
+      r.headers["Content-Type"]="application/xml; charset=utf-8";
+    }
+    return r;
+  }
   if (method == "GET" && path == "/") {
     r.status = 302;
     r.headers["Location"] = langHint == "en" ? "/en" : "/de";
@@ -268,6 +338,12 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
                            path == "/api/v1/actions/element.inspect"))
     return perform({}, path.substr(16), input(body), secure, peer);
   auto me = session(token, true);
+  if (method == "GET" && (path == "/api/page/de" || path == "/api/page/en" ||
+      path.starts_with("/api/page/de/") || path.starts_with("/api/page/en/"))) {
+    r = page(me,path.substr(9),query,true);
+    if (me.fresh) r.headers["Set-Cookie"] = cookie(me.token,secure);
+    return r;
+  }
   if ((method == "GET" || media.head) && path.starts_with("/api/recordings/"))
     return recordingFile(me, path.substr(16), media);
   if (method == "GET" && path.starts_with("/api/invoices/") &&
@@ -310,7 +386,7 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
     r.headers["Content-Type"] = "application/zip";
     r.headers["Content-Disposition"] =
         "attachment; filename=webassembler-catalog.zip";
-  } else if (method == "GET" && !path.starts_with("/api/"))
+  } else if ((method == "GET" || media.head) && !path.starts_with("/api/"))
     r = page(me, path, query);
   else
     throw RequestError(404, "missing");

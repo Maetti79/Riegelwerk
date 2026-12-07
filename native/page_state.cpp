@@ -1,0 +1,146 @@
+#include "page_state.hpp"
+#include "sql.hpp"
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <codecvt>
+#include <locale>
+
+namespace wa {
+namespace {
+constexpr int featureCount = 6, pageSize = 24;
+constexpr auto active = " FROM records WHERE collection='products' AND json_extract(data,'$.active')=1";
+constexpr auto rank = "json_extract(data,'$.rank'),json_extract(data,'$.name'),id";
+const std::array<std::string, 4> categories{"light", "table", "living", "desk"};
+
+// SQLite's built-in lower() only handles ASCII. DE/EN product data uses UTF-8.
+std::string fold(std::string text) {
+  static const std::locale locale = [] {
+    try { return std::locale("C.UTF-8"); } catch (const std::runtime_error &) { return std::locale::classic(); }
+  }();
+  std::wstring_convert<std::codecvt_utf8<wchar_t>> utf8;
+  auto wide = utf8.from_bytes(text);
+  auto &ctype = std::use_facet<std::ctype<wchar_t>>(locale);
+  if (!wide.empty()) ctype.tolower(wide.data(), wide.data()+wide.size());
+  return utf8.to_bytes(wide);
+}
+void sqlFold(sqlite3_context *context, int, sqlite3_value **args) {
+  try {
+    auto p = reinterpret_cast<const char *>(sqlite3_value_text(args[0]));
+    auto value = fold(p ? p : "");
+    sqlite3_result_text(context, value.data(), value.size(), SQLITE_TRANSIENT);
+  } catch (...) { sqlite3_result_error(context, "Invalid catalog text", -1); }
+}
+const std::locale &collation(const std::string &lang) {
+  auto make = [](const char *name) {
+    try { return std::locale(name); } catch (const std::runtime_error &) { return std::locale::classic(); }
+  };
+  static const auto german = make("de_DE.UTF-8"), english = make("en_US.UTF-8");
+  return lang == "de" ? german : english;
+}
+int compareNames(void *context, int n, const void *left, int m, const void *right) {
+  const auto &order = std::use_facet<std::collate<char>>(*static_cast<const std::locale *>(context));
+  auto a = static_cast<const char *>(left), b = static_cast<const char *>(right);
+  return order.compare(a,a+n,b,b+m);
+}
+Json card(const Json &p, const std::string &lang) {
+  Json fields;
+  for (const auto *key : {"id","name","image","category","price","active"}) fields[key] = p.at(key);
+  for (const auto *key : {"kind","material"}) fields[key] = {{lang,p.at(key).at(lang)}};
+  return fields;
+}
+int number(const std::string &s) {
+  int value = 0;
+  auto [end,ec] = std::from_chars(s.data(),s.data()+s.size(),value);
+  return ec==std::errc{} && end==s.data()+s.size() && value>0 ? value : 1;
+}
+void listing(sqlite3 *db, const Json &route, const Json &q, const Json &messages,
+             const std::string &lang, Json &state) {
+  auto name=route.at("name").get<std::string>();
+  auto category = name=="category" ? route.at("params").at("id").get<std::string>() : q.value("category","");
+  const auto sort = q.value("sort","");
+  std::string where = active;
+  std::vector<std::string> args;
+  if (std::find(categories.begin(),categories.end(),category)!=categories.end()) {
+    where += " AND json_extract(data,'$.category')=?";
+    args.push_back(category);
+  }
+  std::string search=q.value("q","");
+  auto first=search.find_first_not_of(" \t\r\n");
+  if (first!=search.npos) {
+    search=search.substr(first,search.find_last_not_of(" \t\r\n")-first+1);
+    sqlite3_create_function_v2(db,"wa_fold",1,SQLITE_UTF8|SQLITE_DETERMINISTIC,nullptr,sqlFold,nullptr,nullptr,nullptr);
+    std::string needle;
+    try { needle=fold(search); } catch (const std::range_error &) { throw RequestError(400,"form"); }
+    // A translated category label matches just as it does in the public shop.
+    where += " AND (instr(wa_fold(json_extract(data,'$.name')),?) "
+             "OR instr(wa_fold(json_extract(data,'$.kind."+lang+"')),?) "
+             "OR instr(wa_fold(json_extract(data,'$.material."+lang+"')),?) "
+             "OR instr(wa_fold(CASE json_extract(data,'$.category')";
+    args.insert(args.end(),3,needle);
+    for (const auto &key : categories) {
+      where += " WHEN ? THEN ?";
+      args.push_back(key);
+      args.push_back(messages.at(key).at(lang));
+    }
+    where += " ELSE '' END),?))";
+    args.push_back(needle);
+  }
+  std::string order=" ORDER BY ";
+  if (sort=="low" || sort=="high") order += "json_extract(data,'$.price')" + std::string(sort=="low" ? " ASC," : " DESC,");
+  if (sort=="nameSort") {
+    sqlite3_create_collation_v2(db,"wa_catalog",SQLITE_UTF8,const_cast<std::locale *>(&collation(lang)),compareNames,nullptr);
+    order += "json_extract(data,'$.name') COLLATE wa_catalog,";
+  }
+  order += rank;
+  Query count(db,("SELECT count(*)"+where).c_str(),args);
+  count.row();
+  auto total=sqlite3_column_int64(count.s,0);
+  const auto limit = name=="home" ? featureCount : pageSize;
+  const auto pages = std::max<sqlite3_int64>(1,(total+limit-1)/limit);
+  const auto page = name=="home" ? 1 : std::min<sqlite3_int64>(number(q.value("page","1")),pages);
+  args.push_back(std::to_string(limit)); args.push_back(std::to_string((page-1)*limit));
+  Query rows(db,("SELECT data"+where+order+" LIMIT ? OFFSET ?").c_str(),args);
+  while (rows.row()) state["products"].push_back(card(Json::parse(rows.text(0)),lang));
+  state["listing"] = {{"total",total},{"page",page},{"pages",pages},{"pageSize",limit}};
+}
+} // namespace
+
+void pageProducts(sqlite3 *db, const Json &route, const Json &q, const Json &messages,
+                  const std::string &owner, Json &state) {
+  const auto name=route.at("name").get<std::string>(), lang=route.at("lang").get<std::string>();
+  auto &items=state["products"];
+  items=Json::array();
+  if (name=="category" &&
+      std::find(categories.begin(), categories.end(), route.at("params").at("id").get_ref<const std::string &>())==categories.end()) return;
+  if (name=="home" || name=="catalog" || name=="category" || name=="search") {
+    listing(db,route,q,messages,lang,state);
+    return;
+  }
+  if (name=="product") {
+    std::string id=route.at("params").at("id");
+    Query product(db,("SELECT data"+std::string(active)+" AND id=?").c_str(),{id});
+    if (!product.row()) return;
+    items.push_back(Json::parse(product.text(0)));
+    Query related(db,("SELECT data"+std::string(active)+" AND id<>? ORDER BY "+rank+" LIMIT 3").c_str(),{id});
+    while (related.row()) items.push_back(card(Json::parse(related.text(0)),lang));
+    return;
+  }
+  if (name=="cart" || name=="checkout") {
+    Query products(db,("SELECT data"+std::string(active)+" AND id IN (SELECT product FROM basket WHERE owner=?)").c_str(),{owner});
+    while (products.row()) items.push_back(card(Json::parse(products.text(0)),lang));
+    return;
+  }
+  if (name=="categories") {
+    Query groups(db,("SELECT category,count(*),max(CASE WHEN position=1 THEN image END) FROM (SELECT json_extract(data,'$.category') AS category,json_extract(data,'$.image') AS image,"
+      "row_number() OVER (PARTITION BY json_extract(data,'$.category') ORDER BY "+std::string(rank)+") AS position"+active+") GROUP BY category").c_str());
+    auto &stats = state["categoryStats"] = Json::object();
+    while(groups.row()) stats[groups.text(0)]={{"count",sqlite3_column_int64(groups.s,1)},{"image",groups.text(2)}};
+    return;
+  }
+  if (name=="developers") {
+    Query row(db,("SELECT data"+std::string(active)+" ORDER BY "+rank+" LIMIT 1").c_str());
+    if (row.row()) items.push_back(card(Json::parse(row.text(0)),lang));
+  }
+}
+} // namespace wa

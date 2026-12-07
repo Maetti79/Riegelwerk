@@ -1,3 +1,4 @@
+import {seoConfig, seoHead, seoRobots, seoSitemap} from "./seo.mjs";
 import {elementInspector, elementRpc} from "./elements.mjs";
 import { accessIdentity } from "./access.mjs";
 import { applicationJobs } from "./extensions.mjs";
@@ -23,7 +24,11 @@ const inspectElement = elementInspector([
   {path:"shop/views.wa", lines:viewSource.split(/\r?\n/), program:viewProgram},
   {path:"shop/shop.wa", lines:shopSource.split(/\r?\n/), program:compiled}
 ], shopMessages);
-const actions = new Set(["state", "cart", "checkout", "register", "admin", "product", "design", "orderStatus", "exportCatalog", "jobStatus"]);
+const adminActions = new Map([
+  ["admin.dashboard","dashboard"],["admin.customers","customers"],["admin.customer","customerDetail"],
+  ["admin.order","orderDetail"],["admin.products","adminProducts"]
+]);
+const actions = new Set(["state", "cart", "checkout", "register", "admin", "product", "design", "orderStatus", "exportCatalog", "jobStatus", "dashboard", "customers", "orderDetail", "customerDetail", "adminProducts"]);
 const json = (value, status = 200) => Response.json(value, {
   status,
   headers: {
@@ -234,9 +239,9 @@ function html(page, nonce) {
   const context = {...page, assetBase, routes:shopRoutes, views:shopViews, messages:shopMessages, baseDesign:designDefault};
   const v = view(context, componentPage),
     state = JSON.stringify({...page, assetBase, uiContext}).replace(/</g, "\\u003c"),
-    title = v.t(context.route.name === "home" ? "heroSmall" : context.route.name) + " · " + context.state.design.brand;
+    head = seoHead(page, shopRoutes, shopMessages, page.seo, page.status, nonce);
   const styles = Object.entries(designVars(context.state.design)).map(([k, x]) => k + ":" + x).join(";");
-  return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '"><title>' + esc(title) + '</title><link rel="preload" as="fetch" crossorigin href="' + uiContext + '"><link rel="icon" href="/v/' + assetVersion + '/ui/weba-mark.svg"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/framework.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/shop.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/webassembler.css"><script nonce="' + nonce + '" src="/v/' + assetVersion + '/ui/theme.js"></script></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script nonce="' + nonce + '" type="module" src="/v/' + assetVersion + '/ui/app.js?v=' + assetVersion + '"></script></body></html>';
+  return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '">' + head + '<link rel="preload" as="fetch" crossorigin href="' + uiContext + '"><link rel="icon" href="/v/' + assetVersion + '/ui/weba-mark.svg"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/framework.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/shop.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/webassembler.css"><script nonce="' + nonce + '" src="/v/' + assetVersion + '/ui/theme.js"></script></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script nonce="' + nonce + '" type="module" src="/v/' + assetVersion + '/ui/app.js?v=' + assetVersion + '"></script></body></html>';
 }
 export function upgradeLive(env, who, ctx, listeners = peers) {
   try {
@@ -262,7 +267,7 @@ export async function workerFetch(req, env, ctx) {
     return json({error: safely(e).error}, safely(e).status);
   }
 }
-export async function serveRequest(req, env, ctx, principal) {
+export async function serveRequest(req, env, ctx, principal, siteSeo) {
   try {
     const url = new URL(req.url);
     const versioned = url.pathname.startsWith(assetBase + "/");
@@ -270,6 +275,22 @@ export async function serveRequest(req, env, ctx, principal) {
     if (Object.hasOwn(assets, path) && (req.method === "GET" || req.method === "HEAD"))
       return assetResponse(req, path, assets[path], versioned || path === uiContextPath);
     if (versioned) return json({error:"missing"}, 404);
+    const seo = siteSeo || seoConfig(env.WA_SEO_ORIGIN || env.WA_PUBLIC_ORIGIN, env.WA_SEO_INDEX, env.WA_SEO_OFFERS);
+    if ((req.method === "GET" || req.method === "HEAD") && (path === "/robots.txt" || path === "/sitemap.xml")) {
+      let body, type;
+      if (path === "/robots.txt") { body = seoRobots(seo); type = "text/plain"; }
+      else {
+        if (!seo.index) return json({error:"missing"},404);
+        const part = url.searchParams.get("p");
+        if (url.search && (url.searchParams.size !== 1 || !/^[1-9][0-9]*$/.test(part || ""))) return json({error:"missing"},404);
+        await instance(env,{id:null,email:"",guest:"",source:""});
+        const rows = await env.DB.prepare("SELECT id FROM products WHERE json_extract(data,'$.active')=1 ORDER BY id").bind().all();
+        body = seoSitemap(shopRoutes,rows.results.map(p=>({id:p.id,active:true})),seo,Number(part||0));
+        if (!body) return json({error:"missing"},404);
+        type = "application/xml";
+      }
+      return new Response(req.method === "HEAD" ? null : body,{headers:{"Content-Type":type+"; charset=utf-8","Cache-Control":"no-cache","X-Content-Type-Options":"nosniff"}});
+    }
     const who = ident(req, principal);
     if (path === "/" && req.method === "GET") {
       const saved = /(?:^|; *)wa_lang=(de|en)(?:;|$)/.exec(req.headers.get("cookie") || "")?.[1];
@@ -333,11 +354,18 @@ export async function serveRequest(req, env, ctx, principal) {
     if (path === "/api/revision" && req.method === "GET") return json({
       revision: await (await instance(env, who)).revision()
     });
-    if (path.startsWith("/api/")) {
+    const snapshot = req.method === "GET" && /^\/api\/page\/(?:de|en)(?:\/|$)/.test(path);
+    if (path.startsWith("/api/") && !snapshot) {
       if (req.method !== "POST") return json({
         error: "method"
       }, 405);
       checkOrigin(req);
+      const operation = path.startsWith("/api/v1/actions/") ? adminActions.get(path.slice("/api/v1/actions/".length)) : null;
+      if (operation) {
+        const input = await actionBody(req);
+        if (!input || typeof input !== "object" || Array.isArray(input)) fail("form", 400);
+        return json(await invokeAction(env, who, operation, input, ctx?.waitUntil?.bind(ctx)));
+      }
       if (path === "/api/action") {
         const {name, input} = await actionBody(req);
         const result = await invokeAction(env, who, name, input, ctx?.waitUntil?.bind(ctx));
@@ -358,23 +386,24 @@ export async function serveRequest(req, env, ctx, principal) {
         error: "missing"
       }, 404);
     }
-    if (req.method !== "GET") return json({
+    if (req.method !== "GET" && req.method !== "HEAD") return json({
       error: "method"
     }, 405);
-    const route = routes.match(path) || {
-      name: "missing",
-      lang: path.startsWith("/en") ? "en" : "de",
-      params: {},
-      headers: {
-        "Cache-Control": "private, no-store"
-      }
+    const pagePath = snapshot ? path.slice("/api/page".length) : path;
+    const route = routes.match(pagePath) || {
+      name:"missing", lang:pagePath.startsWith("/en") ? "en" : "de", params:{},
+      headers:{"Cache-Control":"private, no-store"}
     };
-    const shop = await instance(env, who);
-    const state = await shop.call("state");
-    let status = route.name === "missing" ? 404 : 200;
-    if (route.name === "product" && !state.products.some(p => p.id === route.params.id) || route.name === "receipt" && !state.orders.some(o => o.id === route.params.id) || route.name === "category" && !["light", "table", "living", "desk"].includes(route.params.id)) status = 404;
-    if (["admin", "editor"].includes(route.name) && !state.identity.admin) status = 403;
-    const management = route.name === "admin" && state.identity.admin ? await shop.call("admin") : null;
+    const shop = await instance(env,who);
+    const query = Object.fromEntries(url.searchParams);
+    const page = await shop.page(route,query,shopMessages);
+    const state = page.state;
+    let status = page.status;
+    if (snapshot) {
+      const out = json(page,status);
+      cookies(out.headers,who,null,req);
+      return out;
+    }
     // The hosting edge reads the document nonce when it inserts its detection script.
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
     const headers = pageHeaders(route, {
@@ -388,11 +417,8 @@ export async function serveRequest(req, env, ctx, principal) {
     status = http.status;
     cookies(headers, who, route.lang, req);
     headers.set("Cache-Control", "private, no-store");
-    return new Response(html({
-      route,
-      state,
-      query: Object.fromEntries(url.searchParams),
-      management
+    return new Response(req.method === "HEAD" ? null : html({
+      seo, status, route, state, query, scoped:true, management:null
     }, nonce), {
       status,
       headers

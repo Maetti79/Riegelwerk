@@ -1,4 +1,5 @@
 #include "formwerk.hpp"
+#include "page_state.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
 #include <algorithm>
@@ -115,11 +116,25 @@ Json orders(sqlite3 *db, const Vault &vault, const std::string &owner,
   }
   return rows;
 }
+Json sessionState(sqlite3 *db, const CustomerSession &me, const Json &design, bool withProfile) {
+  Json profile;
+  if (withProfile && !me.user.empty()) profile={{"name",me.name},{"email",me.email}};
+  return {{"cart",basket(db,me.owner)},{"design",get(db,"settings","design",design)},
+          {"identity",{{"signed",!me.user.empty()},{"admin",me.admin},{"email",withProfile ? me.email : ""}}},
+          {"profile",std::move(profile)},{"revision",get(db,"settings","revision",0)}};
+}
 } // namespace
 Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
   auto load = [&](const std::string &k) {
     return Json::parse(readText(app.root / cfg.at(k).get<std::string>()));
   };
+  auto env = [](const char *key) -> std::string {
+    const char *value = std::getenv(key);
+    return value ? value : "";
+  };
+  auto origin = env("WA_SEO_ORIGIN");
+  if (origin.empty()) origin = app.settings.value("publicOrigin", env("WA_PUBLIC_ORIGIN"));
+  searchSeo = seo::config(origin, env("WA_SEO_INDEX"), env("WA_SEO_OFFERS"));
   routes = load("routes");
   messages = load("messages");
   design = load("design");
@@ -175,11 +190,16 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
               "WHERE collection='settings' AND id='design' "
               "AND hex(json_extract(data, '$.brand')) = '426C6F636B5369676E'",
         {design.at("brand").get<std::string>()}).row();
+  c.exec("CREATE INDEX IF NOT EXISTS shop_active_rank ON records(json_extract(data,'$.rank'),json_extract(data,'$.name'),id) "
+         "WHERE collection='products' AND json_extract(data,'$.active')=1;");
   reapSessions();
   c.exec("CREATE TABLE IF NOT EXISTS confirmed_mailboxes(account TEXT PRIMARY "
          "KEY,email_index TEXT NOT NULL);"
          "CREATE TABLE IF NOT EXISTS invoice_admissions(purchase TEXT PRIMARY "
          "KEY, admitted INTEGER NOT NULL);");
+  c.exec("CREATE INDEX IF NOT EXISTS sale_created ON purchases(created DESC,id DESC);"
+         "CREATE INDEX IF NOT EXISTS sale_status_time ON purchases(status,created DESC,id DESC);"
+         "CREATE INDEX IF NOT EXISTS sale_customer_time ON purchases(owner,created DESC,id DESC);");
   initPasskeys();
   initRecordings();
   content = renderContent();
@@ -192,6 +212,31 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
   if (resource.empty()) inlineUi = std::move(ui);
   else uiContextUrl = app.assetPrefix + resource;
 }
+Json Formwerk::pageState(const CustomerSession &me, const Json &route, const Json &query) const {
+  Connection connection(app.data/"wa.sqlite");
+  Transaction read(connection,false);
+  auto db=connection.db;
+  const auto name=route.at("name").get<std::string>();
+  auto state=sessionState(db,me,design,name=="account" || name=="login" || name=="register" || name=="checkout");
+  pageProducts(db,route,query,messages,me.owner,state);
+  auto &history=state["orders"]=Json::array();
+  if (!me.user.empty() && (name=="receipt" || name=="account")) {
+    std::vector<std::string> args{me.owner};
+    std::string sql="SELECT id,detail,status,created FROM purchases WHERE owner=?";
+    if (name=="receipt") { sql+=" AND id=?"; args.push_back(route.at("params").at("id")); }
+    else sql+=" ORDER BY created DESC,id DESC LIMIT 200";
+    Query rows(db,sql.c_str(),args);
+    while (rows.row()) {
+      const auto id=rows.text(0);
+      auto detail=app.vault->open("formwerk/order/"+id+"/detail/v1",Json::parse(rows.text(1)));
+      Json order = name=="receipt" ? std::move(detail) : Json{{"total",detail.at("total")}};
+      order["id"]=id; order["status"]=rows.text(2); order["created"]=rows.text(3);
+      history.push_back(std::move(order));
+    }
+  }
+  read.commit();
+  return state;
+}
 Json Formwerk::generation() const {
   Connection c(app.data / "wa.sqlite");
   return get(c.db, "settings", "revision", 0);
@@ -200,6 +245,7 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
                       const Json &input, const std::string *upload) {
   static const std::set<std::string> actions = {
       "products", "basket",      "add",           "events",    "state",
+      "dashboard", "customers", "orderDetail", "customerDetail", "adminProducts",
       "cart",     "checkout",    "register",      "admin",     "product",
       "design",   "orderStatus", "exportCatalog", "jobStatus", "upload"};
   if (!actions.contains(name))
@@ -211,7 +257,9 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
                name == "orderStatus";
   // Avoid a nested write on the job runner's independent SQLite connection.
   std::optional<Transaction> tx;
-  if (write || name == "state" || name == "admin")
+  const bool report = name == "dashboard" || name == "customers" || name == "orderDetail" ||
+                      name == "customerDetail" || name == "adminProducts";
+  if (write || report || name == "state" || name == "admin")
     tx.emplace(c, write);
   Json commands = Json::array(), clean;
   auto previous = [&]() -> std::string {
@@ -268,19 +316,10 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
       return nullptr;
     }
     if (op == "shop.state") {
-      auto profile = me.user.empty()
-                         ? Json(nullptr)
-                         : Json{{"name", me.name}, {"email", me.email}};
-      return {{"products", listProducts(db, false)},
-              {"cart", basket(db, me.owner)},
-              {"design", get(db, "settings", "design", design)},
-              {"profile", profile},
-              {"identity",
-               {{"signed", !me.user.empty()},
-                {"admin", me.admin},
-                {"email", me.email}}},
-              {"orders", orders(db, *app.vault, me.owner, false)},
-              {"revision", get(db, "settings", "revision", 0)}};
+      auto state=sessionState(db,me,design,true);
+      state["products"]=listProducts(db,false);
+      state["orders"]=orders(db,*app.vault,me.owner,false);
+      return state;
     }
     if (op == "shop.cart" || op == "shop.add") {
       std::string id = clean.at("id");
@@ -390,6 +429,10 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
              me.user})
           .row();
       return contact;
+    }
+    if (report && op == "shop." + name) {
+      if (!me.admin) throw RequestError(403, "adminOnly");
+      return adminReports.read(db, *app.vault, name, a.at(0));
     }
     if (op == "shop.manage")
       return {{"products", listProducts(db, true)},

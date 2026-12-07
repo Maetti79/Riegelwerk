@@ -1,0 +1,566 @@
+{
+  "fixture": {
+    "products": 250,
+    "buyers": 2000,
+    "individually_salted_hashes": 2000,
+    "encrypted_orders": 2000,
+    "distinct_owners": 2000,
+    "invoice_numbers": 2000,
+    "status": {
+      "complete": 1143,
+      "new": 285,
+      "prepared": 572
+    },
+    "days": 90,
+    "first_utc": "2026-09-09T00:04:00.000Z",
+    "last_utc": "2026-12-07T19:04:00.000Z",
+    "total_cents": 55912425,
+    "sqlite_integrity_ok": true,
+    "source_db_bytes": 18440192
+  },
+  "interleaved": [
+    {
+      "edition": "v15",
+      "dataset": "fixture",
+      "counts": {
+        "products": 250,
+        "buyers": 2000,
+        "orders": 2000,
+        "customers_with_orders": 2000,
+        "invoice_numbers": 2000,
+        "salted_hashes": 2000
+      },
+      "pages": {
+        "home": {
+          "body_bytes": 131060,
+          "embedded_products": 250,
+          "median_ms": 10.375,
+          "p95_ms": 17.586
+        },
+        "product": {
+          "body_bytes": 116447,
+          "embedded_products": 250,
+          "median_ms": 10.722,
+          "p95_ms": 22.343
+        },
+        "faq": {
+          "body_bytes": 117124,
+          "embedded_products": 250,
+          "median_ms": 9.913,
+          "p95_ms": 15.608
+        },
+        "account": {
+          "body_bytes": 116968,
+          "embedded_products": 250,
+          "median_ms": 11.686,
+          "p95_ms": 20.399
+        },
+        "admin": {
+          "body_bytes": 344241,
+          "embedded_products": 250,
+          "median_ms": 77.794,
+          "p95_ms": 204.977
+        }
+      },
+      "mixed_read": {
+        "requests": 1000,
+        "clients": 16,
+        "bytes": 51757600,
+        "connections": 16,
+        "requests_per_second": 1066.8,
+        "median_ms": 4.31,
+        "p95_ms": 45.43
+      },
+      "mobile": {
+        "cold": {
+          "transfer_bytes": 412253,
+          "requests": 32,
+          "lcp_ms": 656,
+          "html_body_bytes": 131060,
+          "hero": "/v/15/img/hero-960.webp"
+        },
+        "repeat": {
+          "transfer_bytes": 131360,
+          "requests": 1,
+          "lcp_ms": 300,
+          "html_body_bytes": 131060,
+          "hero": "/v/15/img/hero-960.webp"
+        }
+      }
+    },
+    {
+      "edition": "v16",
+      "dataset": "fixture",
+      "counts": {
+        "products": 250,
+        "buyers": 2000,
+        "orders": 2000,
+        "customers_with_orders": 2000,
+        "invoice_numbers": 2000,
+        "salted_hashes": 2000
+      },
+      "pages": {
+        "home": {
+          "body_bytes": 6580,
+          "embedded_products": 6,
+          "median_ms": 3.097,
+          "p95_ms": 5.564
+        },
+        "product": {
+          "body_bytes": 5113,
+          "embedded_products": 4,
+          "median_ms": 2.6,
+          "p95_ms": 29.562
+        },
+        "faq": {
+          "body_bytes": 4182,
+          "embedded_products": 0,
+          "median_ms": 1.388,
+          "p95_ms": 2.508
+        },
+        "account": {
+          "body_bytes": 2319,
+          "embedded_products": 0,
+          "median_ms": 1.949,
+          "p95_ms": 2.978
+        },
+        "admin": {
+          "body_bytes": 2131,
+          "embedded_products": 0,
+          "median_ms": 1.655,
+          "p95_ms": 3.359
+        }
+      },
+      "mixed_read": {
+        "requests": 1000,
+        "clients": 16,
+        "bytes": 4722000,
+        "connections": 16,
+        "requests_per_second": 1111.9,
+        "median_ms": 3.68,
+        "p95_ms": 33.21
+      },
+      "mobile": {
+        "cold": {
+          "transfer_bytes": 294160,
+          "requests": 33,
+          "lcp_ms": 456,
+          "html_body_bytes": 6580,
+          "hero": "/v/16/img/hero-960.webp"
+        },
+        "repeat": {
+          "transfer_bytes": 6880,
+          "requests": 1,
+          "lcp_ms": 124,
+          "html_body_bytes": 6580,
+          "hero": "/v/16/img/hero-960.webp"
+        }
+      }
+    },
+    {
+      "edition": "v16",
+      "dataset": "fixture",
+      "counts": {
+        "products": 250,
+        "buyers": 2000,
+        "orders": 2000,
+        "customers_with_orders": 2000,
+        "invoice_numbers": 2000,
+        "salted_hashes": 2000
+      },
+      "pages": {
+        "home": {
+          "body_bytes": 6580,
+          "embedded_products": 6,
+          "median_ms": 2.466,
+          "p95_ms": 3.954
+        },
+        "product": {
+          "body_bytes": 5113,
+          "embedded_products": 4,
+          "median_ms": 2.589,
+          "p95_ms": 8.345
+        },
+        "faq": {
+          "body_bytes": 4182,
+          "embedded_products": 0,
+          "median_ms": 1.462,
+          "p95_ms": 3.333
+        },
+        "account": {
+          "body_bytes": 2319,
+          "embedded_products": 0,
+          "median_ms": 1.746,
+          "p95_ms": 8.327
+        },
+        "admin": {
+          "body_bytes": 2131,
+          "embedded_products": 0,
+          "median_ms": 1.575,
+          "p95_ms": 2.492
+        }
+      },
+      "mixed_read": {
+        "requests": 1000,
+        "clients": 16,
+        "bytes": 4722000,
+        "connections": 16,
+        "requests_per_second": 1828.4,
+        "median_ms": 2.11,
+        "p95_ms": 26.44
+      },
+      "mobile": {
+        "cold": {
+          "transfer_bytes": 294160,
+          "requests": 33,
+          "lcp_ms": 452,
+          "html_body_bytes": 6580,
+          "hero": "/v/16/img/hero-960.webp"
+        },
+        "repeat": {
+          "transfer_bytes": 6880,
+          "requests": 1,
+          "lcp_ms": 124,
+          "html_body_bytes": 6580,
+          "hero": "/v/16/img/hero-960.webp"
+        }
+      }
+    },
+    {
+      "edition": "v15",
+      "dataset": "fixture",
+      "counts": {
+        "products": 250,
+        "buyers": 2000,
+        "orders": 2000,
+        "customers_with_orders": 2000,
+        "invoice_numbers": 2000,
+        "salted_hashes": 2000
+      },
+      "pages": {
+        "home": {
+          "body_bytes": 131060,
+          "embedded_products": 250,
+          "median_ms": 7.458,
+          "p95_ms": 9.485
+        },
+        "product": {
+          "body_bytes": 116447,
+          "embedded_products": 250,
+          "median_ms": 6.859,
+          "p95_ms": 8.485
+        },
+        "faq": {
+          "body_bytes": 117124,
+          "embedded_products": 250,
+          "median_ms": 7.096,
+          "p95_ms": 8.053
+        },
+        "account": {
+          "body_bytes": 116968,
+          "embedded_products": 250,
+          "median_ms": 7.474,
+          "p95_ms": 9.144
+        },
+        "admin": {
+          "body_bytes": 344241,
+          "embedded_products": 250,
+          "median_ms": 60.569,
+          "p95_ms": 66.294
+        }
+      },
+      "mixed_read": {
+        "requests": 1000,
+        "clients": 16,
+        "bytes": 51757600,
+        "connections": 16,
+        "requests_per_second": 960.8,
+        "median_ms": 5.08,
+        "p95_ms": 58.03
+      },
+      "mobile": {
+        "cold": {
+          "transfer_bytes": 412253,
+          "requests": 32,
+          "lcp_ms": 596,
+          "html_body_bytes": 131060,
+          "hero": "/v/15/img/hero-960.webp"
+        },
+        "repeat": {
+          "transfer_bytes": 131360,
+          "requests": 1,
+          "lcp_ms": 272,
+          "html_body_bytes": 131060,
+          "hero": "/v/15/img/hero-960.webp"
+        }
+      }
+    },
+    {
+      "edition": "v15",
+      "dataset": "fixture",
+      "counts": {
+        "products": 250,
+        "buyers": 2000,
+        "orders": 2000,
+        "customers_with_orders": 2000,
+        "invoice_numbers": 2000,
+        "salted_hashes": 2000
+      },
+      "pages": {
+        "home": {
+          "body_bytes": 131060,
+          "embedded_products": 250,
+          "median_ms": 9.291,
+          "p95_ms": 21.122
+        },
+        "product": {
+          "body_bytes": 116447,
+          "embedded_products": 250,
+          "median_ms": 8.788,
+          "p95_ms": 13.201
+        },
+        "faq": {
+          "body_bytes": 117124,
+          "embedded_products": 250,
+          "median_ms": 7.52,
+          "p95_ms": 36.033
+        },
+        "account": {
+          "body_bytes": 116968,
+          "embedded_products": 250,
+          "median_ms": 7.902,
+          "p95_ms": 26.7
+        },
+        "admin": {
+          "body_bytes": 344241,
+          "embedded_products": 250,
+          "median_ms": 80.013,
+          "p95_ms": 212.035
+        }
+      },
+      "mixed_read": {
+        "requests": 1000,
+        "clients": 16,
+        "bytes": 51757600,
+        "connections": 16,
+        "requests_per_second": 1222.4,
+        "median_ms": 5.15,
+        "p95_ms": 38.19
+      },
+      "mobile": {
+        "cold": {
+          "transfer_bytes": 412253,
+          "requests": 32,
+          "lcp_ms": 704,
+          "html_body_bytes": 131060,
+          "hero": "/v/15/img/hero-960.webp"
+        },
+        "repeat": {
+          "transfer_bytes": 131360,
+          "requests": 1,
+          "lcp_ms": 336,
+          "html_body_bytes": 131060,
+          "hero": "/v/15/img/hero-960.webp"
+        }
+      }
+    },
+    {
+      "edition": "v16",
+      "dataset": "fixture",
+      "counts": {
+        "products": 250,
+        "buyers": 2000,
+        "orders": 2000,
+        "customers_with_orders": 2000,
+        "invoice_numbers": 2000,
+        "salted_hashes": 2000
+      },
+      "pages": {
+        "home": {
+          "body_bytes": 6580,
+          "embedded_products": 6,
+          "median_ms": 2.453,
+          "p95_ms": 3.063
+        },
+        "product": {
+          "body_bytes": 5113,
+          "embedded_products": 4,
+          "median_ms": 2.086,
+          "p95_ms": 2.735
+        },
+        "faq": {
+          "body_bytes": 4182,
+          "embedded_products": 0,
+          "median_ms": 1.345,
+          "p95_ms": 1.746
+        },
+        "account": {
+          "body_bytes": 2319,
+          "embedded_products": 0,
+          "median_ms": 1.563,
+          "p95_ms": 2.567
+        },
+        "admin": {
+          "body_bytes": 2131,
+          "embedded_products": 0,
+          "median_ms": 1.451,
+          "p95_ms": 1.646
+        }
+      },
+      "mixed_read": {
+        "requests": 1000,
+        "clients": 16,
+        "bytes": 4722000,
+        "connections": 16,
+        "requests_per_second": 1866.5,
+        "median_ms": 2.04,
+        "p95_ms": 25.51
+      },
+      "mobile": {
+        "cold": {
+          "transfer_bytes": 294160,
+          "requests": 33,
+          "lcp_ms": 500,
+          "html_body_bytes": 6580,
+          "hero": "/v/16/img/hero-960.webp"
+        },
+        "repeat": {
+          "transfer_bytes": 6880,
+          "requests": 1,
+          "lcp_ms": 112,
+          "html_body_bytes": 6580,
+          "hero": "/v/16/img/hero-960.webp"
+        }
+      }
+    }
+  ],
+  "sustained_before": {
+    "requests": 10000,
+    "clients": 32,
+    "bytes": 517576000,
+    "connections": 160,
+    "requests_per_second": 1262.0,
+    "median_ms": 7.66,
+    "p95_ms": 75.9
+  },
+  "sustained_after": {
+    "requests": 10000,
+    "clients": 32,
+    "bytes": 47220000,
+    "connections": 160,
+    "requests_per_second": 1464.2,
+    "median_ms": 3.81,
+    "p95_ms": 65.37
+  },
+  "dashboard": {
+    "cold_full_dashboard": {
+      "reads": 1,
+      "body_bytes": 8521,
+      "median_ms": 370.832,
+      "p95_ms": 370.832
+    },
+    "warm_full_dashboard": {
+      "reads": 20,
+      "body_bytes": 8521,
+      "median_ms": 29.047,
+      "p95_ms": 45.91
+    },
+    "seven_days_prepared": {
+      "reads": 20,
+      "body_bytes": 4367,
+      "median_ms": 4.453,
+      "p95_ms": 10.102
+    },
+    "seven_days_prepared_expected": {
+      "average": 24805,
+      "buyers": 46,
+      "orders": 46,
+      "revenue": 1141025
+    },
+    "monthly": {
+      "reads": 4,
+      "body_bytes": 4199,
+      "median_ms": 22.388,
+      "p95_ms": 25.959
+    },
+    "last_order_page": {
+      "reads": 1,
+      "body_bytes": 8542,
+      "median_ms": 24.016,
+      "p95_ms": 24.016
+    },
+    "first_full_customer_search": {
+      "reads": 1,
+      "body_bytes": 254,
+      "median_ms": 341.17,
+      "p95_ms": 341.17
+    },
+    "customer_page": {
+      "reads": 12,
+      "body_bytes": 2759,
+      "median_ms": 2.991,
+      "p95_ms": 4.661
+    },
+    "customer_search": {
+      "reads": 20,
+      "body_bytes": 254,
+      "median_ms": 19.782,
+      "p95_ms": 27.967
+    },
+    "orders_of_customer": {
+      "reads": 8,
+      "body_bytes": 609,
+      "median_ms": 1.877,
+      "p95_ms": 2.579
+    },
+    "order_detail": {
+      "reads": 20,
+      "body_bytes": 454,
+      "median_ms": 1.602,
+      "p95_ms": 2.559
+    },
+    "customer_detail": {
+      "reads": 20,
+      "body_bytes": 266,
+      "median_ms": 1.757,
+      "p95_ms": 2.828
+    },
+    "products_last_page": {
+      "reads": 8,
+      "body_bytes": 4699,
+      "median_ms": 2.702,
+      "p95_ms": 3.117
+    },
+    "customer_invoice_pdf_verified": true,
+    "immutable_order_snapshot_verified": true,
+    "status_refresh_verified": true,
+    "denied_requests_verified": 10,
+    "totals": {
+      "average": 27956,
+      "buyers": 2000,
+      "orders": 2000,
+      "revenue": 55912425
+    },
+    "build_sha256": "152650cdebc1912120044122c68184c8d2fad5a6143d2b5e413f2a771f5b3fba"
+  },
+  "checkout": {
+    "distinct_orders_created": 100,
+    "idempotent_retries": 100,
+    "concurrent_buyers": 4,
+    "buyers_after": 2000,
+    "orders_after": 2100,
+    "invoice_numbers_after": 2100,
+    "checkout_median_ms": 5.06,
+    "checkout_p95_ms": 12.499
+  },
+  "catalog": {
+    "unique_ids": 250,
+    "catalog_pages": 11,
+    "page_size": 24,
+    "final_page_count": 10,
+    "home_features": 6,
+    "info_products": 0,
+    "bilingual_last_product_found": true,
+    "isolated_basket_verified": true
+  }
+}

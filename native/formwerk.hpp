@@ -1,5 +1,7 @@
 #pragma once
 #include "app.hpp"
+#include "admin_reports.hpp"
+#include "seo.hpp"
 
 namespace wa {
 bool mcpVersion(const std::string &);
@@ -13,10 +15,12 @@ class Formwerk {
   Json elements = Json::object();
   std::string uiContextUrl;
   Json inlineUi;
+  AdminReports adminReports;
+  seo::Config searchSeo;
   void loadElements(const Json &definitions);
   Json inspectElement(const std::string &name, const Json &args) const;
   Json renderContent() const;
-  std::string executePage(const Json &context, const std::string &intro) const;
+  std::string executePage(const Json &context, const std::string &intro, int status, const std::string &nonce) const;
 
 public:
   Formwerk(App &, const Json &config);
@@ -59,8 +63,9 @@ public:
 private:
   Reply auth(const CustomerSession &, const std::string &mode,
              const Json &input, bool secure, const std::string &peer);
+  Json pageState(const CustomerSession &, const Json &route, const Json &query) const;
   Reply page(const CustomerSession &, const std::string &path,
-             const Json &query);
+             const Json &query, bool stateOnly = false);
   std::string cookie(const std::string &token, bool secure) const;
 };
 } // namespace wa

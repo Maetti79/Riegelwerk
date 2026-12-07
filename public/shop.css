@@ -918,3 +918,5 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 .story-intro > :is(h2,p) { margin:0; }
 .framework-story .kit-actions { margin-top:1.5rem; }
 .hero-copy > .under { display:inline-flex; width:fit-content; min-height:44px; padding:0; margin:.25rem 0 0; border:0; background:transparent; color:var(--ink); text-decoration:underline; }
+
+.catalog-pager { margin-block-start: var(--gap, 1rem); justify-content: center; }

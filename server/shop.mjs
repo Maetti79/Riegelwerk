@@ -1,3 +1,5 @@
+import {pageData} from "./page-data.mjs";
+import { adminReport } from "./admin-reports.mjs";
 import { extensionTools } from "./extensions.mjs";
 import { database, files, fail, form, uploadImage } from "../framework/storage.mjs";
 import { uiCommands } from "../framework/ui.mjs";
@@ -105,14 +107,15 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
   async function cartLines() {
     const revision = await db.read("settings", "revision");
     const cart = await cartRecord();
-    const catalog = await products();
+    const rows = await S("SELECT id,data FROM products WHERE id IN (SELECT key FROM json_each(?))", JSON.stringify(cart.items)).all();
+    const catalog = new Map(rows.results.map(row => [row.id, JSON.parse(row.data)]));
     snapshot = {
       revision,
       version: cart.version
     };
     return Object.entries(cart.items).map(([id, qty]) => {
-      const p = catalog.find(x => x.id === id && x.active);
-      if (!p) fail("cartChanged", 409);
+      const p = catalog.get(id);
+      if (!p?.active) fail("cartChanged", 409);
       return {
         id,
         name: p.name,
@@ -218,6 +221,19 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
         id
       };
     },
+    ...Object.fromEntries(["dashboard","customers","orderDetail","customerDetail"].map(name =>
+      [name, args => { checkAdmin(); return adminReport(env.DB, name, args); }])),
+    async adminProducts(args = {}) {
+      checkAdmin();
+      const page = args.page ?? 1, q = args.q ?? "";
+      if (!Number.isInteger(page) || page < 1 || page > 1_000_000 || typeof q !== "string" ||
+          new TextEncoder().encode(q).length > 120) fail("form", 400);
+      const where = " FROM products WHERE (?1='' OR instr(lower(id),lower(?1))>0 OR instr(lower(json_extract(data,'$.name')),lower(?1))>0)";
+      const sql = "SELECT (SELECT count(*)" + where + ") AS n, (SELECT json_group_array(json(data)) FROM (SELECT data" +
+        where + " ORDER BY json_extract(data,'$.rank'),json_extract(data,'$.name'),id LIMIT 20 OFFSET ?2)) AS items";
+      const r = await S(sql,q.trim(),(page-1)*20).first();
+      return {page,pageSize:20,count:r.n,rows:JSON.parse(r.items)};
+    },
     async manage() {
       const rows = await S("SELECT id,data,created,status FROM orders ORDER BY created DESC LIMIT 200").all();
       return {
@@ -275,6 +291,7 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
   return {
     admin,
     commands,
+    page: (route,query,messages) => pageData(env.DB,{identity,admin,baseDesign,messages,route,query}),
     productForWatch: id => db.read("products", id),
     call: (name, args = []) => vm.invoke(store, name, args),
     revision: () => db.read("settings", "revision")

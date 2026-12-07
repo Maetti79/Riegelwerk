@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
 const root = fileURLToPath(new URL("../", import.meta.url));
+const deploymentBuild = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 process.chdir(root);
 const read = name => fs.readFileSync(name, "utf8");
 const jsonFile = name => JSON.parse(read(name));
@@ -56,15 +57,14 @@ function zip(names) {
   return Buffer.concat([...chunks, central, end]);
 }
 const folders = ["public", "framework", "server", "shop", "scripts", "drizzle", "db", "tests", "docs", "native", "examples", "editors", ".github", "deploy", "conformance"];
-const files = ["Makefile", "LICENSE", ".gitignore", "README.md", "package.json", "package-lock.json", ...folders.filter(f => fs.existsSync(f)).flatMap(tree)].filter(n => fs.existsSync(n) && !n.endsWith("assets.generated.mjs"));
+// Benchmark output may contain local databases and keys. Only package the published test inputs and results.
+const benchmarkFiles = [
+  "README.md", "results.json", "bind_hashes.py", "build_helper.py", "dashboard_scale.py", "fixture_auth.py",
+  "hashes.cpp", "measure_scale.py", "prepare_scale.py", "scale_fixture.py", "scaled_catalog.py",
+  "seed.cpp", "sustained.py", "verify_scale.py"
+].map(name => "benchmarks/shop-scale/" + name);
+const files = ["Makefile", "LICENSE", ".gitignore", "README.md", "package.json", "package-lock.json", ...benchmarkFiles, ...folders.filter(f => fs.existsSync(f)).flatMap(tree)].filter(n => fs.existsSync(n) && !n.endsWith("assets.generated.mjs"));
 const archive = zip(files);
-fs.mkdirSync("dist/server", {
-  recursive: true
-});
-fs.mkdirSync("dist/.openai", {
-  recursive: true
-});
-fs.writeFileSync("dist/webassembler.zip", archive);
 const assets = {};
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 function asset(url, type, bytes) {
@@ -123,12 +123,15 @@ const vars = {
 };
 const data = Object.entries(vars).map(([k, v]) => "export const " + k + "=" + JSON.stringify(v) + ";").join("\n");
 fs.writeFileSync("server/assets.generated.mjs", data);
-const sites = process.argv.includes("--sites");
-const entry = sites ? 'export {default} from "./.openai/sites-entry.mjs"' :
-  'export {default} from "./server/entry.mjs"; export {LiveHub} from "./server/live-hub.mjs"';
-await build({stdin:{contents:entry, resolveDir:root}, outfile:"dist/server/index.js", bundle:true, format:"esm", platform:"browser",target:"es2022", legalComments:"inline"});
-if (fs.existsSync(".openai/hosting.json")) fs.copyFileSync(".openai/hosting.json", "dist/.openai/hosting.json");
-fs.cpSync("drizzle", "dist/.openai/drizzle", {
-  recursive: true
-});
-console.log("Built Worker, browser assets and source archive:", archive.length, "bytes of source.");
+// The preview imports this module for fresh assets. Only the build CLI writes deployable output.
+if (deploymentBuild) {
+  fs.mkdirSync("dist/server", {recursive:true});
+  fs.mkdirSync("dist/.openai", {recursive:true});
+  fs.writeFileSync("dist/webassembler.zip", archive);
+  const entry = process.argv.includes("--sites") ? 'export {default} from "./.openai/sites-entry.mjs"' :
+    'export {default} from "./server/entry.mjs"; export {LiveHub} from "./server/live-hub.mjs"';
+  await build({stdin:{contents:entry, resolveDir:root}, outfile:"dist/server/index.js", bundle:true, format:"esm", platform:"browser",target:"es2022", legalComments:"inline"});
+  if (fs.existsSync(".openai/hosting.json")) fs.copyFileSync(".openai/hosting.json", "dist/.openai/hosting.json");
+  fs.cpSync("drizzle", "dist/.openai/drizzle", {recursive:true});
+  console.log("Built Worker, browser assets and source archive:", archive.length, "bytes of source.");
+}

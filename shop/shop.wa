@@ -91,4 +91,24 @@ class Store
         return form.fail("status")
     end
   end
+  method dashboard(input)
+    auth.admin()
+    return shop.dashboard(input)
+  end
+  method customers(input)
+    auth.admin()
+    return shop.customers(input)
+  end
+  method orderDetail(input)
+    auth.admin()
+    return shop.orderDetail(input)
+  end
+  method customerDetail(input)
+    auth.admin()
+    return shop.customerDetail(input)
+  end
+  method adminProducts(input)
+    auth.admin()
+    return shop.adminProducts(input)
+  end
 end

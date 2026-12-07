@@ -71,6 +71,10 @@ Die Produktliste lässt sich nach Kategorie, Suchbegriff, Name und Preis filtern
 
 Die gehostete Anmeldung erfolgt über ChatGPT. Die Shopregistrierung ergänzt ein Profil. Gäste können Produkte auswählen und den Warenkorb füllen. Die Bestellung erfordert eine Anmeldung. Ihr Warenkorb wird beim Anmelden mit dem Konto zusammengeführt. Bei einer privat veröffentlichten Site greift die Plattformanmeldung bereits vor dem Shop.
 
+Das zweisprachige [Verwaltungsdashboard](docs/management.md) zeigt Bestellwerte, Bestellungen, Käufer und den durchschnittlichen Bestellwert. Zeiträume, Status und Suchbegriffe filtern auch Diagramme und Tabellen. Die Kundensuche öffnet das Konto und seine Bestellungen. Produktmetadaten, strukturierte Daten und mehrsprachige Sitemaps lassen sich über die [SEO-Konfiguration](docs/shop-seo.md) steuern.
+
+Der [Lasttest mit 250 Produkten und 2.000 Käufern](docs/shop-scale.md) dokumentiert Browserübertragung, HTTPS-Durchsatz, Verwaltungsabfragen und wiederholte Checkouts.
+
 Im Adminbereich lassen sich Produkte und DE/EN-Texte anlegen oder ändern, Bilder hochladen, Produkte ausblenden und Bestellstatus setzen. Im Layout-Editor lassen sich Name, Logo, Schrift, Palette, Radius, Abstände, Schatten, Seitenkopf, Fußbereich und Seitenmenü ändern. Die Vorschau reagiert auf die Eingaben. Speichern übernimmt das Design für den Shop.
 
 ## Worker selbst hosten

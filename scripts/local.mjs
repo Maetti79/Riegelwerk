@@ -37,6 +37,8 @@ function allowDev(req, upgrade = false) {
 }
 env.WA_ACCESS_ISSUER = process.env.WA_ACCESS_ISSUER;
 env.WA_ACCESS_AUD = process.env.WA_ACCESS_AUD;
+for (const name of ["WA_PUBLIC_ORIGIN","WA_SEO_ORIGIN","WA_SEO_INDEX","WA_SEO_OFFERS"])
+  if (process.env[name]) env[name] = process.env[name];
 const principal = req => devMail ? {id: "local-" + devMail, email: devMail} : accessIdentity(req, env);
 function requestFrom(req, body) {
   const h = new Headers();
