@@ -54,6 +54,12 @@ Jeder native Listener außerhalb von Loopback benötigt TLS 1.3 und die Linux-Da
 
 Für Serverdateien ist ausschließlich die exakte URL-Zuordnung in `publicFiles` vorgesehen. Ein neues Dokument in einem Asset-Ordner wird dadurch nicht automatisch öffentlich. Bild-URLs benötigen einen registrierten Upload. Rechnungen, Logs und Aufnahmen befinden sich außerhalb der öffentlichen Zuordnung. Beim Lesen öffnet der Server die Pfadteile ohne Symlink-Folgen und liefert nur reguläre Dateien mit einem Hardlink aus.
 
+### Whitelist für ausgehende Verbindungen
+
+Ab Linux 6.7 (Landlock ABI 4) beschränkt die Sandbox auch TCP. Der Server darf nur seinen Listener-Port binden. Verbinden darf er sich nur mit den Ports, die seine Konfiguration braucht: 443 für Stripe und HTTPS-Dienste, der Port aus `smtp.url`, die Ports konfigurierter Dienste und Port 53 für DNS über TCP. Kindprozesse wie `curl`, `wget`, FFmpeg und ImageMagick erben diese Grenzen. Beim Start protokolliert der Server das Ergebnis, zum Beispiel `Network sandbox: TCP bind 8443, connect 53, 443, 465`. Auf älteren Kerneln startet er mit einer Warnung. Mit `--sandbox-network required` oder `RGL_SANDBOX_NETWORK=required` verweigert er stattdessen den Start.
+
+Ports benennen keine Hosts. Um nur bestimmte Hosts zu erlauben, betreibe einen Egress-Proxy und setze `RGL_EGRESS_PROXY=http://127.0.0.1:3128`. Verbindungen zu Stripe, Diensten und SMTP sowie `curl`- und `wget`-Profile laufen dann als CONNECT-Tunnel über den Proxy. TLS bleibt Ende-zu-Ende, einschließlich des Post-Quanten-Schlüsselaustauschs. Loopback-Dienste bleiben direkt. Die Sandbox erlaubt dann nur den Proxy-Port, die Ports lokaler Dienste und DNS. [`deploy/egress/squid.conf`](../deploy/egress/squid.conf) enthält die erlaubten Hosts. [`deploy/egress/riegelwerk-egress.nft`](../deploy/egress/riegelwerk-egress.nft) lässt den Benutzer `riegelwerk` nur Loopback und DNS erreichen, auch wenn der Prozess übernommen wurde.
+
 ## Daten, Konten und Fehler
 
 * Kontaktdaten, Bestelldetails, sensible konfigurierte Felder, Aufnahmedaten sowie Payload und Ergebnis neuer Jobs erhalten authentifizierte Verschlüsselung. OpenSSL kapselt mit ML-KEM-768 einen Schlüssel ein. HKDF-SHA-384 leitet den AES-256-GCM-Schlüssel ab. Der authentifizierte Kontext bindet das Chiffrat an seinen Verwendungsort. Suchindizes für E-Mail-Adressen verwenden HMAC. Bestellstatus, Zeitpunkt, Datensatz-IDs und Größen sind weiterhin Metadaten.
