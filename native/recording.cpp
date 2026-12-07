@@ -1,10 +1,10 @@
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
 #include <openssl/evp.h>
 #include <regex>
 #include <semaphore>
-namespace wa {
+namespace rgl {
 namespace { constexpr size_t outputChunkSize = 48 * 1024; }
 std::string decode64(const std::string &);
 std::string base64(const std::string &bytes) {
@@ -15,8 +15,8 @@ std::string base64(const std::string &bytes) {
   out.resize(n);
   return out;
 }
-void Formwerk::initRecordings() {
-  Connection c(app.data / "wa.sqlite");
+void Storefront::initRecordings() {
+  Connection c(app.databaseFile);
   c.exec("CREATE TABLE IF NOT EXISTS recordings(id TEXT PRIMARY KEY,owner TEXT "
          "NOT NULL,kind TEXT NOT NULL,state TEXT NOT NULL,created INTEGER NOT "
          "NULL,bytes INTEGER NOT NULL DEFAULT 0,next INTEGER NOT NULL DEFAULT "
@@ -32,9 +32,9 @@ std::string domain(const std::string &id, int seq) {
   return "media/v1/" + id + "/" + std::to_string(seq);
 }
 } // namespace
-Json Formwerk::recordingAction(const CustomerSession &me,
+Json Storefront::recordingAction(const CustomerSession &me,
                                const std::string &name, const Json &in) {
-  Connection c(app.data / "wa.sqlite");
+  Connection c(app.databaseFile);
   if (name == "recording.list") {
     Json rows = Json::array();
     Query q(c.db,
@@ -181,14 +181,14 @@ Json Formwerk::recordingAction(const CustomerSession &me,
   tx.commit();
   return {{"url", path}};
 }
-Reply Formwerk::recordingFile(const CustomerSession &me,
+Reply Storefront::recordingFile(const CustomerSession &me,
                               const std::string &file, const MediaRequest &request) {
   if (me.user.empty())
     throw RequestError(401, "login");
   if (!std::regex_match(file, std::regex("[a-f0-9]{32}\\.(mp[34])")))
     throw RequestError(404, "missing");
   auto id = file.substr(0, 32);
-  Connection c(app.data / "wa.sqlite");
+  Connection c(app.databaseFile);
   Transaction tx(c, false);
   Query q(c.db,
           "SELECT kind,bytes FROM recordings WHERE id=? AND owner=? AND state='done'",
@@ -221,4 +221,4 @@ Reply Formwerk::recordingFile(const CustomerSession &me,
   r.headers["Content-Disposition"] = "attachment; filename=" + file;
   return r;
 }
-} // namespace wa
+} // namespace rgl

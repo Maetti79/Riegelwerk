@@ -1,8 +1,8 @@
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "input_json.hpp"
 #include <algorithm>
 
-namespace wa {
+namespace rgl {
 std::string decode64(const std::string &);
 namespace {
 Reply rpc(const Json &id, const char *key, const Json &value,
@@ -52,7 +52,7 @@ Reply mcpRequest(App &app, const std::string &body, const Json &catalog,
         id, "result",
         {{"protocolVersion", mcpVersion(v) ? v : current},
          {"capabilities", {{"tools", Json::object()}}},
-         {"serverInfo", {{"name", "webassembler"}, {"version", "0.4.0"}}}});
+         {"serverInfo", {{"name", "riegelwerk"}, {"version", "0.4.0"}}}});
   }
   if (method == "ping")
     return rpc(id, "result", Json::object());
@@ -104,7 +104,7 @@ Reply mcpRequest(App &app, const std::string &body, const Json &catalog,
         {{"code", -32603}, {"message", "Internal error"}, {"data", detail}});
   }
 }
-Reply Formwerk::mcp(const std::string &body, const std::string &token,
+Reply Storefront::mcp(const std::string &body, const std::string &token,
                     bool secure, const std::string &peer,
                     const std::string &authorization) {
   return mcpRequest(app, body, catalog(true),
@@ -132,4 +132,4 @@ Reply Formwerk::mcp(const std::string &body, const std::string &token,
                       return called;
                     });
 }
-} // namespace wa
+} // namespace rgl

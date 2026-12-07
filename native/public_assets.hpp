@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 
-namespace wa {
+namespace rgl {
 struct Reply;
 struct MediaRequest;
 
@@ -29,4 +29,4 @@ public:
               const std::string &acceptEncoding, const std::string &ifNoneMatch,
               const std::string &ifRange) const;
 };
-} // namespace wa
+} // namespace rgl

@@ -71,14 +71,15 @@ async function actionBody(req) {
 }
 function ident(req, principal) {
   const cookie = req.headers.get("cookie") || "";
-  const match = /(?:^|; *)wa_guest=([a-f0-9-]{36})(?:;|$)/.exec(cookie);
+  const current = /(?:^|; *)rgl_guest=([a-f0-9-]{36})(?:;|$)/.exec(cookie);
+  const match = current || /(?:^|; *)wa_guest=([a-f0-9-]{36})(?:;|$)/.exec(cookie);
   return {
     id: principal?.id || "",
     email: principal?.email || "",
     expires: principal?.expires || null,
     guest: match?.[1] || crypto.randomUUID(),
     source: req.headers.get("CF-Connecting-IP") || "local",
-    fresh: !match
+    fresh: !current
   };
 }
 function checkOrigin(req) {
@@ -86,17 +87,18 @@ function checkOrigin(req) {
   if (h && h !== new URL(req.url).origin) fail("origin", 403);
 }
 function cookies(headers, who, lang, req) {
-  if (who.fresh) headers.append("Set-Cookie", "wa_guest=" + who.guest + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000" + (new URL(req.url).protocol === "https:" ? "; Secure" : ""));
-  if (lang) headers.append("Set-Cookie", "wa_lang=" + lang + "; Path=/; SameSite=Lax; Max-Age=31536000");
+  if (who.fresh) headers.append("Set-Cookie", "rgl_guest=" + who.guest + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000" + (new URL(req.url).protocol === "https:" ? "; Secure" : ""));
+  if (lang) headers.append("Set-Cookie", "rgl_lang=" + lang + "; Path=/; SameSite=Lax; Max-Age=31536000");
 }
 async function instance(env, who, queue = shopJobs(env)) {
   return makeShop(env, who, compiled, catalogSeed, designDefault, queue);
 }
 function hub(env) {
-  return env.WA_LIVE.get(env.WA_LIVE.idFromName("catalog"));
+  const binding = env.RGL_LIVE ?? env.WA_LIVE;
+  return binding?.get(binding.idFromName("catalog"));
 }
 async function notify(env, revision, listeners) {
-  if (!listeners && env.WA_LIVE) {
+  if (!listeners && (env.RGL_LIVE ?? env.WA_LIVE)) {
     const response = await hub(env).fetch("https://hub.internal/revision", {method:"POST", body:JSON.stringify(revision)});
     if (!response.ok) throw Error("Live hub unavailable");
     return;
@@ -241,7 +243,7 @@ function html(page, nonce) {
     state = JSON.stringify({...page, assetBase, uiContext}).replace(/</g, "\\u003c"),
     head = seoHead(page, shopRoutes, shopMessages, page.seo, page.status, nonce);
   const styles = Object.entries(designVars(context.state.design)).map(([k, x]) => k + ":" + x).join(";");
-  return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '">' + head + '<link rel="preload" as="fetch" crossorigin href="' + uiContext + '"><link rel="icon" href="/v/' + assetVersion + '/ui/project-mark.svg"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/framework.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/shop.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/webassembler.css"><script nonce="' + nonce + '" src="/v/' + assetVersion + '/ui/theme.js"></script></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script nonce="' + nonce + '" type="module" src="/v/' + assetVersion + '/ui/app.js?v=' + assetVersion + '"></script></body></html>';
+  return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '">' + head + '<link rel="preload" as="fetch" crossorigin href="' + uiContext + '"><link rel="icon" href="/v/' + assetVersion + '/ui/riegelwerk-mark.svg"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/framework.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/shop.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/riegelwerk.css"><script nonce="' + nonce + '" src="/v/' + assetVersion + '/ui/theme.js"></script></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script nonce="' + nonce + '" type="module" src="/v/' + assetVersion + '/ui/app.js?v=' + assetVersion + '"></script></body></html>';
 }
 export function upgradeLive(env, who, ctx, listeners = peers) {
   try {
@@ -275,7 +277,7 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
     if (Object.hasOwn(assets, path) && (req.method === "GET" || req.method === "HEAD"))
       return assetResponse(req, path, assets[path], versioned || path === uiContextPath);
     if (versioned) return json({error:"missing"}, 404);
-    const seo = siteSeo || seoConfig(env.WA_SEO_ORIGIN || env.WA_PUBLIC_ORIGIN, env.WA_SEO_INDEX, env.WA_SEO_OFFERS);
+    const seo = siteSeo || seoConfig((env.RGL_SEO_ORIGIN ?? env.WA_SEO_ORIGIN) || (env.RGL_PUBLIC_ORIGIN ?? env.WA_PUBLIC_ORIGIN), env.RGL_SEO_INDEX ?? env.WA_SEO_INDEX, env.RGL_SEO_OFFERS ?? env.WA_SEO_OFFERS);
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/robots.txt" || path === "/sitemap.xml")) {
       let body, type;
       if (path === "/robots.txt") { body = seoRobots(seo); type = "text/plain"; }
@@ -293,7 +295,9 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
     }
     const who = ident(req, principal);
     if (path === "/" && req.method === "GET") {
-      const saved = /(?:^|; *)wa_lang=(de|en)(?:;|$)/.exec(req.headers.get("cookie") || "")?.[1];
+      const cookie = req.headers.get("cookie") || "";
+      const saved = /(?:^|; *)rgl_lang=(de|en)(?:;|$)/.exec(cookie)?.[1] ||
+        /(?:^|; *)wa_lang=(de|en)(?:;|$)/.exec(cookie)?.[1];
       const lang = saved || ((req.headers.get("Accept-Language") || "").toLowerCase().startsWith("en") ? "en" : "de");
       return new Response(null, {
         status: 302,
@@ -320,9 +324,9 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
       if ((req.headers.get("upgrade") || "").toLowerCase() !== "websocket") return json({
         error: "upgrade"
       }, 426);
-      if (env.WA_LIVE) {
+      if (env.RGL_LIVE ?? env.WA_LIVE) {
         return hub(env).fetch("https://hub.internal/connect", {headers:{
-          Upgrade:"websocket", "wa-session":encodeURIComponent(JSON.stringify(who))
+          Upgrade:"websocket", "rgl-session":encodeURIComponent(JSON.stringify(who))
         }});
       }
       return upgradeLive(env, who, ctx);
@@ -349,7 +353,7 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
       if(job?.state!=="done"||job.name!=="catalog.export")fail("missing",404);
       const object=await files(env.BUCKET).read(job.result.path);
       if(!object)fail("missing",404);
-      return new Response(object.body,{headers:{"Content-Type":"application/zip","Content-Disposition":'attachment; filename="webassembler-catalog.zip"',"Cache-Control":"private, no-store"}});
+      return new Response(object.body,{headers:{"Content-Type":"application/zip","Content-Disposition":'attachment; filename="riegelwerk-catalog.zip"',"Cache-Control":"private, no-store"}});
     }
     if (path === "/api/revision" && req.method === "GET") return json({
       revision: await (await instance(env, who)).revision()

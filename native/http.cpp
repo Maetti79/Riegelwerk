@@ -1,5 +1,5 @@
 #include "app.hpp"
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "input_json.hpp"
 #include <boost/asio.hpp>
 #include <boost/asio/ssl.hpp>
@@ -16,7 +16,7 @@
 #include <sys/socket.h>
 #include <utility>
 
-namespace wa {
+namespace rgl {
 namespace asio = boost::asio;
 namespace beast = boost::beast;
 namespace http = beast::http;
@@ -97,7 +97,7 @@ void origin(const Req &req, bool tls) {
     throw RequestError(403, "Origin refused");
 }
 bool authorized(const Req &req) {
-  const char *configured = std::getenv("WA_ADMIN_TOKEN");
+  const char *configured = settingEnvironment("RGL_ADMIN_TOKEN");
   if (!configured || std::char_traits<char>::length(configured) < 32)
     return false;
   auto supplied = value(req[http::field::authorization]),
@@ -183,8 +183,8 @@ void shopHost(App &app, const Req &req, bool tls) {
     return;
   const auto host = value(req[http::field::host]);
   auto configured = app.settings.value("publicOrigin", "");
-  if (configured.empty() && getenv("WA_PUBLIC_ORIGIN"))
-    configured = getenv("WA_PUBLIC_ORIGIN");
+  if (configured.empty() && settingEnvironment("RGL_PUBLIC_ORIGIN"))
+    configured = settingEnvironment("RGL_PUBLIC_ORIGIN");
   if ((tls ? "https://" : "http://") + host != configured &&
       !localHost(host))
     throw RequestError(403, "origin");
@@ -214,7 +214,7 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
     const auto expected = (tls ? "https://" : "http://") + host;
     auto conf = app.settings.value("publicOrigin", "");
     const char *configured =
-        conf.empty() ? std::getenv("WA_PUBLIC_ORIGIN") : conf.c_str();
+        conf.empty() ? settingEnvironment("RGL_PUBLIC_ORIGIN") : conf.c_str();
 
     if (!((configured && expected == configured) ||
           localHost(host)))
@@ -237,7 +237,7 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
     if (!version.empty() && !mcpVersion(version))
       throw RequestError(400, "version");
     auto auth = value(req[http::field::authorization]);
-    auto token = Formwerk::tokenFromCookie(value(req[http::field::cookie]));
+    auto token = Storefront::tokenFromCookie(value(req[http::field::cookie]));
     if (app.shop && auth.starts_with("Bearer ")) {
       token = auth.substr(7);
       app.shop->session(token, false);
@@ -295,13 +295,15 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
   if (req.count(http::field::if_range)) media.range.clear();
   if (app.shop && !path.starts_with("/ui/") && !path.starts_with("/img/")) {
     const auto cookies = value(req[http::field::cookie]);
-    auto token = Formwerk::tokenFromCookie(cookies);
+    auto token = Storefront::tokenFromCookie(cookies);
     auto auth = value(req[http::field::authorization]);
     if (auth.starts_with("Bearer ")) {
       token = auth.substr(7);
       app.shop->session(token, false);
     }
-    auto lang = cookies.find("wa_lang=de") != cookies.npos   ? "de"
+    auto lang = cookies.find("rgl_lang=de") != cookies.npos   ? "de"
+                : cookies.find("rgl_lang=en") != cookies.npos ? "en"
+                : cookies.find("wa_lang=de") != cookies.npos ? "de"
                 : cookies.find("wa_lang=en") != cookies.npos ? "en"
                 : value(req[http::field::accept_language]).starts_with("en")
                     ? "en"
@@ -437,7 +439,7 @@ void socketLoop(App &app, Stream &socket, asio::io_context &liveIO,
   LiveAdmission admission(peer);
   bool admin = authorized(request);
   const auto token =
-      Formwerk::tokenFromCookie(value(request[http::field::cookie]));
+      Storefront::tokenFromCookie(value(request[http::field::cookie]));
   if (app.shop)
     app.shop->session(token, false);
   Json watched = nullptr;
@@ -735,4 +737,4 @@ void serve(App &app, const std::string &host, unsigned short port,
   io.run();
   pool.join();
 }
-} // namespace wa
+} // namespace rgl

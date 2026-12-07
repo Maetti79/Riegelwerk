@@ -6,7 +6,7 @@
 #include <codecvt>
 #include <locale>
 
-namespace wa {
+namespace rgl {
 namespace {
 constexpr int featureCount = 6, pageSize = 24;
 constexpr auto active = " FROM records WHERE collection='products' AND json_extract(data,'$.active')=1";
@@ -69,14 +69,14 @@ void listing(sqlite3 *db, const Json &route, const Json &q, const Json &messages
   auto first=search.find_first_not_of(" \t\r\n");
   if (first!=search.npos) {
     search=search.substr(first,search.find_last_not_of(" \t\r\n")-first+1);
-    sqlite3_create_function_v2(db,"wa_fold",1,SQLITE_UTF8|SQLITE_DETERMINISTIC,nullptr,sqlFold,nullptr,nullptr,nullptr);
+    sqlite3_create_function_v2(db,"rgl_fold",1,SQLITE_UTF8|SQLITE_DETERMINISTIC,nullptr,sqlFold,nullptr,nullptr,nullptr);
     std::string needle;
     try { needle=fold(search); } catch (const std::range_error &) { throw RequestError(400,"form"); }
     // A translated category label matches just as it does in the public shop.
-    where += " AND (instr(wa_fold(json_extract(data,'$.name')),?) "
-             "OR instr(wa_fold(json_extract(data,'$.kind."+lang+"')),?) "
-             "OR instr(wa_fold(json_extract(data,'$.material."+lang+"')),?) "
-             "OR instr(wa_fold(CASE json_extract(data,'$.category')";
+    where += " AND (instr(rgl_fold(json_extract(data,'$.name')),?) "
+             "OR instr(rgl_fold(json_extract(data,'$.kind."+lang+"')),?) "
+             "OR instr(rgl_fold(json_extract(data,'$.material."+lang+"')),?) "
+             "OR instr(rgl_fold(CASE json_extract(data,'$.category')";
     args.insert(args.end(),3,needle);
     for (const auto &key : categories) {
       where += " WHEN ? THEN ?";
@@ -89,8 +89,8 @@ void listing(sqlite3 *db, const Json &route, const Json &q, const Json &messages
   std::string order=" ORDER BY ";
   if (sort=="low" || sort=="high") order += "json_extract(data,'$.price')" + std::string(sort=="low" ? " ASC," : " DESC,");
   if (sort=="nameSort") {
-    sqlite3_create_collation_v2(db,"wa_catalog",SQLITE_UTF8,const_cast<std::locale *>(&collation(lang)),compareNames,nullptr);
-    order += "json_extract(data,'$.name') COLLATE wa_catalog,";
+    sqlite3_create_collation_v2(db,"rgl_catalog",SQLITE_UTF8,const_cast<std::locale *>(&collation(lang)),compareNames,nullptr);
+    order += "json_extract(data,'$.name') COLLATE rgl_catalog,";
   }
   order += rank;
   Query count(db,("SELECT count(*)"+where).c_str(),args);
@@ -143,4 +143,4 @@ void pageProducts(sqlite3 *db, const Json &route, const Json &q, const Json &mes
     if (row.row()) items.push_back(card(Json::parse(row.text(0)),lang));
   }
 }
-} // namespace wa
+} // namespace rgl

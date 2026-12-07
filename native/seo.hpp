@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace wa::seo {
+namespace rgl::seo {
 struct Config {
   std::string origin;
   bool index = false, offers = false;
@@ -16,4 +16,4 @@ std::string productIntro(const Json &product, const std::string &lang, const Jso
                          const Json &messages, const std::string &assetPrefix);
 std::string robots(const Config &);
 std::string sitemap(const Json &routes, const Json &products, const Config &, size_t part = 0);
-} // namespace wa::seo
+} // namespace rgl::seo

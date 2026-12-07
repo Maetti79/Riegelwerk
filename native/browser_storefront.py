@@ -27,7 +27,7 @@ def run():
                 expect(inspector.locator("textarea")).to_have_value(re.compile('"key": "add"'))
                 inspector.locator("select").select_option("en")
                 expect(inspector.locator("textarea")).to_have_value(re.compile('"lang": "en"'))
-                inspector.get_by_role("button",name="WA-Methode").click()
+                inspector.get_by_role("button",name="RGL-Methode").click()
                 expect(inspector.locator("textarea")).to_have_value(re.compile("Store.add"))
                 inspector.get_by_role("button",name="Schließen").click()
                 expect(page.locator('[data-bind="cart.count"]')).to_have_text("0")

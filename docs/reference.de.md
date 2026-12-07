@@ -1,4 +1,4 @@
-# WebAssembler-Referenz für den Worker
+# Riegelwerk-Referenz für den Worker
 
 [English](reference.md) · **Deutsch** · [Alle Handbücher](README.de.md)
 

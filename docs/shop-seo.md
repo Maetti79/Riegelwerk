@@ -13,16 +13,16 @@ Public storefront pages include titles, descriptions, social previews and JSON-L
 Set these values in the native server environment or the Worker's configuration, then restart the server or redeploy the Worker.
 
 ~~~sh
-WA_SEO_ORIGIN=https://shop.example.com
-WA_SEO_INDEX=true
-WA_SEO_OFFERS=true
+RGL_SEO_ORIGIN=https://shop.example.com
+RGL_SEO_INDEX=true
+RGL_SEO_OFFERS=true
 ~~~
 
 | Setting | Effect |
 | --- | --- |
-| `WA_SEO_ORIGIN` | Fixed public HTTPS origin for the shop. Local testing also supports HTTP on `localhost`, `127.0.0.1` and `[::1]`. |
-| `WA_SEO_INDEX` | With a valid origin, `true` enables indexing of public pages and publishes `/sitemap.xml`. The default is `noindex`. |
-| `WA_SEO_OFFERS` | Set to `true` to add an `Offer` to purchasable products. EUR prices come from integer cents. The private demo describes products without publishing offers. |
+| `RGL_SEO_ORIGIN` | Fixed public HTTPS origin for the shop. Local testing also supports HTTP on `localhost`, `127.0.0.1` and `[::1]`. |
+| `RGL_SEO_INDEX` | With a valid origin, `true` enables indexing of public pages and publishes `/sitemap.xml`. The default is `noindex`. |
+| `RGL_SEO_OFFERS` | Set to `true` to add an `Offer` to purchasable products. EUR prices come from integer cents. The private demo describes products without publishing offers. |
 
 Canonical URLs and reciprocal links between German and English use the configured origin. The storefront's `x-default` points to the German variant. Sort and display choices use the list's canonical URL. Selecting a category in the collection points to the category's own URL. Each regular catalog page from page two onward gets its own canonical URL and corresponding language variants.
 

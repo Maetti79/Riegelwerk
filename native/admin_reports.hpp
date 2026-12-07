@@ -5,7 +5,7 @@
 #include <sqlite3.h>
 #include <unordered_map>
 
-namespace wa {
+namespace rgl {
 class Vault;
 
 // Only the authenticated reporting capabilities use this cache. Customer details
@@ -19,4 +19,4 @@ class AdminReports {
 public:
   Json read(sqlite3 *, const Vault &, const std::string &name, const Json &input);
 };
-} // namespace wa
+} // namespace rgl

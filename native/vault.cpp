@@ -13,7 +13,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-namespace wa {
+namespace rgl {
 namespace fs = std::filesystem;
 namespace {
 using Bytes = std::vector<unsigned char>;
@@ -279,4 +279,4 @@ Json Vault::open(const std::string &context, const Json &obj) const {
     throw std::runtime_error("Encrypted field could not be authenticated");
   }
 }
-} // namespace wa
+} // namespace rgl

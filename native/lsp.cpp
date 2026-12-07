@@ -2,7 +2,7 @@
 #include "language.hpp"
 #include <iostream>
 
-namespace wa {
+namespace rgl {
 namespace {
 void send(const Json &message) {
   auto data = message.dump();
@@ -32,7 +32,7 @@ void diagnostics(const std::string &uri, const std::string &text) {
     }
     Json pos = {{"line", line}, {"character", units}};
     items.push_back({{"severity", 1},
-                     {"source", "wa"},
+                     {"source", "rgl"},
                      {"message", e.what()},
                      {"range", {{"start", pos}, {"end", pos}}}});
   }
@@ -63,7 +63,7 @@ void languageServer() {
     Json result = nullptr;
     if (method == "initialize")
       result = {{"capabilities", {{"textDocumentSync", 1}}},
-                {"serverInfo", {{"name", "WebAssembler native"}}}};
+                {"serverInfo", {{"name", "Riegelwerk native"}}}};
     else if (method == "exit")
       return;
     else if (method == "textDocument/didOpen") {
@@ -87,4 +87,4 @@ void languageServer() {
       send({{"jsonrpc", "2.0"}, {"id", msg["id"]}, {"result", result}});
   }
 }
-} // namespace wa
+} // namespace rgl

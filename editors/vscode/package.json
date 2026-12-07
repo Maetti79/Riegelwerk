@@ -1,9 +1,9 @@
 {
-  "name": "webassembler-language",
-  "displayName": "WebAssembler",
+  "name": "riegelwerk-language",
+  "displayName": "Riegelwerk",
   "publisher": "Maetti79",
   "version": "0.3.0",
-  "description": "Syntax highlighting for the WebAssembler server language",
+  "description": "Syntax highlighting for the Riegelwerk server language",
   "license": "MIT",
   "engines": {
     "vscode": "^1.85.0"
@@ -11,9 +11,9 @@
   "contributes": {
     "languages": [
       {
-        "id": "webassembler",
+        "id": "riegelwerk",
         "aliases": [
-          "WebAssembler"
+          "Riegelwerk"
         ],
         "extensions": [
           ".rgl"
@@ -22,8 +22,8 @@
     ],
     "grammars": [
       {
-        "language": "webassembler",
-        "scopeName": "source.webassembler",
+        "language": "riegelwerk",
+        "scopeName": "source.riegelwerk",
         "path": "./syntax.json"
       }
     ]

@@ -56,7 +56,7 @@ test("catalog pagination uses the server-clamped page in every language", () => 
   const view = page("category", "de", "desk", {page:"9999",view:"table"});
   view.state.listing = {page:3, pages:3};
   let html = seoHead(view, routes, messages, cfg);
-  assert.match(html, /Schreibtisch · Seite 3 · WebAssembler/);
+  assert.match(html, /Schreibtisch · Seite 3 · Riegelwerk/);
   assert.match(html, /rel="canonical" href="https:\/\/store.example.test\/de\/kategorie\/desk\?page=3"/);
   assert.match(html, /hreflang="en" href="https:\/\/store.example.test\/en\/category\/desk\?page=3"/);
   view.query.sort = "low";

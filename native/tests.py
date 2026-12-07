@@ -17,7 +17,7 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[1]
-BIN = ROOT / "build/wa"
+BIN = ROOT / "build/rgl"
 EXAMPLE = ROOT / "examples/catalog"
 TOKEN = "fixture-" + "0" * 40
 
@@ -25,7 +25,7 @@ TOKEN = "fixture-" + "0" * 40
 @contextlib.contextmanager
 def serving(manifest, directory):
     child = subprocess.Popen([BIN, "serve", manifest, "--port", "0", "--data", directory],
-                             env={**os.environ, "WA_ADMIN_TOKEN": TOKEN}, text=True,
+                             env={**os.environ, "RGL_ADMIN_TOKEN": TOKEN}, text=True,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         line = child.stdout.readline()

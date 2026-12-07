@@ -1,4 +1,4 @@
-# WebAssembler-Dokumentation
+# Riegelwerk-Dokumentation
 
 [English](README.md) · **Deutsch**
 
@@ -6,12 +6,13 @@ Die [README des Projekts](../README.de.md) erklärt, wie du den Referenzshop sta
 
 | Ich möchte … | Handbuch |
 | --- | --- |
-| Den C++-Server bauen und eine WA-Anwendung schreiben | [Nativer Server](native.de.md) |
+| Den C++-Server bauen und eine RGL-Anwendung schreiben | [Nativer Server](native.de.md) |
 | `.rgl`-Dateien schreiben oder den Editor einrichten | [Sprache, Grammatik und Editor](language.de.md) |
 | Eine Aktion über Browser, HTTP oder MCP auslösen | [Aktionen, Ereignisse und Tasks](actions.de.md) |
 | Formulare, Fenster und interaktive Komponenten bauen | [UI-Komponenten](components.de.md) |
 | Einen externen Dienst aufrufen oder einen Hintergrundjob ausführen | [Integrationen und Jobs](extensions.de.md) |
 | Den nativen Shop betreiben und TLS, Schlüssel, Passkeys, Rechnungen oder SMTP einrichten | [Betriebshandbuch](operations.de.md) |
+| Eine bestehende Installation umstellen | [Migrationsanleitung](upgrade.de.md) |
 | Einmalzahlungen mit Stripe einrichten | [Stripe Checkout](payments.de.md) |
 | Kunden finden und Bestellungen verwalten | [Shopverwaltung](management.de.md) |
 | Produktdaten und eine mehrsprachige Sitemap veröffentlichen | [Shop-SEO](shop-seo.de.md) |

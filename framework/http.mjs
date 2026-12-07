@@ -1,4 +1,4 @@
-// Request/response capability for WebAssembler route handlers.
+// Request/response capability for Riegelwerk route handlers.
 export function httpContext(request, headers, initialStatus = 200) {
   let status = initialStatus;
   return {

@@ -1,4 +1,4 @@
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
 #include <algorithm>
@@ -11,7 +11,7 @@
 #include <iostream>
 #include <sstream>
 
-using namespace wa;
+using namespace rgl;
 namespace {
 std::string digits(int value,int width) {
   std::ostringstream s;
@@ -50,12 +50,12 @@ int main(int argc,char **argv) {
   try {
     fs::path directory=fs::canonical(argv[2]);
     int count=std::stoi(argv[3]),buyers=std::stoi(argv[4]);
-    if(count<6 || count>250 || buyers<1 || buyers>2000 || fs::exists(directory/"state"/"wa.sqlite"))
+    if(count<6 || count>250 || buyers<1 || buyers>2000 || fs::exists(directory/"state"/"rgl.sqlite"))
       throw std::runtime_error("Use a new fixture with 6–250 products and 1–2,000 buyers");
-    setenv("WA_KEY_DIR",(directory/"keys").c_str(),1);
+    setenv("RGL_KEY_DIR",(directory/"keys").c_str(),1);
     Vault::initialize(directory/"keys",false);
     App app(argv[1],directory/"state");
-    Connection c(directory/"state"/"wa.sqlite");
+    Connection c(directory/"state"/"rgl.sqlite");
     auto products=catalog(c,count);
     std::array<std::string,8> first={"Emil","Karla","Lina","Jonas","Mara","Nils","Luca","Anna"};
     std::array<std::string,8> last={"Berger","Vogel","Fischer","Weber","Krüger","Klein","Zimmermann","Roth"};

@@ -1,4 +1,4 @@
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
 #include <cairo/cairo-pdf.h>
@@ -7,11 +7,11 @@
 #include <regex>
 #include <sstream>
 
-namespace wa {
+namespace rgl {
 namespace {
 Json loadInvoice(App &app, const std::string &id, const std::string &owner,
                  bool admin) {
-  Connection db(app.data / "wa.sqlite");
+  Connection db(app.databaseFile);
   Query q(db.db,
           "SELECT p.detail,p.created,p.owner,n.seq FROM purchases p JOIN "
           "invoice_numbers n ON n.purchase=p.id WHERE p.id=? AND (p.owner=? OR "
@@ -23,7 +23,7 @@ Json loadInvoice(App &app, const std::string &id, const std::string &owner,
   auto out = app.vault->open("formwerk/order/" + id + "/detail/v1",
                              Json::parse(q.text(0)));
   out["date"] = q.text(1).substr(0, 10);
-  out["number"] = "FW-" + std::to_string(sqlite3_column_int64(q.s, 3));
+  out["number"] = std::string(id.starts_with("RGL-") ? "RGL-" : "FW-") + std::to_string(sqlite3_column_int64(q.s, 3));
   out["order"] = id;
   return out;
 }
@@ -79,7 +79,7 @@ std::string pdf(const Json &d) {
     draw();
   };
   auto issuer = d.value("issuer", Json::object());
-  line(issuer.value("issuer", "WebAssembler Demo"), 22);
+  line(issuer.value("issuer", "Riegelwerk Demo"), 22);
   line(issuer.value("address", ""));
   if (!issuer.value("taxId", "").empty())
     line(issuer.at("taxId"));
@@ -120,7 +120,7 @@ bool mailbox(const std::string &s) {
              std::regex(R"([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63})"));
 }
 } // namespace
-Reply Formwerk::invoiceFile(const CustomerSession &me, const std::string &id) {
+Reply Storefront::invoiceFile(const CustomerSession &me, const std::string &id) {
   if (me.user.empty())
     throw RequestError(401, "login");
   auto d = loadInvoice(app, id, me.owner, me.admin);
@@ -131,12 +131,12 @@ Reply Formwerk::invoiceFile(const CustomerSession &me, const std::string &id) {
       "attachment; filename=" + d.at("number").get<std::string>() + ".pdf";
   return r;
 }
-Json Formwerk::invoiceAction(const CustomerSession &me, const std::string &op,
+Json Storefront::invoiceAction(const CustomerSession &me, const std::string &op,
                              const Json &args, const std::string &peer) {
   if (!args.contains("id") || !args.at("id").is_string())
     throw RequestError(400, "form");
   auto id = args.at("id").get<std::string>();
-  Connection c(app.data / "wa.sqlite");
+  Connection c(app.databaseFile);
   if (op == "task.get") {
     Query q(c.db, "SELECT 1 FROM invoice_tasks WHERE task=? AND owner=?",
             {id, me.owner});
@@ -160,7 +160,7 @@ Json Formwerk::invoiceAction(const CustomerSession &me, const std::string &op,
         {id});
     if (!recipient.row())
       throw RequestError(403, "mailUnverified");
-    // Reserve capacity once per invoice. The WA job's permanent dedupe key
+    // Reserve capacity once per invoice. The RGL job's permanent dedupe key
     // also covers a retry after the reservation transaction commits.
     Query reserve(
         c.db, "INSERT OR IGNORE INTO invoice_admissions VALUES(?,unixepoch())",
@@ -284,14 +284,14 @@ Json documentCapability(App &app, const std::string &op, const Json &args) {
   if (!recipients.contains(alias))
     throw RequestError(403, "mailUnavailable");
   return sendMail(cfg, recipients.at(alias), args.at(1), args.at(2),
-                  "wa-" + randomHex(16));
+                  "rgl-" + randomHex(16));
 }
-Json Formwerk::deliverInvoice(const std::string &id) {
+Json Storefront::deliverInvoice(const std::string &id) {
   auto d = loadInvoice(app, id, "", true);
   const auto &smtp = app.settings.at("smtp");
   std::string recipient;
   {
-    Connection c(app.data / "wa.sqlite");
+    Connection c(app.databaseFile);
     Query q(c.db,
             "SELECT u.id,u.contact FROM purchases p JOIN customer_accounts u "
             "ON p.owner='u:'||u.id JOIN confirmed_mailboxes v ON "
@@ -309,4 +309,4 @@ Json Formwerk::deliverInvoice(const std::string &id) {
                   "Ihre Rechnung ist beigefuegt. Your invoice is attached.",
                   "invoice-" + id, pdf(d), number + ".pdf");
 }
-} // namespace wa
+} // namespace rgl

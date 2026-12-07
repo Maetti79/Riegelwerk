@@ -16,7 +16,7 @@ function workerFetch(req, env) {
   return serveRequest(req, env, undefined, identities[req.headers.get("authorization")]);
 }
 function setup(t) {
-  const dir = mkdtempSync(tmpdir() + "/webassembler-test-");
+  const dir = mkdtempSync(tmpdir() + "/riegelwerk-test-");
   const env = localStorage(dir);
   env.SHOP_ADMIN_EMAIL = "admin@example.test";
   t.after(() => {
@@ -67,8 +67,8 @@ test("HTTP render, route headers, product filters, source archive and 404", asyn
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("content-language"), "de");
   const html = await r.text();
-  assert.match(html, /<title(?: data-wa-seo)?>[^<]* · WebAssembler<\/title>/);
-  assert.match(html, /class="brand-mark" src="\/v\/\d+\/ui\/project-mark\.svg"/);
+  assert.match(html, /<title(?: data-rgl-seo)?>[^<]* · Riegelwerk<\/title>/);
+  assert.match(html, /class="brand-mark" src="\/v\/\d+\/ui\/riegelwerk-mark\.svg"/);
   assert.match(html, /Objekte mit/);
   const scriptPolicy = r.headers.get("content-security-policy").split(";").find(part => part.trim().startsWith("script-src"));
   const nonce = scriptPolicy.match(/'nonce-([A-Za-z0-9+/]{24})'/)[1];
@@ -82,12 +82,12 @@ test("HTTP render, route headers, product filters, source archive and 404", asyn
     assert.equal(page.status, 200);
     const markup = await page.text();
     assert.ok(markup.includes("<h1>" + label + "</h1>"));
-    assert.match(markup, /href="https:\/\/github\.com\/Maetti79\/WebAssembler">GitHub<\/a>/);
+    assert.match(markup, /href="https:\/\/github\.com\/Maetti79\/Riegelwerk">GitHub<\/a>/);
     assert.ok(markup.includes("<code>POST /mcp</code>"));
     assert.ok(markup.includes("<code>GET /api/v1/actions</code>"));
   }
   assert.match(html, /1 Objekt</);
-  for (const path of ["/en/object/ripple", "/en/faq", "/de/impressum", "/de/datenschutz", "/de/bedingungen", "/de/registrieren", "/en/login", "/en/search?q=steel", "/download/webassembler.zip", "/ui/app.js", "/ui/webassembler.css", "/ui/webassembler.js", "/ui/project-mark.svg", "/img/arc.webp"]) {
+  for (const path of ["/en/object/ripple", "/en/faq", "/de/impressum", "/de/datenschutz", "/de/bedingungen", "/de/registrieren", "/en/login", "/en/search?q=steel", "/download/riegelwerk.zip", "/ui/app.js", "/ui/riegelwerk.css", "/ui/riegelwerk.js", "/ui/riegelwerk-mark.svg", "/img/arc.webp"]) {
     assert.equal((await workerFetch(new Request(origin + path), env)).status, 200, path);
   }
   assert.equal((await workerFetch(new Request(origin + "/de/objekt/absent"), env)).status, 404);
@@ -125,7 +125,7 @@ test("checkout is idempotent and totals are authoritative, orders are scoped", a
 test("registration, isolation, guest adoption, invalid quantities and checkout fields", async t => {
   const env = setup(t),
     h = {
-      cookie: "wa_guest=" + crypto.randomUUID()
+      cookie: "rgl_guest=" + crypto.randomUUID()
     };
   assert.equal((await act(env, "register", {
     name: "Demo"
@@ -278,7 +278,7 @@ test("action body budget counts UTF-8 bytes and cancels an oversized stream", as
 
 test("guest cart expiry and empty carts preserve customer data", async t => {
   const env = setup(t);
-  const guest = {cookie:"wa_guest="+crypto.randomUUID()};
+  const guest = {cookie:"rgl_guest="+crypto.randomUUID()};
   const stmt = sql => env.DB.prepare(sql).bind();
   await act(env,"cart",{id:"arc",qty:0},guest);
   assert.equal((await stmt("SELECT count(*) AS n FROM carts").first()).n,0);
@@ -311,9 +311,9 @@ test("local identity uses the configured authority and the current process cooki
   assert.equal(check("GET",{host}),true);
   assert.equal(check("GET",{host:"localhost:5173"}),false);
   assert.equal(check("POST",{host,origin}),false);
-  assert.equal(check("POST",{host,origin,cookie:"wa_dev=fixture"}),true);
-  assert.equal(check("GET",{host,cookie:"wa_dev=fixture"},true),false);
-  assert.equal(check("GET",{host,origin,cookie:"wa_dev=fixture"},true),true);
+  assert.equal(check("POST",{host,origin,cookie:"rgl_dev=fixture"}),true);
+  assert.equal(check("GET",{host,cookie:"rgl_dev=fixture"},true),false);
+  assert.equal(check("GET",{host,origin,cookie:"rgl_dev=fixture"},true),true);
 });
 
 test("element inspector resolves only published fields and exact Worker method ranges over REST and MCP", async t => {
@@ -397,7 +397,7 @@ test("the hosted admin reporting routes enforce identity and expose the stored o
 
 test("Worker emits public locale URLs from trusted configuration and keeps private pages out", async t => {
   const env=setup(t);
-  Object.assign(env,{WA_SEO_ORIGIN:"https://shop.example.test",WA_SEO_INDEX:"true",WA_SEO_OFFERS:"true"});
+  Object.assign(env,{RGL_SEO_ORIGIN:"https://shop.example.test",RGL_SEO_INDEX:"true",RGL_SEO_OFFERS:"true"});
   const get=path=>serveRequest(new Request(origin+path),env,undefined,{});
   const first=await get("/sitemap.xml");
   assert.equal(first.status,200);
@@ -407,5 +407,22 @@ test("Worker emits public locale URLs from trusted configuration and keeps priva
   assert.ok((await (await get("/robots.txt")).text()).includes("https://shop.example.test/sitemap.xml"));
   const doc=await (await get("/en/object/arc")).text();
   assert.match(doc,/"@type":"Product"/); assert.match(doc,/"price":"169.00"/);
-  env.WA_SEO_INDEX="false";assert.equal((await get("/sitemap.xml")).status,404);
+  env.RGL_SEO_INDEX="false";assert.equal((await get("/sitemap.xml")).status,404);
+});
+
+test("brand migration keeps custom names and logos and upgrades a legacy guest cookie", async t => {
+  const env = setup(t);
+  const design = {brand:"WebAssembler", logo:"/uploads/operator.svg", radius:7};
+  const sql = readFileSync(new URL("../drizzle/0004_riegelwerk_brand.sql", import.meta.url), "utf8");
+  const save = value => env.DB.prepare("INSERT OR REPLACE INTO settings(id,data) VALUES('design',?)").bind(JSON.stringify(value)).run();
+  const read = async () => JSON.parse((await env.DB.prepare("SELECT data FROM settings WHERE id='design'").bind().first()).data);
+  await save(design);
+  await env.DB.prepare(sql).bind().run();
+  assert.deepEqual(await read(), {...design, brand:"Riegelwerk"});
+  await save({...design, brand:"Studio"});
+  await env.DB.prepare(sql).bind().run();
+  assert.equal((await read()).brand, "Studio");
+  const guest = crypto.randomUUID();
+  const response = await workerFetch(new Request(origin+"/de", {headers:{cookie:"wa_guest="+guest}}), env);
+  assert.ok(response.headers.getSetCookie().some(line => line.startsWith("rgl_guest="+guest+";")));
 });

@@ -8,7 +8,7 @@ import {fileURLToPath} from "node:url";
 
 test("refreshing preview assets preserves the selected hosting adapter and release archive", t => {
   const root = fileURLToPath(new URL("../", import.meta.url));
-  const dir = mkdtempSync(join(tmpdir(), "wa-preview-build-"));
+  const dir = mkdtempSync(join(tmpdir(), "rgl-preview-build-"));
   t.after(() => rmSync(dir, {recursive:true, force:true}));
   for (const name of ["scripts", "framework", "server", "public", "shop", "drizzle", "package.json"])
     cpSync(join(root, name), join(dir, name), {recursive:true});
@@ -21,7 +21,7 @@ test("refreshing preview assets preserves the selected hosting adapter and relea
   assert.ok(existsSync(join(dir, "server/assets.generated.mjs")));
   assert.equal(existsSync(join(dir, "dist")), false);
   node("scripts/build.mjs", "--sites");
-  const workerPath = join(dir, "dist/server/index.js"), zipPath = join(dir, "dist/webassembler.zip");
+  const workerPath = join(dir, "dist/server/index.js"), zipPath = join(dir, "dist/riegelwerk.zip");
   const worker = readFileSync(workerPath), zip = readFileSync(zipPath);
   assert.ok(worker.toString().includes("site adapter selected"));
   writeFileSync(join(dir, "public/preview-only.css"), ".preview {display: block}");

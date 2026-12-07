@@ -4,7 +4,7 @@
 
 <a name="aktionen-ereignisse-und-tasks"></a>
 
-The native shop registers its public operations in `shop/operations.json`. Each operation has a stable name, access rule, handler and input schema. The storefront, HTTP API and MCP share this registry and execute the same transactions. The WA method `Store.checkout` also checks that the customer is signed in before it reads the order lines.
+The native shop registers its public operations in `shop/operations.json`. Each operation has a stable name, access rule, handler and input schema. The storefront, HTTP API and MCP share this registry and execute the same transactions. The RGL method `Store.checkout` also checks that the customer is signed in before it reads the order lines.
 
 | Operation | Access | Result |
 | --- | --- | --- |
@@ -44,22 +44,22 @@ The native `POST /mcp` endpoint supports JSON-RPC initialization, `ping`, `tools
 For desktop MCP hosts, the same binary runs as a local stdio client. It connects to the shop, keeps cookies in memory and verifies the server certificate over HTTPS. A desktop configuration can launch it directly.
 
 ```json
-{"mcpServers":{"webassembler":{"command":"/opt/webassembler/build/wa","args":["mcp","https://shop.example.org"]}}}
+{"mcpServers":{"riegelwerk":{"command":"/opt/riegelwerk/build/rgl","args":["mcp","https://shop.example.org"]}}}
 ```
 
-Put `WA_MCP_EMAIL` and `WA_MCP_PASSWORD` in the local client's process environment. The client sends them in the TLS-protected Authorization header only when explicitly invoking `account.register` (with a `name` argument), `account.login` or `passkey.enroll`. Guests can start without credentials. A direct HTTP MCP client needs a cookie jar or a previously issued shop session for a multi-step purchase. MCP hosts that exclusively support OAuth need a separate OAuth integration. The built-in stdio client runs without Node.js. [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+Put `RGL_MCP_EMAIL` and `RGL_MCP_PASSWORD` in the local client's process environment. The client sends them in the TLS-protected Authorization header only when explicitly invoking `account.register` (with a `name` argument), `account.login` or `passkey.enroll`. Guests can start without credentials. A direct HTTP MCP client needs a cookie jar or a previously issued shop session for a multi-step purchase. MCP hosts that exclusively support OAuth need a separate OAuth integration. The built-in stdio client runs without Node.js. [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
-<a name="eigene-native-wa-anwendungen"></a>
+<a name="eigene-native-rgl-anwendungen"></a>
 
-## Actions in your own native WA application
+## Actions in your own native RGL application
 
-An application manifest without a shop also gets HTTP API, WebSocket and MCP support. Each entry under `actions` points to a WA method taking one input object. Optional `actionInfo` describes its purpose, kind and access rule. Setting `access: "admin"` enforces the role check on all three transports. The handler validates the business fields. In `examples/catalog/app.json`, `quote` is public and the price change and export actions require an administrator.
+An application manifest without a shop also gets HTTP API, WebSocket and MCP support. Each entry under `actions` points to a RGL method taking one input object. Optional `actionInfo` describes its purpose, kind and access rule. Setting `access: "admin"` enforces the role check on all three transports. The handler validates the business fields. In `examples/catalog/app.json`, `quote` is public and the price change and export actions require an administrator.
 
 <a name="element-inspektor"></a>
 
 ## Element inspector
 
-On the developer page or in the layout editor, choose **Inspect an element**. The footer also opens the **Element inspector**. Outlines identify registered elements. Click an element or focus it and press Enter to inspect its context. Selection mode suppresses the element's usual action. **Translation field** shows one English or German entry from `shop/messages.json`. **WA method** shows the compiled method name, relative source path, one-based line numbers and matching source excerpt. Choose **Copy context** to use the selection in an editor or an AI task.
+On the developer page or in the layout editor, choose **Inspect an element**. The footer also opens the **Element inspector**. Outlines identify registered elements. Click an element or focus it and press Enter to inspect its context. Selection mode suppresses the element's usual action. **Translation field** shows one English or German entry from `shop/messages.json`. **RGL method** shows the compiled method name, relative source path, one-based line numbers and matching source excerpt. Choose **Copy context** to use the selection in an editor or an AI task.
 
 | Tool | Example arguments | Response |
 | --- | --- | --- |
@@ -69,4 +69,4 @@ On the developer page or in the layout editor, choose **Inspect an element**. Th
 
 Both queries are available via `POST /api/v1/actions/NAME` and MCP `tools/call`. The add-to-cart handler is `Store.add` in the self-hosted C++ shop and `Store.cart` in the Worker. The Worker's `POST /mcp` endpoint exposes the two inspector tools. Make source changes in the project checkout. A translation key can be shared by multiple views.
 
-To register an element, give it a stable ID in `shop/elements.json` and specify its page, translation key and public method. Set `workerMethod` if the Worker uses a different handler. Put the same ID on the actual trigger as `data-wa-element`. In a WA view, `ui.link` takes the ID as its fourth argument. The runtime resolves the methods from the compiled program at startup. The client sends a registered ID.
+To register an element, give it a stable ID in `shop/elements.json` and specify its page, translation key and public method. Set `workerMethod` if the Worker uses a different handler. Put the same ID on the actual trigger as `data-rgl-element`. In a RGL view, `ui.link` takes the ID as its fourth argument. The runtime resolves the methods from the compiled program at startup. The client sends a registered ID.

@@ -2,7 +2,7 @@
 
 [English](shop-scale.md) · **Deutsch** · [Alle Handbücher](README.de.md)
 
-Am 7. Dezember 2026 wurden zwei optimierte C++-Builds auf demselben lokalen Testbestand verglichen. Der Vergleichsstand ist [3988d58](https://github.com/Maetti79/WebAssembler/commit/3988d58c838ec239a0790fd440f156b8c60c1459) mit TLS-Keep-Alive und Asset-Caching. Der zweite Build ergänzt seitenspezifische Datenabfragen, Shop-SEO und das Verwaltungsdashboard.
+Am 7. Dezember 2026 wurden zwei optimierte C++-Builds auf demselben lokalen Testbestand verglichen. Der Vergleichsstand ist [3988d58](https://github.com/Maetti79/Riegelwerk/commit/3988d58c838ec239a0790fd440f156b8c60c1459) mit TLS-Keep-Alive und Asset-Caching. Der zweite Build ergänzt seitenspezifische Datenabfragen, Shop-SEO und das Verwaltungsdashboard.
 
 ## Was sich für Besucher ändert
 

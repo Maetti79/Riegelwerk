@@ -1,4 +1,4 @@
-# WebAssembler documentation
+# Riegelwerk documentation
 
 **English** · [Deutsch](README.de.md)
 
@@ -6,12 +6,13 @@ Start with the [repository README](../README.md) to run the reference shop. Use 
 
 | I want to… | Read |
 | --- | --- |
-| Build the native C++ server and write a WA application | [Native server](native.md) |
+| Build the native C++ server and write a RGL application | [Native server](native.md) |
 | Write `.rgl` files or configure an editor | [Language, grammar and editor support](language.md) |
 | Call an action from the browser, HTTP or MCP | [Actions, events and tasks](actions.md) |
 | Build a form, window or interactive component | [UI components](components.md) |
 | Call an external service or run a background job | [Integrations and jobs](extensions.md) |
 | Deploy the native shop and configure TLS, keys, passkeys, invoices or SMTP | [Operations guide](operations.md) |
+| Upgrade an existing installation | [Migration guide](upgrade.md) |
 | Accept one-time card payments | [Stripe Checkout](payments.md) |
 | Find customers and manage orders | [Shop administration](management.md) |
 | Publish product metadata and a multilingual sitemap | [Shop SEO](shop-seo.md) |

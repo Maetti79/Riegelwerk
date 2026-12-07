@@ -33,15 +33,15 @@ def check_design(page, server):
     expect(page.locator("[data-shop-tour]")).to_be_focused()
 
     page.locator("footer a[href='/de/komponenten']").click()
-    tabs = page.locator("[data-wa-tabs] [role=tab]")
+    tabs = page.locator("[data-rgl-tabs] [role=tab]")
     tabs.first.focus()
     page.keyboard.press("ArrowRight")
     expect(page.locator("#kit-pane-statuses")).to_be_visible()
     page.keyboard.press("End")
     page.locator("[data-error-toast]").click()
-    expect(page.locator(".wa-toast--danger")).to_be_visible()
+    expect(page.locator(".rgl-toast--danger")).to_be_visible()
     tabs.first.click()
-    trigger = page.locator("[data-wa-menu] [aria-haspopup]")
+    trigger = page.locator("[data-rgl-menu] [aria-haspopup]")
     trigger.press("ArrowDown")
     page.keyboard.press("ArrowDown")
     page.keyboard.press("Enter")
@@ -58,15 +58,15 @@ def check_design(page, server):
     page.locator("[data-confirm]").click()
     expect(page.locator("[data-pending]")).to_have_text("0")
     page.locator("[data-refresh]").click()
-    expect(page.locator("[data-wa-overlay]")).to_be_visible()
-    expect(page.locator("[data-wa-overlay]")).to_be_hidden()
+    expect(page.locator("[data-rgl-overlay]")).to_be_visible()
+    expect(page.locator("[data-rgl-overlay]")).to_be_hidden()
     page.locator("[data-demo=spinner]").click()
     expect(page.locator("#loading")).to_be_visible()
     expect(page.locator("#loading")).to_be_hidden(timeout=7000)
-    expect(page.locator(".wa-toast--danger")).to_be_visible()
-    page.locator(".wa-toast--danger button").click()
+    expect(page.locator(".rgl-toast--danger")).to_be_visible()
+    page.locator(".rgl-toast--danger button").click()
 
-    page.locator("[data-wa-theme]").click()
+    page.locator("[data-rgl-theme]").click()
     theme = page.locator("html").get_attribute("data-theme")
     page.reload()
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
@@ -74,7 +74,7 @@ def check_design(page, server):
         page.set_viewport_size({"width":width, "height":880})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
         if width < 900:
-            page.locator("[data-wa-open=kit-drawer]").click()
+            page.locator("[data-rgl-open=kit-drawer]").click()
             page.locator("#kit-drawer [data-section=feedback]").click()
             expect(page.locator("#kit-drawer")).to_be_hidden()
     page.goto(server.origin+"/de/kollektion?view=table")
@@ -89,8 +89,8 @@ def check_design(page, server):
     expect(page.locator(".table-product-photo").first).to_be_visible()
     page.locator(".collection .search-form input").fill("Ripple")
     page.locator(".collection .search-form button").click()
-    expect(page.locator(".wa-table tbody tr")).to_have_count(1)
-    expect(page.locator(".wa-table tbody tr img")).to_be_visible()
+    expect(page.locator(".rgl-table tbody tr")).to_have_count(1)
+    expect(page.locator(".rgl-table tbody tr img")).to_be_visible()
 
 def run():
     with tempfile.TemporaryDirectory() as tmp:
@@ -120,19 +120,19 @@ def run():
                 page.goto(pending["verificationUrl"]);page.locator("[data-act=confirmPasskey]").click();expect(page.locator("#notice")).to_contain_text("Confirmed")
                 assert api.request("/api/v1/actions/account.complete",{"ticket":pending["ticket"]})[1]["value"]["signed"]
                 assert api.request("/api/v1/actions/account.complete",{"ticket":pending["ticket"]})[0]!=200
-                cookie=next(iter(api.jar));context.add_cookies([{"name":"wa_session","value":cookie.value,"url":server.origin}])
+                cookie=next(iter(api.jar));context.add_cookies([{"name":"rgl_session","value":cookie.value,"url":server.origin}])
                 page.goto(server.origin+"/en/components");expect(page.locator("[data-kit]")).to_be_visible()
                 page.locator("[data-display]").select_option("table");page.locator("[data-find]").fill("ripple");expect(page.locator("[data-samples] tbody tr")).to_have_count(1)
                 page.locator("[data-demo=tour]").click();expect(page.locator(".kit-tour")).to_be_visible();page.locator("[data-demo=next]").click();expect(page.locator(".kit-tour h3")).to_have_text("Feedback");page.keyboard.press("Escape")
                 page.locator("[data-zoom=arc]").click();expect(page.locator(".kit-zoom")).to_be_visible();page.keyboard.press("Escape")
-                page.locator("[data-qr] input").fill("Formwerk · Köln");page.locator("[data-qr] button").click();expect(page.locator("[data-code] svg path")).to_be_visible()
+                page.locator("[data-qr] input").fill("Riegelwerk · Köln");page.locator("[data-qr] button").click();expect(page.locator("[data-code] svg path")).to_be_visible()
                 png=page.locator("[data-code] svg").screenshot()
                 qr=subprocess.run([os.environ.get("ZBAR_BIN","zbarimg"),"--quiet","--raw","-"],input=png,capture_output=True,check=True)
-                assert qr.stdout.decode().strip()=="Formwerk · Köln",qr.stdout
+                assert qr.stdout.decode().strip()=="Riegelwerk · Köln",qr.stdout
                 page.locator("[data-demo=spinner]").click();expect(page.locator("#loading")).to_be_visible();page.wait_for_timeout(4600);expect(page.locator("#loading")).to_be_visible();expect(page.locator("#loading")).to_be_hidden(timeout=2000)
                 page.locator("[data-device=video]").click();expect(page.locator("[data-camera]")).to_be_visible();expect(page.locator("[data-camera]")).to_have_js_property("videoWidth",640)
                 page.locator("[data-record]").click();expect(page.locator("[data-stop]")).to_be_enabled();page.wait_for_timeout(1600);page.locator("[data-stop]").click();expect(page.locator("[data-saved] a")).to_contain_text("MP4",timeout=20000)
-                page.goto(server.origin+"/en/collection?sort=low&view=table");expect(page.locator("table.wa-table tbody tr").first).to_be_visible()
+                page.goto(server.origin+"/en/collection?sort=low&view=table");expect(page.locator("table.rgl-table tbody tr").first).to_be_visible()
                 check_design(page,server)
                 assert not errors,errors;browser.close()
         finally:server.close()

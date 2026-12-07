@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace wa {
+namespace rgl {
 void throttle(sqlite3 *, const std::string &, int);
 class Connection {
 public:
@@ -70,4 +70,4 @@ public:
     return v ? reinterpret_cast<const char *>(v) : "";
   }
 };
-} // namespace wa
+} // namespace rgl

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { compile,runtime } from "../framework/language.mjs";
 
 const read = name => readFileSync(new URL(name,import.meta.url),"utf8");
-const native = fileURLToPath(new URL("../build/wa",import.meta.url));
+const native = fileURLToPath(new URL("../build/rgl",import.meta.url));
 const cases=JSON.parse(read("./cases.json"));
 for (const test of cases) {
   const file=fileURLToPath(new URL(test.id+".rgl",import.meta.url));
@@ -27,4 +27,4 @@ for (const test of cases) {
     assert.deepEqual(JSON.parse(child.stdout),test.value,test.id+" native");assert.deepEqual(value,test.value,test.id+" worker");
   }
 }
-console.log(cases.length+" identical WA fixtures passed both runtimes");
+console.log(cases.length+" identical RGL fixtures passed both runtimes");

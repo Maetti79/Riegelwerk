@@ -6,7 +6,7 @@ Der native Shop unterstützt einmalige Kartenzahlungen in Euro über die von Str
 
 ## Testmodus einrichten
 
-1. Trage unter `publicOrigin` die kanonische Shop-Adresse in die private Konfiguration ein, die `WA_CONFIG` auswählt. Registriere den öffentlichen HTTPS-Endpunkt `/api/webhooks/stripe` in der Stripe Workbench. Stripe muss ihn ohne Kundenanmeldung erreichen können.
+1. Trage unter `publicOrigin` die kanonische Shop-Adresse in die private Konfiguration ein, die `RGL_CONFIG` auswählt. Registriere den öffentlichen HTTPS-Endpunkt `/api/webhooks/stripe` in der Stripe Workbench. Stripe muss ihn ohne Kundenanmeldung erreichen können.
 2. Wähle die Ereignisse `checkout.session.completed`, `checkout.session.expired` und `checkout.session.async_payment_succeeded`. Trage das Signaturgeheimnis dieses Endpunkts und deinen geheimen Test-API-Schlüssel in die private Konfiguration ein. Verwende die Dateirechte 0600 und starte den Dienst neu.
 3. Registriere ein Kundenkonto, lege einen Artikel in den Warenkorb und schließe die Zahlung im Stripe-Testmodus ab. Prüfe dieselbe Bestellung im Kundenkonto und in der Stripe Workbench.
 

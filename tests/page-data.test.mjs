@@ -10,7 +10,7 @@ const data = file => JSON.parse(readFileSync(new URL("../shop/" + file,import.me
 const messages = data("messages.json"), baseDesign = data("design.json"), sample = data("catalog.json")[0];
 const guest = {id:"",guest:"guest"}, user = {id:"member",email:"member@example.test"};
 function setup(t) {
-  const dir=mkdtempSync(join(tmpdir(),"wa-pages-"));
+  const dir=mkdtempSync(join(tmpdir(),"rgl-pages-"));
   const env=localStorage(dir);
   t.after(()=>{env.dispose();rmSync(dir,{recursive:true,force:true});});
   return env.DB;

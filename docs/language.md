@@ -1,10 +1,10 @@
-# The WA language
+# The RGL language
 
 **English** · [Deutsch](language.de.md) · [All guides](README.md)
 
-<a name="die-wa-sprache"></a>
+<a name="die-rgl-sprache"></a>
 
-`wa` is the native C++20 interpreter and HTTP server for trusted application code. At startup it reads the source files named in the manifest and compiles them into a syntax tree. Each invocation gets its own local variables and objects. WebAssembler uses UTF-8 `.rgl` source files. WebAssembly binary modules are a separate format and this project does not compile them.
+`rgl` is the native C++20 interpreter and HTTP server for trusted application code. At startup it reads the source files named in the manifest and compiles them into a syntax tree. Each invocation gets its own local variables and objects. Riegelwerk uses UTF-8 `.rgl` source files.
 
 ## Syntax
 
@@ -35,12 +35,12 @@ The interpreter limits execution steps, call depth and elapsed time. It runs tru
 
 ## Diagnostics and editor support
 
-`build/wa check FILE.rgl` reports syntax errors with a filename, line and column. `build/wa lsp` speaks the Language Server Protocol over stdin and stdout. It reports diagnostics when a document is opened or changed and uses UTF-16 positions. Configure your LSP client to launch the built executable with the `lsp` argument for `*.rgl` files.
+`build/rgl check FILE.rgl` reports syntax errors with a filename, line and column. `build/rgl lsp` speaks the Language Server Protocol over stdin and stdout. It reports diagnostics when a document is opened or changed and uses UTF-16 positions. Configure your LSP client to launch the built executable with the `lsp` argument for `*.rgl` files.
 
-The VS Code syntax extension lives in `editors/vscode/`. On Linux or macOS, run `ln -s "$PWD/editors/vscode" ~/.vscode/extensions/maetti79.webassembler-language-0.3.0` from the repository root and reload the editor to enable highlighting. The extension supplies the grammar. Configure the language server separately for diagnostics.
+The VS Code syntax extension lives in `editors/vscode/`. On Linux or macOS, run `ln -s "$PWD/editors/vscode" ~/.vscode/extensions/maetti79.riegelwerk-language-0.3.0` from the repository root and reload the editor to enable highlighting. The extension supplies the grammar. Configure the language server separately for diagnostics.
 
 <a name="gemeinsame-sprachtests"></a>
 
 ## Shared language tests
 
-`make conformance` runs the same 22 WA files against both interpreters. The fixtures check values, the phase in which an error occurs and the line and column of syntax errors. The native server is the primary runtime.
+`make conformance` runs the same 22 RGL files against both interpreters. The fixtures check values, the phase in which an error occurs and the line and column of syntax errors. The native server is the primary runtime.

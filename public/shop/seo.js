@@ -35,7 +35,7 @@ function imagePath(value) {
 function headTags(page, routes, messages, config, status) {
   const lang = page.route?.lang === "en" ? "en" : "de";
   const t = key => messages[key]?.[lang] || messages[key]?.de || key;
-  const brand = page.state?.design?.brand || "WebAssembler";
+  const brand = page.state?.design?.brand || "Riegelwerk";
   let name = page.route?.name || "missing", id = page.route?.params?.id || "";
   const product = name === "product" ? page.state?.products?.find(p => p.id === id && p.active === true) : null;
   if (status === 404 || status === 410 || (name === "product" && !product) ||
@@ -111,7 +111,7 @@ function headTags(page, routes, messages, config, status) {
     if (url) {
       Object.assign(website, {"@id":config.origin + "/#website", url:config.origin + "/", publisher:{"@id":config.origin + "/#organization"}});
       Object.assign(organization, {"@id":config.origin + "/#organization", url:config.origin + "/",
-        logo:config.origin + (imagePath(page.state.design.logo) || "/ui/project-mark.svg")});
+        logo:config.origin + (imagePath(page.state.design.logo) || "/ui/riegelwerk-mark.svg")});
     }
     graph.push(website, organization);
   }
@@ -154,7 +154,7 @@ export function seoHead(page, routes, messages, config = seoConfig(), status = 2
   return headTags(page, routes, messages, config, status).map(({name, attrs, text}) => {
     if (name === "script" && nonce) attrs.nonce = nonce;
     const attributes = Object.entries(attrs).map(([k, v]) => " " + k + '="' + esc(v) + '"').join("");
-    const start = "<" + name + " data-wa-seo" + attributes + ">";
+    const start = "<" + name + " data-rgl-seo" + attributes + ">";
     return name === "title" ? start + esc(text) + "</title>" : name === "script" ? start + text + "</script>" : start;
   }).join("");
 }
@@ -164,7 +164,7 @@ export function updateShopHead(page, routes, messages, config = seoConfig(), sta
   const rows = headTags(page, routes, messages, config, status);
   const signature = JSON.stringify(rows);
   if (signature === previousHead) return;
-  const nodes = [...document.head.querySelectorAll("[data-wa-seo]")];
+  const nodes = [...document.head.querySelectorAll("[data-rgl-seo]")];
   const initial = previousHead === undefined;
   previousHead = signature;
   // SSR already describes the first page. Avoid recreating its head on hydration.
@@ -178,7 +178,7 @@ export function updateShopHead(page, routes, messages, config = seoConfig(), sta
   const fragment = document.createDocumentFragment();
   for (const {name, attrs, text} of rows) {
     const el = document.createElement(name);
-    el.setAttribute("data-wa-seo", "");
+    el.setAttribute("data-rgl-seo", "");
     for (const [k,v] of Object.entries(attrs)) el.setAttribute(k, v);
     if (name === "script" && nonce) el.nonce = nonce;
     if (text) el.textContent = text;

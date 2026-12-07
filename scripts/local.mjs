@@ -18,26 +18,26 @@ const {
 const portArg = process.argv.indexOf("--port");
 const port = Number(process.env.PORT || (portArg >= 0 ? process.argv[portArg + 1] : 5173)),
   host = process.env.HOST || "127.0.0.1";
-const env = localStorage(process.env.WA_DATA_DIR || fileURLToPath(new URL("../.local/", import.meta.url)));
+const env = localStorage((process.env.RGL_DATA_DIR ?? process.env.WA_DATA_DIR) || fileURLToPath(new URL("../.local/", import.meta.url)));
 env.SHOP_ADMIN_EMAIL = process.env.SHOP_ADMIN_EMAIL || "";
-env.WA_SERVICES=process.env.WA_SERVICES || "{}";
-const profiles=JSON.parse(process.env.WA_SHELL_PROFILES || "{}");
-env.WA_SHELL=(services,store)=>nodeShell(services,profiles,store);
+env.RGL_SERVICES=(process.env.RGL_SERVICES ?? process.env.WA_SERVICES) || "{}";
+const profiles=JSON.parse((process.env.RGL_SHELL_PROFILES ?? process.env.WA_SHELL_PROFILES) || "{}");
+env.RGL_SHELL=(services,store)=>nodeShell(services,profiles,store);
 const queue=shopJobs(env);
 let running=false;
 const tick=setInterval(async()=>{if(running)return;running=true;try{await queue.drain();}catch(e){console.error("Job runner:",e.message);}finally{running=false;}},2000);
 tick.unref();
-const devMail = process.env.WA_DEV_EMAIL || "";
-if (devMail && !["localhost", "127.0.0.1", "::1"].includes(host)) throw Error("WA_DEV_EMAIL requires a loopback listener");
+const devMail = (process.env.RGL_DEV_EMAIL ?? process.env.WA_DEV_EMAIL) || "";
+if (devMail && !["localhost", "127.0.0.1", "::1"].includes(host)) throw Error("RGL_DEV_EMAIL requires a loopback listener");
 const devKey = randomBytes(32).toString("hex");
 function allowDev(req, upgrade = false) {
   if (!devMail) return true;
   const authority = (host === "::1" ? "[::1]" : host) + ":" + server.address().port;
   return allowDevRequest(req, authority, devKey, upgrade);
 }
-env.WA_ACCESS_ISSUER = process.env.WA_ACCESS_ISSUER;
-env.WA_ACCESS_AUD = process.env.WA_ACCESS_AUD;
-for (const name of ["WA_PUBLIC_ORIGIN","WA_SEO_ORIGIN","WA_SEO_INDEX","WA_SEO_OFFERS"])
+env.RGL_ACCESS_ISSUER = (process.env.RGL_ACCESS_ISSUER ?? process.env.WA_ACCESS_ISSUER);
+env.RGL_ACCESS_AUD = (process.env.RGL_ACCESS_AUD ?? process.env.WA_ACCESS_AUD);
+for (const name of ["RGL_PUBLIC_ORIGIN","RGL_SEO_ORIGIN","RGL_SEO_INDEX","RGL_SEO_OFFERS"])
   if (process.env[name]) env[name] = process.env[name];
 const principal = req => devMail ? {id: "local-" + devMail, email: devMail} : accessIdentity(req, env);
 function requestFrom(req, body) {
@@ -62,7 +62,7 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, {
         "Content-Type": "text/plain; charset=utf-8"
       });
-      res.end("Hosted sign-in is available on the published site. For local development, set WA_DEV_EMAIL and restart. / Gehostete Anmeldung auf der veröffentlichten Site. Lokal WA_DEV_EMAIL setzen und neu starten.");
+      res.end("Hosted sign-in is available on the published site. For local development, set RGL_DEV_EMAIL and restart. / Gehostete Anmeldung auf der veröffentlichten Site. Lokal RGL_DEV_EMAIL setzen und neu starten.");
       return;
     }
     const parts = [];
@@ -81,7 +81,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(result.status, {
       ...Object.fromEntries(result.headers),
       "set-cookie": [...result.headers.getSetCookie(), ...(devMail && req.method === "GET"
-        ? ["wa_dev=" + devKey + "; Path=/; HttpOnly; SameSite=Strict"] : [])]
+        ? ["rgl_dev=" + devKey + "; Path=/; HttpOnly; SameSite=Strict"] : [])]
     });
     res.end(Buffer.from(await result.arrayBuffer()));
   } catch (e) {
@@ -111,4 +111,4 @@ if (WebSocketServer) {
     });
   });
 }
-server.listen(port, host, () => console.log("Formwerk on http://" + host + ":" + port));
+server.listen(port, host, () => console.log("Riegelwerk on http://" + host + ":" + port));

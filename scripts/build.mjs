@@ -83,8 +83,8 @@ for (const file of tree("public")) {
   if (type) asset(name.startsWith("img/") ? "/" + name : "/ui/" + name, type, fs.readFileSync(file));
 }
 for (const f of ["router.mjs", "i18n.mjs", "client.js", "busy.js", "ajax.js"]) asset("/framework/" + f, "text/javascript; charset=utf-8", read("framework/" + f));
-asset("/download/webassembler.zip", "application/zip", archive);
-assets["/icon.svg"] = assets["/ui/icon.svg"] = assets["/ui/project-mark.svg"];
+asset("/download/riegelwerk.zip", "application/zip", archive);
+assets["/icon.svg"] = assets["/ui/icon.svg"] = assets["/ui/riegelwerk-mark.svg"];
 async function renderViews(viewProgram, shopMessages) {
   const result = {};
   for (const lang of ["de", "en"]) {
@@ -128,7 +128,7 @@ fs.writeFileSync("server/assets.generated.mjs", data);
 if (deploymentBuild) {
   fs.mkdirSync("dist/server", {recursive:true});
   fs.mkdirSync("dist/.openai", {recursive:true});
-  fs.writeFileSync("dist/webassembler.zip", archive);
+  fs.writeFileSync("dist/riegelwerk.zip", archive);
   const entry = process.argv.includes("--sites") ? 'export {default} from "./.openai/sites-entry.mjs"' :
     'export {default} from "./server/entry.mjs"; export {LiveHub} from "./server/live-hub.mjs"';
   await build({stdin:{contents:entry, resolveDir:root}, outfile:"dist/server/index.js", bundle:true, format:"esm", platform:"browser",target:"es2022", legalComments:"inline"});

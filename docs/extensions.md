@@ -1,25 +1,25 @@
-# WebAssembler 0.2 integrations and background jobs
+# Riegelwerk 0.2 integrations and background jobs
 
 **English** · [Deutsch](extensions.de.md) · [All guides](README.md)
 
-<a name="webassembler-02--integrationen-und-hintergrundjobs"></a>
+<a name="riegelwerk-02--integrationen-und-hintergrundjobs"></a>
 
 <a name="externe-dienste"></a>
 
 ## External services
 
-Name the application's services in the server configuration, `WA_SERVICES`. For local development, set it to a JSON string in the environment. The Worker can store the same configuration as a secret. Keep credentials on the server.
+Name the application's services in the server configuration, `RGL_SERVICES`. For local development, set it to a JSON string in the environment. The Worker can store the same configuration as a secret. Keep credentials on the server.
 
 ```sh
-export WA_SERVICES='{"github":{"base":"https://api.github.com/repos/Maetti79/","methods":["GET"],"headers":{"User-Agent":"WebAssembler-example","Accept":"application/vnd.github+json"}}}'
+export RGL_SERVICES='{"github":{"base":"https://api.github.com/repos/Maetti79/","methods":["GET"],"headers":{"User-Agent":"Riegelwerk-example","Accept":"application/vnd.github+json"}}}'
 ```
 
-Save this example as `repo.rgl` and run `node scripts/wa.mjs run repo.rgl Repository.stars '[]'`.
+Save this example as `repo.rgl` and run `node scripts/rgl.mjs run repo.rgl Repository.stars '[]'`.
 
 ```text
 class Repository
   method stars()
-    let repo = api.get("github", "WebAssembler")
+    let repo = api.get("github", "Riegelwerk")
     return repo.stargazers_count
   end
 end
@@ -59,7 +59,7 @@ end
 
 ### AJAX in the browser
 
-The browser module sends JSON to same-origin application paths. To call an external provider, have a server-side WA action invoke a registered service. An optional `AbortSignal` cancels the browser's wait.
+The browser module sends JSON to same-origin application paths. To call an external provider, have a server-side RGL action invoke a registered service. An optional `AbortSignal` cancels the browser's wait.
 
 ```js
 import { ajaxClient } from "/framework/ajax.js";
@@ -76,7 +76,7 @@ const response = await ajax.post("/api/action", { name: "state" });
 For local shell commands, make `curl` and GNU `wget` available on the search path. For services with configured headers, use `api.request` or `api.download`. The Worker implements `shell.curl` and `shell.wget` with Fetch. Local processes on this development path use the Node.js adapter. The [native C++ server](native.md) supports its own manifest-defined shell profiles.
 
 ```sh
-export WA_SHELL_PROFILES='{"wordCount":{"program":"/usr/bin/wc","args":["-w"]}}'
+export RGL_SHELL_PROFILES='{"wordCount":{"program":"/usr/bin/wc","args":["-w"]}}'
 ```
 
 `shell.run("wordCount", "one two three")` starts the configured executable with its fixed arguments and sends the variable text over stdin. The limits are 15 seconds, 64 KiB of input and 1 MiB of process output. The configured path must match the installed executable.
@@ -102,18 +102,18 @@ A folder path ends in `/`. ZIP creation includes subfolders, filenames and binar
 
 ## Background jobs
 
-A job handler is a WA method with `payload` and `context`. The context contains the stable job ID and current attempt number. Place the class in `shop/jobs.rgl` and register it in `shop/jobs.json`. The shop uses this entry for a catalog export.
+A job handler is a RGL method with `payload` and `context`. The context contains the stable job ID and current attempt number. Place the class in `shop/jobs.rgl` and register it in `shop/jobs.json`. The shop uses this entry for a catalog export.
 
 ```json
 {"catalog.export":{"class":"CatalogExport","method":"run"}}
 ```
 
-A WA action can start the export with `job.enqueue("catalog.export", null, 0, request.key)`. Reusing the key for the same job name returns the same ID. Use a new key for a new export.
+A RGL action can start the export with `job.enqueue("catalog.export", null, 0, request.key)`. Reusing the key for the same job name returns the same ID. Use a new key for a new export.
 
 ```sh
-node scripts/wa.mjs jobs enqueue catalog.export null 0 example-001
-node scripts/wa.mjs jobs run
-node scripts/wa.mjs jobs status JOB_ID
+node scripts/rgl.mjs jobs enqueue catalog.export null 0 example-001
+node scripts/rgl.mjs jobs run
+node scripts/rgl.mjs jobs status JOB_ID
 ```
 
 SQLite or D1 stores the states `queued`, `running`, `done` and `failed`. The queue allows up to three attempts with increasing delays. If a runner stops, another runner can claim the job after the lease expires. A late completion from an old attempt cannot overwrite the new result. External side effects can run more than once. Use the stable job ID as an idempotency key with the provider.

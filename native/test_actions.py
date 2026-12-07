@@ -80,7 +80,7 @@ class ActionTests(unittest.TestCase):
 
     def test_public_read_and_guest_data_lifecycle(self):
         self.assertEqual(self.api("products.list")[0],200)
-        with sqlite3.connect(self.server.data/"wa.sqlite") as db:
+        with sqlite3.connect(self.server.data/"rgl.sqlite") as db:
             self.assertEqual(db.execute("SELECT count(*) FROM customer_sessions").fetchone()[0],0)
             self.assertEqual(self.api("basket.add",{"id":"arc","qty":1,"key":str(uuid.uuid4())})[0],200)
             db.execute("UPDATE customer_sessions SET expires=0 WHERE owner GLOB 'g:*'")
@@ -137,7 +137,7 @@ class ActionTests(unittest.TestCase):
         self.assertFalse(call("account.login",{},basic=True)[0]["isError"])
 
     def test_stdio_client_and_websocket_gate(self):
-        env={**os.environ,"WA_MCP_EMAIL":CREDS["email"],"WA_MCP_PASSWORD":CREDS["password"]}
+        env={**os.environ,"RGL_MCP_EMAIL":CREDS["email"],"RGL_MCP_PASSWORD":CREDS["password"]}
         def tool(i,name,args):return {"jsonrpc":"2.0","id":i,"method":"tools/call","params":{"name":name,"arguments":args}}
         msgs=[{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"stdio","version":"1"},"protocolVersion":"2025-11-25"}},
               tool(1,"basket.add",{"id":"ripple","qty":1,"key":str(uuid.uuid4())}),tool(2,"account.register",{"name":"Local client"}),tool(3,"basket.get",{}),
@@ -147,7 +147,7 @@ class ActionTests(unittest.TestCase):
         self.assertEqual(len(replies),len(msgs));self.assertTrue(all(not r.get("isError") for r in replies))
         self.assertEqual(replies[3]["structuredContent"]["value"],{"ripple":1})
         self.assertNotIn(CREDS["password"],res.stdout+res.stderr)
-        self.client.request("/de");cookie="wa_session="+next(iter(self.client.jar)).value
+        self.client.request("/de");cookie="rgl_session="+next(iter(self.client.jar)).value
         peer=Peer(self.server.port,cookie=cookie)
         try:
             peer.send({"type":"action","seq":5,"name":"order.place","input":order()})
@@ -165,7 +165,7 @@ class ActionTests(unittest.TestCase):
         self.assertEqual(self.client.request(f"/v/{version}/shop/app.json")[0],404)
         self.assertEqual(self.client.request("/ui/app.js")[0],200)
         self.assertEqual(self.client.request("/img/arc.webp")[0],200)
-        for path in ["/ui/notes.txt","/ui/operations.json","/uploads/wa.sqlite","/error.log","/framework/parser.mjs","/shop/app.json","/img/"]:
+        for path in ["/ui/notes.txt","/ui/operations.json","/uploads/rgl.sqlite","/error.log","/framework/parser.mjs","/shop/app.json","/img/"]:
             self.assertEqual(self.client.request(path)[0],404,path)
         code,err,_=self.api("account.login",{"email":CREDS["email"],"password":CREDS["password"]})
         self.assertEqual(code,401)

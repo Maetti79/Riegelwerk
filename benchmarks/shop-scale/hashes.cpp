@@ -20,7 +20,7 @@ int main(int argc, char **argv) {
       auto compute = [&](int slot) {
         std::ostringstream password;
         password << secret << '-' << std::setw(4) << std::setfill('0') << first+slot;
-        entered[slot]=wa::hashPassword(password.str());
+        entered[slot]=rgl::hashPassword(password.str());
       };
       { std::jthread worker(compute,0); compute(1); }
       out << entered[0] << '\n' << entered[1] << '\n';

@@ -5,7 +5,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
-namespace wa {
+namespace rgl {
 void restrictFiles(const fs::path &project, const fs::path &data) {
   if (geteuid() == 0)
     throw std::runtime_error("Run the sandbox as an unprivileged user");
@@ -73,4 +73,4 @@ void restrictFiles(const fs::path &project, const fs::path &data) {
     throw std::runtime_error("Cannot enforce file sandbox");
   close(fd);
 }
-} // namespace wa
+} // namespace rgl

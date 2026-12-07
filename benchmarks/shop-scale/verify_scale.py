@@ -3,7 +3,7 @@ import json
 import sqlite3
 import sys
 from pathlib import Path
-src=Path(sys.argv[1]); db_path=src/'state'/'wa.sqlite'
+src=Path(sys.argv[1]); db_path=src/'state'/'rgl.sqlite'
 expected=json.loads((src/'expected.json').read_text())
 with sqlite3.connect(f"file:{db_path}?mode=ro",uri=True) as db:
     products=db.execute("""select count(*) from records where collection='products' and json_extract(data,'$.active')=1""").fetchone()[0]

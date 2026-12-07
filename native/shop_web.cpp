@@ -1,4 +1,4 @@
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "input_json.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <regex>
 
-namespace wa {
+namespace rgl {
 namespace {
 std::string esc(const std::string &value) {
   std::string s;
@@ -54,7 +54,7 @@ Json input(const std::string &s) {
   return v;
 }
 } // namespace
-Json Formwerk::renderContent() const {
+Json Storefront::renderContent() const {
   Json out = Json::object();
   std::string heroImage;
   if (settings.contains("heroImage")) {
@@ -99,7 +99,7 @@ Json Formwerk::renderContent() const {
           href = "#";
         std::string marker;
         if (a.size() > 3 && a[3].is_string() && std::regex_match(a[3].get<std::string>(), std::regex("[a-z][a-z0-9.]{0,79}")))
-          marker = " data-wa-element=\"" + t(3) + "\"";
+          marker = " data-rgl-element=\"" + t(3) + "\"";
         return "<a" + marker + " href=\"" + esc(href) + "\" class=\"button btn " + t(2) +
                "\">" + t(0) + "</a>";
       }
@@ -128,7 +128,7 @@ Json Formwerk::renderContent() const {
   }
   return out;
 }
-std::string Formwerk::executePage(const Json &ctx,
+std::string Storefront::executePage(const Json &ctx,
                                   const std::string &intro, int status, const std::string &nonce) const {
   auto lang = ctx.at("route").at("lang").get<std::string>(),
        name = ctx.at("route").at("name").get<std::string>();
@@ -137,13 +137,13 @@ std::string Formwerk::executePage(const Json &ctx,
       "<link rel=\"preload\" as=\"fetch\" crossorigin href=\"" + uiContextUrl + "\">";
   return "<!doctype html><html lang=\"" + lang +
          "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" "
-         "content=\"width=device-width,initial-scale=1\">" + head + preload + "<link rel=\"icon\" href=\"" + app.assetPrefix + "/ui/project-mark.svg\"><link "
+         "content=\"width=device-width,initial-scale=1\">" + head + preload + "<link rel=\"icon\" href=\"" + app.assetPrefix + "/ui/riegelwerk-mark.svg\"><link "
          "rel=\"stylesheet\" href=\"" +
          app.assetPrefix + "/ui/framework.css?v=" + app.assetPrefix.substr(3) +
          "\"><link rel=\"stylesheet\" href=\"" + app.assetPrefix +
          "/ui/shop.css?v=" + app.assetPrefix.substr(3) +
          "\"><link rel=\"stylesheet\" href=\"" + app.assetPrefix +
-         "/ui/webassembler.css\"><script src=\"" + app.assetPrefix + "/ui/theme.js\"></script>"
+         "/ui/riegelwerk.css\"><script src=\"" + app.assetPrefix + "/ui/theme.js\"></script>"
          "</head><body><a class=\"skip\" href=\"#main\">" +
          esc(messages.at("skip").at(lang)) +
          "</a><div id=\"shop\"><main id=\"main\" tabindex=\"-1\" class=\"wrap "
@@ -163,7 +163,7 @@ std::string Formwerk::executePage(const Json &ctx,
          app.assetPrefix + "/ui/app.js?v=" + app.assetPrefix.substr(3) +
          "\"></script></body></html>";
 }
-Reply Formwerk::page(const CustomerSession &me, const std::string &path,
+Reply Storefront::page(const CustomerSession &me, const std::string &path,
                      const Json &query, bool stateOnly) {
   std::string lang = path == "/en" || path.starts_with("/en/") ? "en" : "de",
               id;
@@ -242,7 +242,7 @@ Reply Formwerk::page(const CustomerSession &me, const std::string &path,
     intro += "</nav>";
   }
   if (name == "home")
-    intro += "<section id=\"webassembler\">" + content.at(lang).at("frameworkStory").get<std::string>() + "</section>";
+    intro += "<section id=\"riegelwerk\">" + content.at(lang).at("frameworkStory").get<std::string>() + "</section>";
   if (name == "product")
     for (auto &p : state.at("products"))
       if (p.at("id") == id)
@@ -264,7 +264,7 @@ Reply Formwerk::page(const CustomerSession &me, const std::string &path,
   result.headers.insert(pageHeaders.headers.begin(), pageHeaders.headers.end());
   return result;
 }
-Reply Formwerk::request(const std::string &method, const std::string &path,
+Reply Storefront::request(const std::string &method, const std::string &path,
                         const Json &query, const std::string &body,
                         const std::string &token, bool secure,
                         const std::string &langHint, const std::string &peer,
@@ -283,7 +283,7 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
         if (query.size()!=1 || str.empty() || !part || parsed.ec!=std::errc{} || parsed.ptr!=str.data()+str.size())
           throw RequestError(404,"missing");
       }
-      Connection db(app.data / "wa.sqlite");
+      Connection db(app.databaseFile);
       Query rows(db.db, "SELECT id FROM records WHERE collection='products' AND json_extract(data,'$.active')=1 ORDER BY id");
       Json products=Json::array();
       while (rows.row()) products.push_back({{"id",rows.text(0)},{"active",true}});
@@ -297,7 +297,7 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
   constexpr std::string_view paymentReturn = "/api/payments/return/";
   if (method == "GET" && path.starts_with(paymentReturn)) {
     const auto id = path.substr(paymentReturn.size());
-    if (!std::regex_match(id, std::regex("FW-[a-f0-9]{16}"))) throw RequestError(404, "missing");
+    if (!std::regex_match(id, std::regex("(?:RGL|FW)-[a-f0-9]{16}"))) throw RequestError(404, "missing");
     const std::string locale = langHint == "en" ? "en" : "de";
     for (const auto &route : routes) {
       if (route.at("name") != "receipt") continue;
@@ -401,7 +401,7 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
     r.bytes = readPublicFile(app.data / "files", file, 9 * 1024 * 1024);
     r.headers["Content-Type"] = "application/zip";
     r.headers["Content-Disposition"] =
-        "attachment; filename=webassembler-catalog.zip";
+        "attachment; filename=riegelwerk-catalog.zip";
   } else if ((method == "GET" || media.head) && !path.starts_with("/api/"))
     r = page(me, path, query);
   else
@@ -410,4 +410,4 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
     r.headers["Set-Cookie"] = cookie(me.token, secure);
   return r;
 }
-} // namespace wa
+} // namespace rgl

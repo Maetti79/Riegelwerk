@@ -9,16 +9,16 @@ Die öffentlichen Ansichten liefern Seitentitel, Beschreibungen, Social-Media-Vo
 Im nativen Serverprozess beziehungsweise als Worker-Konfiguration setzen und neu starten oder veröffentlichen.
 
 ~~~sh
-WA_SEO_ORIGIN=https://shop.example.com
-WA_SEO_INDEX=true
-WA_SEO_OFFERS=true
+RGL_SEO_ORIGIN=https://shop.example.com
+RGL_SEO_INDEX=true
+RGL_SEO_OFFERS=true
 ~~~
 
 | Einstellung | Wirkung |
 | --- | --- |
-| `WA_SEO_ORIGIN` | Feste öffentliche HTTPS-Adresse des Shops. Lokale Tests unterstützen HTTP auf `localhost`, `127.0.0.1` und `[::1]`. |
-| `WA_SEO_INDEX` | Der Wert `true` aktiviert mit gültiger Adresse die Indexierung öffentlicher Seiten und `/sitemap.xml`. Die Grundeinstellung ist `noindex`. |
-| `WA_SEO_OFFERS` | Der Wert `true` ergänzt kaufbare Produkte um `Offer` mit EUR-Preis aus ganzzahligen Centbeträgen. Die private Demo zeigt die Produktdaten ohne Verkaufsangebot. |
+| `RGL_SEO_ORIGIN` | Feste öffentliche HTTPS-Adresse des Shops. Lokale Tests unterstützen HTTP auf `localhost`, `127.0.0.1` und `[::1]`. |
+| `RGL_SEO_INDEX` | Der Wert `true` aktiviert mit gültiger Adresse die Indexierung öffentlicher Seiten und `/sitemap.xml`. Die Grundeinstellung ist `noindex`. |
+| `RGL_SEO_OFFERS` | Der Wert `true` ergänzt kaufbare Produkte um `Offer` mit EUR-Preis aus ganzzahligen Centbeträgen. Die private Demo zeigt die Produktdaten ohne Verkaufsangebot. |
 
 Die kanonische URL und gegenseitige Sprachverweise für Deutsch und Englisch verwenden den konfigurierten Ursprung. `x-default` verweist auf die deutsche Variante. Sortierung und Darstellungsmodus verwenden die kanonische URL der Ergebnisliste. Eine Kategorieauswahl der Kollektionsseite verweist auf ihre eigene Kategorie-URL. Jede reguläre Katalogseite ab Seite zwei erhält ihre eigene kanonische URL und entsprechende Sprachvarianten.
 

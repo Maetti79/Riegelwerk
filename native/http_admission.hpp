@@ -8,7 +8,7 @@
 #include <map>
 #include <memory>
 
-namespace wa {
+namespace rgl {
 // Only the listener's event loop touches these queues. Waiting sockets consume
 // neither a worker nor TLS state. The lease covers every request and upgrade.
 class HttpAdmission {
@@ -104,4 +104,4 @@ public:
     });
   }
 };
-} // namespace wa
+} // namespace rgl

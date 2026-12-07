@@ -4,7 +4,7 @@
 #include <memory>
 #include <openssl/evp.h>
 
-namespace wa {
+namespace rgl {
 class Vault {
   std::filesystem::path dir;
   std::string active;
@@ -23,4 +23,4 @@ std::string randomHex(size_t bytes);
 std::string tokenHash(const std::string &);
 std::string hashPassword(const std::string &);
 bool verifyPassword(const std::string &, const std::string &);
-} // namespace wa
+} // namespace rgl

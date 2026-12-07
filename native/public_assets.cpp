@@ -4,7 +4,7 @@
 #include <openssl/sha.h>
 #include <zlib.h>
 
-namespace wa {
+namespace rgl {
 namespace {
 constexpr std::size_t budget = 16 * 1024 * 1024, fileLimit = 1024 * 1024;
 
@@ -186,4 +186,4 @@ Reply PublicAssets::serve(const std::string &url, const MediaRequest &media,
   if (!media.head && range.length) r.bytes->assign(rep->bytes, range.offset, range.length);
   return r;
 }
-} // namespace wa
+} // namespace rgl

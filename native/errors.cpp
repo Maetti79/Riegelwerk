@@ -6,7 +6,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-namespace wa {
+namespace rgl {
 namespace {
 int openLog(const fs::path &p) {
   int fd =
@@ -114,4 +114,4 @@ Json App::failure(const std::exception &e, const char *channel) {
   }
   return safe;
 }
-} // namespace wa
+} // namespace rgl

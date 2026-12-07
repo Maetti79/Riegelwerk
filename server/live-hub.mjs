@@ -15,7 +15,7 @@ export class LiveHub {
       return new Response(null, {status: 204});
     }
     if (path === "/connect" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
-      const who = JSON.parse(decodeURIComponent(request.headers.get("wa-session")));
+      const who = JSON.parse(decodeURIComponent(request.headers.get("rgl-session")));
       return upgradeLive(this.env, who, this.state, this.peers);
     }
     return new Response(null, {status: 404});

@@ -11,7 +11,7 @@ from measure_scale import STATE
 
 def run(repo,fixture):
     Server,Client=load_native(repo)
-    with sqlite3.connect(f"file:{fixture/'state'/'wa.sqlite'}?mode=ro",uri=True) as db:
+    with sqlite3.connect(f"file:{fixture/'state'/'rgl.sqlite'}?mode=ro",uri=True) as db:
         products=[json.loads(r[0]) for r in db.execute("select data from records where collection='products'")];allids={p['id'] for p in products}
     with tempfile.TemporaryDirectory() as work:
         server=Server(snapshot(fixture,work),tls=True)

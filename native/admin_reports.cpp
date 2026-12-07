@@ -5,7 +5,7 @@
 #include <chrono>
 #include <set>
 
-namespace wa {
+namespace rgl {
 namespace {
 constexpr int pageSize = 20;
 using Fields = std::vector<std::string>;
@@ -210,4 +210,4 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
           {"average",count ? (revenue+count/2)/count : 0}}},{"trend",std::move(trend)},{"statuses",std::move(distribution)},
           {"orders",pageOf(std::move(rows),count,page)}};
 }
-} // namespace wa
+} // namespace rgl

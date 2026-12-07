@@ -27,5 +27,5 @@ export function collection(rows,mode,columns) {
     }).join("");
     return "<tr>"+cells+"</tr>";
   }).join("");
-  return `<div class="wa-table-wrap"><table class="wa-table"><thead><tr>${heads}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="rgl-table-wrap"><table class="rgl-table"><thead><tr>${heads}</tr></thead><tbody>${body}</tbody></table></div>`;
 }

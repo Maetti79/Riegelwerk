@@ -1,5 +1,5 @@
 {
-  "scopeName": "source.webassembler",
+  "scopeName": "source.riegelwerk",
   "patterns": [
     {
       "name": "comment.line.number-sign.rgl",

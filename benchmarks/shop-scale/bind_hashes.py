@@ -3,7 +3,7 @@ import os
 import sqlite3
 import sys
 from pathlib import Path
-src=Path(sys.argv[1]); db=Path(sys.argv[2])/'state'/'wa.sqlite'
+src=Path(sys.argv[1]); db=Path(sys.argv[2])/'state'/'rgl.sqlite'
 verifiers=src.read_text().splitlines()
 with sqlite3.connect(db) as con:
     count=con.execute('select count(*) from customer_accounts').fetchone()[0]

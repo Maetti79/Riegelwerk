@@ -196,7 +196,7 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
         id: previous.id
       };
       if (!lines.length) fail("emptyCart", 409);
-      const id = "FW-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
+      const id = "RGL-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
         created = new Date().toISOString();
       const record = {
         name: input.name.trim(),

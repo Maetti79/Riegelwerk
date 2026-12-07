@@ -1,6 +1,6 @@
 import {showBusy} from "../framework/busy.js";
 import {collection} from "./collection.js";
-import {startTour} from "./webassembler.js";
+import {startTour} from "./riegelwerk.js";
 import {patternExamples,mountPatterns} from "./design-demo.js";
 import QRCode from "./qr.js";
 import {controls,mountCapture} from "./capture.js";
@@ -13,12 +13,12 @@ export function componentPage(lang,signed=false) {
   const section = (id, body) => `<section class="kit-section" id="kit-${id}" tabindex="-1"><h2>${nav.find(n=>n[0]===id)[1]}</h2>${body}</section>`;
   const check = (type, group, title, attrs="") => `<label class="kit-choice"><input type="${type}" name="${group}" ${attrs}> ${title}</label>`;
   const images = photos.map(p=>`<button type="button" class="kit-thumb" data-zoom="${p.id}" aria-label="${l("Vergrößern","Enlarge")} ${p.name}"><img src="/img/${p.id}.webp" alt="${p.name}"></button>`).join("");
-  const navButtons = () => [...nav.slice(-1),...nav.slice(0,-1)].map(([id,label,ico])=>`<button data-section="${id}" class="wa-nav__item" ${id==="patterns"?'aria-current="location"':""}>${icon(ico)}${label}</button>`).join("");
-  const navigation = (drawer=false) => `<div class="wa-t-eyebrow">${l("Bibliothek","Library")}</div><nav aria-label="${l("Seitennavigation","Section navigation")}">${navButtons()}</nav><button class="wa-btn wa-btn--outline" data-demo="${drawer?"drawer-tour":"tour"}">${icon("user")}${l("Hilfetour","Guided tour")}</button>`;
+  const navButtons = () => [...nav.slice(-1),...nav.slice(0,-1)].map(([id,label,ico])=>`<button data-section="${id}" class="rgl-nav__item" ${id==="patterns"?'aria-current="location"':""}>${icon(ico)}${label}</button>`).join("");
+  const navigation = (drawer=false) => `<div class="rgl-t-eyebrow">${l("Bibliothek","Library")}</div><nav aria-label="${l("Seitennavigation","Section navigation")}">${navButtons()}</nav><button class="rgl-btn rgl-btn--outline" data-demo="${drawer?"drawer-tour":"tour"}">${icon("user")}${l("Hilfetour","Guided tour")}</button>`;
   return `<div class="wrap kit" data-kit data-lang="${lang}"><aside class="kit-side">${navigation()}</aside>
-  <dialog class="wa-drawer" id="kit-drawer" aria-label="${l("Seitennavigation","Section navigation")}" data-wa-dialog><button class="wa-btn wa-btn--outline" data-wa-close>${l("Schließen","Close")} ×</button>${navigation(true)}</dialog>
-  <article class="kit-body"><button class="kit-mobile-nav wa-btn wa-btn--outline" data-wa-open="kit-drawer">${icon("menu")}${l("Bibliothek","Library")}</button>
-  <header class="kit-title"><div><div class="wa-t-eyebrow">WebAssembler</div><h1>${l("Komponenten","Components")}</h1><p>${l("Formulare, Navigation und Rückmeldungen für deine Webanwendung.","Forms, navigation and feedback for your web application.")}</p></div><div class="kit-brand-art" aria-hidden="true"><img src="/ui/project-mark.svg" alt=""></div></header>
+  <dialog class="rgl-drawer" id="kit-drawer" aria-label="${l("Seitennavigation","Section navigation")}" data-rgl-dialog><button class="rgl-btn rgl-btn--outline" data-rgl-close>${l("Schließen","Close")} ×</button>${navigation(true)}</dialog>
+  <article class="kit-body"><button class="kit-mobile-nav rgl-btn rgl-btn--outline" data-rgl-open="kit-drawer">${icon("menu")}${l("Bibliothek","Library")}</button>
+  <header class="kit-title"><div><div class="rgl-t-eyebrow">Riegelwerk</div><h1>${l("Komponenten","Components")}</h1><p>${l("Formulare, Navigation und Rückmeldungen für deine Webanwendung.","Forms, navigation and feedback for your web application.")}</p></div><div class="kit-brand-art" aria-hidden="true"><img src="/ui/riegelwerk-mark.svg" alt=""></div></header>
   ${section("patterns",patternExamples(lang))}
   ${section("controls",`<form class="kit-form"><div class="kit-fields"><label class="field">${l("Bezeichnung","Label")}<input name="label" required maxlength="60" placeholder="${l("Neue Kollektion","New collection")}"></label><label class="field">${l("Kategorie","Category")}<select name="category"><option>Studio</option><option>Design</option><option>Print</option></select></label></div>
   <div class="kit-fields"><fieldset><legend>${l("Ausgabe","Output")}</legend>${check("radio","layout",l("Karten","Cards"),"checked")}${check("radio","layout",l("Tabelle","Table"))}</fieldset><fieldset><legend>${l("Optionen","Options")}</legend>${check("checkbox","caption",l("Bildtitel","Captions"),"checked")}${check("checkbox","export",l("Export gesperrt","Export locked"),"disabled")}</fieldset></div>
@@ -30,7 +30,7 @@ export function componentPage(lang,signed=false) {
   ${section("media",`<div class="kit-media"><figure><figcaption>Video · Studio</figcaption><video controls playsinline preload="metadata" poster="/img/hero.webp" aria-label="Studio"><source src="/ui/demo/studio.webm" type="video/webm"></video></figure><figure><figcaption>Audio · ${l("Dreiklang","Studio chime")}</figcaption><audio controls preload="metadata" src="/ui/demo/chime.ogg"></audio></figure></div>
   <figure class="kit-carousel"><img data-slide src="/img/arc.webp" alt="Arc"><figcaption><strong data-caption>Arc</strong><span><button class="icon-button" data-step="-1" aria-label="${l("Zurück","Previous")}">←</button><button class="icon-button" data-step="1" aria-label="${l("Weiter","Next")}">→</button></span></figcaption></figure><div class="kit-gallery">${images}</div>`)}
   ${controls(lang,signed)}
-  ${section("codes",`<form data-qr><label class="field">${l("Text oder URL","Text or URL")}<input maxlength="280" required name="value" value="https://github.com/Maetti79/WebAssembler"></label><button class="btn">${l("QR-Code erzeugen","Generate QR code")}</button></form><div data-code></div>`)}
+  ${section("codes",`<form data-qr><label class="field">${l("Text oder URL","Text or URL")}<input maxlength="280" required name="value" value="https://github.com/Maetti79/Riegelwerk"></label><button class="btn">${l("QR-Code erzeugen","Generate QR code")}</button></form><div data-code></div>`)}
   ${section("data",`<div class="kit-actions"><label class="field">${l("Suche","Search")}<input type="search" data-find></label><label class="field">${l("Sortieren","Sort")}<select data-order><option value="name">Name</option><option value="low">${l("Preis ↑","Price ↑")}</option><option value="high">${l("Preis ↓","Price ↓")}</option></select></label><label class="field">${l("Ansicht","View")}<select data-display><option value="cards">${l("Karten","Cards")}</option><option value="table">${l("Tabelle","Table")}</option></select></label></div><div data-samples></div>`)}
   </article><dialog class="kit-dialog"><div data-dialog-body></div><button class="btn" data-demo="dismiss">${l("Schließen","Close")}</button></dialog></div>`;
 }
@@ -109,7 +109,7 @@ export function mountComponents(root, notify, call=null) {
       case "drawer-tour":
       case "tour":{
         const drawer=b.closest("dialog[open]");drawer?.close();
-        stopTour=startTour(sections.map((target,i)=>({target,title:target.querySelector("h2").textContent,text:tips[i]})),kit.dataset.lang,drawer?get("[data-wa-open=kit-drawer]"):b);
+        stopTour=startTour(sections.map((target,i)=>({target,title:target.querySelector("h2").textContent,text:tips[i]})),kit.dataset.lang,drawer?get("[data-rgl-open=kit-drawer]"):b);
         break;
       }
       case "dismiss":dialog.close();break;
