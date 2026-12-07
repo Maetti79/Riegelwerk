@@ -7,7 +7,7 @@ Start with the [repository README](../README.md) to run the reference shop. Use 
 | I want to… | Read |
 | --- | --- |
 | Build the native C++ server and write a WA application | [Native server](native.md) |
-| Write `.wa` files or configure an editor | [Language, grammar and editor support](language.md) |
+| Write `.rgl` files or configure an editor | [Language, grammar and editor support](language.md) |
 | Call an action from the browser, HTTP or MCP | [Actions, events and tasks](actions.md) |
 | Build a form, window or interactive component | [UI components](components.md) |
 | Call an external service or run a background job | [Integrations and jobs](extensions.md) |

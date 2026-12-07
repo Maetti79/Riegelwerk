@@ -137,7 +137,7 @@ std::string Formwerk::executePage(const Json &ctx,
       "<link rel=\"preload\" as=\"fetch\" crossorigin href=\"" + uiContextUrl + "\">";
   return "<!doctype html><html lang=\"" + lang +
          "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" "
-         "content=\"width=device-width,initial-scale=1\">" + head + preload + "<link rel=\"icon\" href=\"" + app.assetPrefix + "/ui/weba-mark.svg\"><link "
+         "content=\"width=device-width,initial-scale=1\">" + head + preload + "<link rel=\"icon\" href=\"" + app.assetPrefix + "/ui/project-mark.svg\"><link "
          "rel=\"stylesheet\" href=\"" +
          app.assetPrefix + "/ui/framework.css?v=" + app.assetPrefix.substr(3) +
          "\"><link rel=\"stylesheet\" href=\"" + app.assetPrefix +

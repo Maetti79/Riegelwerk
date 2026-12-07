@@ -4,7 +4,7 @@
 
 <a name="webassembler-komponenten"></a>
 
-The WebAssembler mark interlocks the letters W and A in blue (`#0081ff`) and black (`#000000`). The shop header, footer, favicon and component gallery all use `public/weba-mark.svg`. Set a custom logo in the layout editor.
+The WebAssembler mark interlocks the letters W and A in blue (`#0081ff`) and black (`#000000`). The shop header, footer, favicon and component gallery all use `public/project-mark.svg`. Set a custom logo in the layout editor.
 
 Explore the component gallery at `/en/components` or `/de/komponenten`. The footer also opens a guided tour of the current shop page. The examples share the shop's assets and versioned URLs.
 
@@ -14,9 +14,9 @@ The modules in `public/shop/` group layout and navigation, catalog views, the ca
 
 ## Use components in your own application
 
-In a native WA app, list each public CSS, font and JavaScript file in the manifest. `examples/catalog/app.json` serves local copies of Inter and JetBrains Mono and includes `framework/components.wa` as a source file. The font licenses are in this documentation directory. A smaller project can use the stylesheet on its own.
+In a native WA app, list each public CSS, font and JavaScript file in the manifest. `examples/catalog/app.json` serves local copies of Inter and JetBrains Mono and includes `framework/components.rgl` as a source file. The font licenses are in this documentation directory. A smaller project can use the stylesheet on its own.
 
-~~~wa
+~~~rgl
 let ui = new Components()
 let status = ui.badge("human", "Verified")
 let total = ui.kpi("Orders", 12)

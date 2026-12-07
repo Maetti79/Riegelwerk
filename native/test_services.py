@@ -64,9 +64,9 @@ class Services(unittest.TestCase):
                     self.assertEqual(len(mail),1);self.assertIn(CREDS["email"],mail[0]["To"])
                     self.assertTrue(any(part.get_content_type()=="application/pdf" and part.get_payload(decode=True).startswith(b"%PDF-") for part in mail[0].walk()))
                     custom=tmp/"custom";custom.mkdir()
-                    (custom/"documents.wa").write_text('class Docs\n  method pdf(input)\n    return pdf.invoice("reports/test.pdf",input)\n  end\n  method send(input)\n    return mail.send(input.alias,"Native test","Test body")\n  end\nend\n')
+                    (custom/"documents.rgl").write_text('class Docs\n  method pdf(input)\n    return pdf.invoice("reports/test.pdf",input)\n  end\n  method send(input)\n    return mail.send(input.alias,"Native test","Test body")\n  end\nend\n')
                     manifest=custom/"app.json"
-                    manifest.write_text(json.dumps({"sources":["documents.wa"],"routes":{},"actions":{"pdf":"Docs.pdf","send":"Docs.send"}}))
+                    manifest.write_text(json.dumps({"sources":["documents.rgl"],"routes":{},"actions":{"pdf":"Docs.pdf","send":"Docs.send"}}))
                     second=Server(custom,manifest=manifest,extra_env={"WA_CONFIG":str(cfg)})
                     try:
                         client=Client(second)

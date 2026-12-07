@@ -17,8 +17,8 @@ Run `./build/wa serve examples/catalog/app.json --port 8080` to start the smalle
 Run the shop's pricing rule from the command line, or call the catalog example's `quote` action over HTTP.
 
 ```sh
-./build/wa check shop/shop.wa
-./build/wa run shop/shop.wa CartPrice.total '[[{"price":3400,"qty":2}]]'
+./build/wa check shop/shop.rgl
+./build/wa run shop/shop.rgl CartPrice.total '[[{"price":3400,"qty":2}]]'
 curl -s http://127.0.0.1:8080/api/action -H 'Content-Type: application/json' --data '{"name":"quote","input":{"id":"ripple","qty":2}}'
 ```
 
@@ -28,7 +28,7 @@ The CLI returns `6800` and the HTTP response is `{"result":6800}`. The price com
 
 ## Write an application
 
-The manifest registers source files, routes, actions, job handlers, accessible data collections and individual public assets under `publicFiles`. A route points to a WA method with one request parameter. It contains `method`, `path`, `query` and the parsed JSON `body`. A trailing route parameter such as `/exports/:id` is available as `request.params.id`. An action receives `input`. A job method receives `payload` and `context`. Directory and source paths are relative to the manifest. See the [example manifest](../examples/catalog/app.json) and [catalog program](../examples/catalog/catalog.wa).
+The manifest registers source files, routes, actions, job handlers, accessible data collections and individual public assets under `publicFiles`. A route points to a WA method with one request parameter. It contains `method`, `path`, `query` and the parsed JSON `body`. A trailing route parameter such as `/exports/:id` is available as `request.params.id`. An action receives `input`. A job method receives `payload` and `context`. Directory and source paths are relative to the manifest. See the [example manifest](../examples/catalog/app.json) and [catalog program](../examples/catalog/catalog.rgl).
 
 ~~~text
 class Hello
@@ -39,7 +39,7 @@ class Hello
 end
 ~~~
 
-Save this as `hello.wa` and register it with `{"sources":["hello.wa"],"routes":{"GET /":"Hello.page"}}`.
+Save this as `hello.rgl` and register it with `{"sources":["hello.rgl"],"routes":{"GET /":"Hello.page"}}`.
 
 | Area | Native operations |
 | --- | --- |
@@ -53,7 +53,7 @@ Save this as `hello.wa` and register it with `{"sources":["hello.wa"],"routes":{
 | Background jobs | `job.enqueue(name, payload, delaySeconds, key)`, `job.status(id)` |
 | Authorization | `auth.admin()` checks the admin role verified for the current request |
 
-The native manifest uses `services` for HTTP services and `shellProfiles` for fixed programs. Their configuration objects correspond to `WA_SERVICES` and `WA_SHELL_PROFILES` in the [integration reference](extensions.md). Keep credentials in private server configuration. With the separate public directory shown in the example, the manifest and `.wa` source files stay outside the public asset mapping. The SQLite job queue supports up to three attempts, optional deduplication keys and resumption after a restart. For long-running or repeatable calls with external side effects, use an idempotency key at the provider.
+The native manifest uses `services` for HTTP services and `shellProfiles` for fixed programs. Their configuration objects correspond to `WA_SERVICES` and `WA_SHELL_PROFILES` in the [integration reference](extensions.md). Keep credentials in private server configuration. With the separate public directory shown in the example, the manifest and `.rgl` source files stay outside the public asset mapping. The SQLite job queue supports up to three attempts, optional deduplication keys and resumption after a restart. For long-running or repeatable calls with external side effects, use an idempotency key at the provider.
 
 <a name="administration-und-live-verhalten"></a>
 

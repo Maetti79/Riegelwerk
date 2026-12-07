@@ -70,7 +70,7 @@ class ActionTests(unittest.TestCase):
     def test_json_budget_for_cli_values(self):
         # A small boundary fixture exercises the shared decoder used at ingress.
         with tempfile.TemporaryDirectory() as directory:
-            source=Path(directory)/"bounds.wa"
+            source=Path(directory)/"bounds.rgl"
             source.write_text("class Bounds\n  method read(value)\n    return true\n  end\nend\n")
             for depth, success in ((48,True),(49,False)):
                 value=None

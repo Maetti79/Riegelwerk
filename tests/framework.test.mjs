@@ -4,7 +4,7 @@ import { compile, runtime } from "../framework/language.mjs";
 import { router, pageHeaders } from "../framework/router.mjs";
 import { internationalize } from "../framework/i18n.mjs";
 import { readFileSync } from "node:fs";
-const source = readFileSync(new URL("../shop/shop.wa", import.meta.url), "utf8");
+const source = readFileSync(new URL("../shop/shop.rgl", import.meta.url), "utf8");
 test("classes instantiate objects, field state, interfaces, foreach, switch, while and if/else", async () => {
   const code = 'interface Policy\nmethod fee(items)\nend\nclass Test implements Policy\nmethod init(limit)\nset self.limit = limit\nend\nmethod fee(items)\nlet sum = 0\nfor each item in items\nif item.qty > 0 then\nset sum = sum + item.qty\nelse\nset sum = sum - 1\nend\nend\nwhile sum < self.limit\nset sum = sum + 1\nend\nswitch sum\ncase 10\nreturn "ten"\ndefault\nreturn sum\nend\nend\nend\nclass Start\nmethod run(items)\nlet test = new Test(10)\nreturn test.fee(items)\nend\nend';
   const vm = runtime(compile(code));

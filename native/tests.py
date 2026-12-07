@@ -92,18 +92,18 @@ class NativeTests(unittest.TestCase):
         self.dir = Path(tmp.name)
 
     def test_existing_sources_and_diagnostics(self):
-        for path in (ROOT / "shop").glob("*.wa"):
+        for path in (ROOT / "shop").glob("*.rgl"):
             subprocess.run([BIN, "check", path], check=True, capture_output=True)
         args = '[[{"qty":2,"price":3400}]]'
-        self.assertEqual(subprocess.check_output([BIN, "run", ROOT / "shop/shop.wa", "CartPrice.total", args]), b"6800\n")
-        bad = self.dir / "bad.wa"
+        self.assertEqual(subprocess.check_output([BIN, "run", ROOT / "shop/shop.rgl", "CartPrice.total", args]), b"6800\n")
+        bad = self.dir / "bad.rgl"
         bad.write_text("# test\nclass Test\n  method run()\n    return (3 + )\n  end\nend\n")
         proc = subprocess.run([BIN, "check", bad], capture_output=True)
         self.assertNotEqual(proc.returncode, 0)
-        self.assertIn(b"bad.wa:4:17:", proc.stderr)
+        self.assertIn(b"bad.rgl:4:17:", proc.stderr)
 
     def test_objects_and_control_flow(self):
-        src = self.dir / "rules.wa"
+        src = self.dir / "rules.rgl"
         src.write_text("""interface Counter
 method add(n)
 end
@@ -242,7 +242,7 @@ end
         provider = ThreadingHTTPServer(("127.0.0.1",0), Provider)
         threading.Thread(target=provider.serve_forever,daemon=True).start()
         self.addCleanup(provider.server_close); self.addCleanup(provider.shutdown)
-        (self.dir/"tools.wa").write_text("""class Tools
+        (self.dir/"tools.rgl").write_text("""class Tools
 method test(req)
 let value = api.get("demo","price")
 file.write("export/price.json", json.stringify(value))
@@ -255,7 +255,7 @@ return [value.price, archive.entries, image.width, shell.run("words","one two"),
 end
 end
 """)
-        config = {"sources":["tools.wa"],"routes":{"GET /":"Tools.test"},"services":{"demo":{
+        config = {"sources":["tools.rgl"],"routes":{"GET /":"Tools.test"},"services":{"demo":{
             "base":f"http://127.0.0.1:{provider.server_port}/","methods":["GET","POST"]}},
             "shellProfiles":{"words":{"program":"/usr/bin/wc","args":["-w"]}}}
         manifest = self.dir/"app.json";manifest.write_text(json.dumps(config))
@@ -269,7 +269,7 @@ end
 
     def test_lsp(self):
         messages = [{"id":1,"method":"initialize","params":{}},
-                    {"method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///bad.wa","text":"class @\nend\n"}}},
+                    {"method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///bad.rgl","text":"class @\nend\n"}}},
                     {"id":2,"method":"shutdown"},{"method":"exit"}]
         frames=b""
         for m in messages:

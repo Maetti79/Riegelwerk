@@ -929,7 +929,7 @@
   },
   "frameworkWhy": {
     "de": "WebAssembler ist eine kleine Sprache für Webanwendungen. Die Idee dahinter: Ein Shop beschreibt seinen Ablauf einmal in einer lesbaren .wa-Datei. Oberfläche, HTTP-API und MCP können im nativen Server dieselbe Aktion auslösen.",
-    "en": "WebAssembler is a small language for web applications. A shop defines a workflow once in a readable .wa file. On the native server, the storefront, HTTP API and MCP can invoke the same action."
+    "en": "WebAssembler is a small language for web applications. A shop defines a workflow once in a readable .rgl file. On the native server, the storefront, HTTP API and MCP can invoke the same action."
   },
   "frameworkClick": {
     "de": "Ein Klick in den Warenkorb",
@@ -937,23 +937,23 @@
   },
   "frameworkTrace": {
     "de": "Die Shop-Oberfläche sendet Artikel und Menge. Die .wa-Methode prüft die Eingabe, lässt die Laufzeit den Warenkorb speichern und gibt dem Browser den neuen Zählerstand. Diese Zeile stammt aus der Methode:",
-    "en": "The storefront sends the item and quantity. The .wa method validates the input, asks the runtime to save the basket and tells the browser the new item count. This line comes from that method:"
+    "en": "The storefront sends the item and quantity. The .rgl method validates the input, asks the runtime to save the basket and tells the browser the new item count. This line comes from that method:"
   },
   "runNative": {
     "de": "Hier liefert der C++-Server die Seite und führt die .wa-Dateien direkt aus. Für den Betrieb braucht er keinen Node-Prozess.",
-    "en": "Here the C++ server serves the page and executes the .wa files directly. The running shop does not require a Node process."
+    "en": "Here the C++ server serves the page and executes the .rgl files directly. The running shop does not require a Node process."
   },
   "runHosted": {
     "de": "Diese gehostete Demo führt die Shop-Regeln mit dem Worker-Adapter aus. Beim Selbsthosting übernimmt der native C++-Server die Ausführung der .wa-Dateien.",
-    "en": "This hosted demo runs the shop rules through the Worker adapter. In the self-hosted edition the native C++ server executes the .wa files."
+    "en": "This hosted demo runs the shop rules through the Worker adapter. In the self-hosted edition the native C++ server executes the .rgl files."
   },
   "sourceShop": {
-    "de": "Shop-Code ansehen (.wa)",
-    "en": "View the shop code (.wa)"
+    "de": "Shop-Code ansehen (.rgl)",
+    "en": "View the shop code (.rgl)"
   },
   "sourceViews": {
-    "de": "Code dieser Seite (.wa)",
-    "en": "This page’s source (.wa)"
+    "de": "Code dieser Seite (.rgl)",
+    "en": "This page’s source (.rgl)"
   },
   "tryItem": {
     "de": "Am Produkt ausprobieren",

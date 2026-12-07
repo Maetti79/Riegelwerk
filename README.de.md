@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch** · [Alle Handbücher](docs/README.de.md)
 
-WebAssembler ist ein **KI-first-Webframework** mit eigener Sprache (`.wa`) und nativem C++20-Server, unabhängig von WebAssembly. Entwickler legen fest, welche Operationen eine Anwendung ausführen darf. Ein KI-Coding-Agent kann gezielt eine Aktion finden und ändern, die Browser, HTTP-Clients und MCP-Agenten gemeinsam nutzen.
+WebAssembler ist ein **KI-first-Webframework** mit eigener Sprache (`.rgl`) und nativem C++20-Server, unabhängig von WebAssembly. Entwickler legen fest, welche Operationen eine Anwendung ausführen darf. Ein KI-Coding-Agent kann gezielt eine Aktion finden und ändern, die Browser, HTTP-Clients und MCP-Agenten gemeinsam nutzen.
 
 **Projektstand.** Das Open-Source-Projekt ist eine Referenzimplementierung. Der Shop erfasst Demobestellungen. Automatisierte Tests und Messwerte sind veröffentlicht. Eine unabhängige Sicherheitsprüfung für den Produktivbetrieb ist bisher nicht dokumentiert. [Sicherheitsmeldungen und Kontakt](SECURITY.de.md)
 
@@ -10,7 +10,7 @@ WebAssembler ist ein **KI-first-Webframework** mit eigener Sprache (`.wa`) und n
 
 Im nativen Shop löst **In den Warenkorb** die Aktion `basket.add` aus. Ein HTTP-Client sendet `POST /api/v1/actions/basket.add`, ein MCP-Client verwendet `tools/call` mit `name: "basket.add"`. Alle drei übergeben `id`, `qty` und `key` und führen `Store.add` aus.
 
-~~~wa
+~~~rgl
   method add(input)
     form.check("add", input)
     let cart = shop.add(input)
@@ -19,7 +19,7 @@ Im nativen Shop löst **In den Warenkorb** die Aktion `basket.add` aus. Ein HTTP
   end
 ~~~
 
-Der [Aktionskatalog](shop/operations.json) gibt `basket.add` für Gäste frei. Die [WA-Methode](shop/shop.wa) prüft die Eingabe, ruft den registrierten Shopdienst auf und aktualisiert den Warenkorbzähler. Eine Wiederholung mit demselben Schlüssel zählt einmal. `order.place` erfordert ein angemeldetes Kundenkonto. Der [Element-Inspektor](docs/actions.de.md#element-inspektor) liefert einem Editor oder Agenten genau das Sprachfeld oder die laufende WA-Methode hinter einem Bedienelement.
+Der [Aktionskatalog](shop/operations.json) gibt `basket.add` für Gäste frei. Die [WA-Methode](shop/shop.rgl) prüft die Eingabe, ruft den registrierten Shopdienst auf und aktualisiert den Warenkorbzähler. Eine Wiederholung mit demselben Schlüssel zählt einmal. `order.place` erfordert ein angemeldetes Kundenkonto. Der [Element-Inspektor](docs/actions.de.md#element-inspektor) liefert einem Editor oder Agenten genau das Sprachfeld oder die laufende WA-Methode hinter einem Bedienelement.
 
 WA führt geprüften Projektcode mit freigegebenen Hostfunktionen und einem Ausführungslimit aus. Eine freigegebene Funktion kann Daten ändern oder E-Mails senden. Entwickler prüfen diese Freigaben und setzen Berechtigungen im Host durch. Für KI-Änderungen zählen erfolgreich abgeschlossene Aufgaben, Regressionen und Tokens je akzeptierter Änderung. Der [Laufzeittest](docs/shop-scale.de.md) misst den Server. Bei 250 Produkten und 2.000 gespeicherten Käufern sank das HTML der Startseite auf Loopback von 131.060 auf 6.580 Bytes. Der größte Lauf verwendete 32 parallele Clients. [Arbeitsregeln für Mitwirkende und KI-Agenten](AGENTS.de.md)
 
@@ -69,8 +69,8 @@ Der lokale Server läuft standardmäßig auf `http://127.0.0.1:5173/de`. Für En
 ```sh
 npm run build
 npm test
-node scripts/wa.mjs check shop/shop.wa
-node scripts/wa.mjs run shop/shop.wa CartPrice.total '[[{"price":3400,"qty":2}]]'
+node scripts/wa.mjs check shop/shop.rgl
+node scripts/wa.mjs run shop/shop.rgl CartPrice.total '[[{"price":3400,"qty":2}]]'
 ```
 
 Die letzte Zeile ergibt `6800` Cent. Für lokale Entwicklung mit Adminrechten lassen sich `WA_DEV_EMAIL` und `SHOP_ADMIN_EMAIL` vor dem Start auf dieselbe lokale Testadresse setzen. Die Entwicklungsidentität gilt ausschließlich im lokalen Adapter. Der gehostete Worker verwendet die bestätigte Plattformidentität und eine explizit konfigurierte Administratoradresse.
@@ -84,7 +84,7 @@ SOAP, Medienaufnahme und -konvertierung, PDF-Rechnungen, SMTP und der Katalogexp
 | Pfad | Einstieg für |
 | --- | --- |
 | [`shop/app.json`](shop/app.json) | Manifest des nativen Shops. Verknüpft WA-Quellen, Routen, Aktionsverträge, Jobs und freigegebene öffentliche Dateien. |
-| [`shop/operations.json`](shop/operations.json) und [`shop/shop.wa`](shop/shop.wa) | Aktionsnamen, Zugriffsregeln, Eingabeschemata und die gemeinsamen Methoden für Shop, HTTP-API und natives MCP. |
+| [`shop/operations.json`](shop/operations.json) und [`shop/shop.rgl`](shop/shop.rgl) | Aktionsnamen, Zugriffsregeln, Eingabeschemata und die gemeinsamen Methoden für Shop, HTTP-API und natives MCP. |
 | [`native/`](native/) | C++-Server und Sprachimplementierung. Einstieg über [`main.cpp`](native/main.cpp), [`parser.cpp`](native/parser.cpp), [`vm.cpp`](native/vm.cpp) und [`http.cpp`](native/http.cpp). |
 | [`native/shop_store.cpp`](native/shop_store.cpp) und [`native/shop_accounts.cpp`](native/shop_accounts.cpp) | SQLite-Operationen für Warenkorb, Bestellungen und Konten im nativen Shop. [`admin_reports.cpp`](native/admin_reports.cpp) enthält die Auswertungen. |
 | [`conformance/`](conformance/) | Gemeinsame Sprachtestfälle für beide Interpreter. |

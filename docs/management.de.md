@@ -22,6 +22,6 @@ Der Kundenname führt zur Kontaktansicht und den letzten zehn Bestellungen. Bei 
 | `admin.order` | `id` | Historische Bestellpositionen und Lieferdetails |
 | `admin.products` | Optional `q`, `page` | Aktive und ausgeblendete Produkte zur Bearbeitung |
 
-Alle fünf Abfragen werden im WebAssembler-Programm `shop/shop.wa` durch `auth.admin()` geschützt. Der native Handler prüft die Berechtigung auch vor dem Zugriff auf die Daten. HTTP verwendet `POST /api/v1/actions/<aktion>`. Die native MCP-Laufzeit verwendet denselben Aktionskatalog und dieselben Berechtigungen. Private HTML- und JSON-Antworten tragen `Cache-Control: private, no-store`.
+Alle fünf Abfragen werden im WebAssembler-Programm `shop/shop.rgl` durch `auth.admin()` geschützt. Der native Handler prüft die Berechtigung auch vor dem Zugriff auf die Daten. HTTP verwendet `POST /api/v1/actions/<aktion>`. Die native MCP-Laufzeit verwendet denselben Aktionskatalog und dieselben Berechtigungen. Private HTML- und JSON-Antworten tragen `Cache-Control: private, no-store`.
 
 Für historische Auswertungen entschlüsselt der C++-Server Bestell- und Kontodaten innerhalb des Prozesses. Ein begrenzter Speicher für bis zu 8.192 Auszüge verwendet einen Fingerabdruck des verschlüsselten Datensatzes. Geänderte Datensätze werden neu gelesen. Detaillierte Lieferadressen werden bei der Einzelabfrage entschlüsselt. Die Datenbank erhält keine zusätzliche unverschlüsselte Kopie der Kontakte oder Bestellungen.

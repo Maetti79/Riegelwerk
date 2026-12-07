@@ -9,13 +9,13 @@ import { nodeShell } from "./node-shell.mjs";
 const [command, path, target, argument = "[]", delay = "0", key] = process.argv.slice(2);
 let env;
 try {
-  if (!["check", "run", "jobs"].includes(command) || !path) throw Error("Usage: wa check file.wa | wa run file.wa Class.method '[args]' | wa jobs enqueue|status|run ...");
+  if (!["check", "run", "jobs"].includes(command) || !path) throw Error("Usage: wa check file.rgl | wa run file.rgl Class.method '[args]' | wa jobs enqueue|status|run ...");
   const source = command === "jobs" ? null : compile(await readFile(path, "utf8"),path);
   if (command === "check") console.log([...source.classes.keys(), ...source.contracts.keys()].join(", "));else {
     env = localStorage(process.env.WA_DATA_DIR || fileURLToPath(new URL("../.local/", import.meta.url)));
     env.WA_SERVICES = process.env.WA_SERVICES || "{}";
     env.WA_SHELL = (services, store) => nodeShell(services, JSON.parse(process.env.WA_SHELL_PROFILES || "{}"), store);
-    const jobs = compile(await readFile(new URL("../shop/jobs.wa", import.meta.url), "utf8"));
+    const jobs = compile(await readFile(new URL("../shop/jobs.rgl", import.meta.url), "utf8"));
     const registry = JSON.parse(await readFile(new URL("../shop/jobs.json", import.meta.url), "utf8"));
     const queue = applicationJobs(env, jobs, registry);
     let result;

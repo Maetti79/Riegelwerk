@@ -1,9 +1,9 @@
 {
   "sources": [
-    "../../shop/shop.wa",
-    "../../shop/jobs.wa",
-    "catalog.wa",
-    "../../framework/components.wa"
+    "../../shop/shop.rgl",
+    "../../shop/jobs.rgl",
+    "catalog.rgl",
+    "../../framework/components.rgl"
   ],
   "routes": {
     "GET /": "Catalog.page",

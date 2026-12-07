@@ -7,7 +7,7 @@ Die [README des Projekts](../README.de.md) erklärt, wie du den Referenzshop sta
 | Ich möchte … | Handbuch |
 | --- | --- |
 | Den C++-Server bauen und eine WA-Anwendung schreiben | [Nativer Server](native.de.md) |
-| `.wa`-Dateien schreiben oder den Editor einrichten | [Sprache, Grammatik und Editor](language.de.md) |
+| `.rgl`-Dateien schreiben oder den Editor einrichten | [Sprache, Grammatik und Editor](language.de.md) |
 | Eine Aktion über Browser, HTTP oder MCP auslösen | [Aktionen, Ereignisse und Tasks](actions.de.md) |
 | Formulare, Fenster und interaktive Komponenten bauen | [UI-Komponenten](components.de.md) |
 | Einen externen Dienst aufrufen oder einen Hintergrundjob ausführen | [Integrationen und Jobs](extensions.de.md) |
