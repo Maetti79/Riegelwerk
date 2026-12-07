@@ -4,7 +4,7 @@ Der getestete Build verwendet Debian 13, C++20 und OpenSSL ab 3.5 mit X25519MLKE
 
 ```sh
 sudo apt-get update
-sudo apt-get install g++ make pkg-config libboost-dev nlohmann-json3-dev libsqlite3-dev libarchive-dev libcurl4-openssl-dev libxml2-dev libssl-dev libargon2-dev libcairo2-dev libfido2-dev openssl imagemagick ffmpeg curl wget fonts-dejavu-core poppler-utils python3
+sudo apt-get install g++ make pkg-config libboost-dev nlohmann-json3-dev libsqlite3-dev libarchive-dev zlib1g-dev libbrotli-dev libcurl4-openssl-dev libxml2-dev libssl-dev libargon2-dev libcairo2-dev libfido2-dev openssl imagemagick ffmpeg curl wget fonts-dejavu-core poppler-utils python3
 make -j2
 make test
 ```
@@ -57,7 +57,17 @@ Auch eigene WA-Anwendungen verlangen für einen Listener außerhalb von Loopback
 * Fehler erhalten einen stabilen öffentlichen Code und eine zufällige Referenznummer. Das private JSON-Zeilenlog `error.log` verwendet Modus 0600 und rotiert bei 4 MiB nach `error.log.1`. Der Browser zeigt verständliche DE/EN-Meldungen als Toast. Der Server protokolliert Transportschicht, Zeit, Fehlercode, Status und Referenz. Passwörter, HTTP-Header, Formulardaten und Medieninhalte gehören nicht ins Fehlerlog.
 * Eine Rechnung lässt sich aus den gespeicherten Bestelldaten reproduzieren. Der SMTP-Job verwendet TLS mit Zertifikatsprüfung, einen festen Absender und die Kontoadresse als Empfänger. Er hat einen Deduplizierungsschlüssel und eine stabile Message-ID. Bei einem Verbindungsabbruch nach Annahme durch den Mailserver ist eine Mehrfachzustellung möglich. Der Referenzshop erzeugt Demobestellungen. Zahlungsanbieter und steuerliche Berechnung sind gesonderte Integrationen.
 * Die native Aufnahme speichert für jedes angemeldete Konto bis zu acht private Aufnahmen. Die Oberfläche zeigt Kameravorschau und Mikrofonpegel erst nach Freigabe. Start, Stopp und Löschen sind explizit. Bei der Aufnahme gehen Teile an den Server. FFmpeg liest den Datenstrom über eine Pipe und schreibt MP4/H.264 oder MP3 zurück. Die Aufnahme ist auf 60 Sekunden, 12 MiB Eingabe und zwei gleichzeitige Konvertierungen beschränkt. Die Download-Route prüft die Eigentümerschaft.
-* `shop/assets.json` steuert die Asset-Version. Beim Release erhöhen und den Prozess neu starten bzw. den Worker neu bauen. Der HTML-Einstieg und die Modulbasis wechseln gemeinsam, etwa zu `/v/8/ui/app.js?v=8`. Auch relative Imports erhalten dadurch neue Cache-Schlüssel.
+* `shop/assets.json` steuert die Asset-Version. Beim Release erhöhen und den Prozess neu starten bzw. den Worker neu bauen. Der HTML-Einstieg und die Modulbasis wechseln gemeinsam, etwa zu `/v/15/ui/app.js?v=15`. Auch relative Imports erhalten dadurch neue Cache-Schlüssel.
+
+### HTTP-Cache und Aktualisierung
+
+Der native Prozess liest beim Start Dateien aus der expliziten Liste `publicFiles`. Sein Cache hält bis zu 16 MiB Nutzdaten einschließlich komprimierter Darstellungen. Dateien bis 1 MiB kommen für diesen Cache infrage. Größere Dateien nutzen den bestehenden begrenzten Dateileser mit Byte-Ranges. Für JavaScript, CSS, SVG und die öffentliche UI-Konfiguration berechnet der Server Brotli und gzip einmal beim Start. Beim Abruf berücksichtigt er `Accept-Encoding` einschließlich Gewichtungen und setzt `Vary`.
+
+Eine versionierte Ressource darf ein Jahr im Browser bleiben. Unversionierte Dateiadressen verlangen eine erneute Prüfung. Jede im Speicher gehaltene Darstellung hat einen eigenen starken ETag. Ein passendes `If-None-Match` ergibt 304 ohne Inhalt, ein passendes starkes `If-Range` ermöglicht die Fortsetzung derselben Darstellung. Geschützte Aufnahmen durchlaufen bei jeder Anfrage die Berechtigungsprüfung.
+
+Die öffentliche UI-Datei enthält Übersetzungen, Routendefinitionen, vorbereitete Ansichten und Designvorgaben. Ihre Adresse enthält den SHA-256 des Inhalts. Ein geänderter Text in `shop/messages.json` oder eine geänderte WA-Ansicht erhält nach Neustart bzw. Worker-Build automatisch eine neue Adresse, sobald sich die Ausgabe ändert. Bei Änderungen an JavaScript, CSS, Bildern oder Schriften die Version in `shop/assets.json` erhöhen. Shop-HTML, Warenkörbe, gespeicherte Designeinstellungen, Rechnungen und Kontodaten verwenden `private, no-store`. Änderungen an Preisen oder am gespeicherten Design wirken nach dem Commit über den bestehenden Aktualisierungskanal.
+
+Der Listener verarbeitet bis zu 64 aufeinanderfolgende HTTP-Anfragen je Verbindung. Leerlauf zwischen Anfragen endet nach einer Sekunde. Das Einlesen einer aktiven HTTP-Anfrage und das Senden der Antwort haben jeweils eine Frist von zehn Sekunden. [Messverfahren und Ergebnisse](performance.md)
 
 [WebAuthn](https://www.w3.org/TR/webauthn-3/) · [ML-KEM / FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) · [Argon2 / RFC 9106](https://www.rfc-editor.org/rfc/rfc9106) · [Linux Landlock](https://docs.kernel.org/userspace-api/landlock.html)
 

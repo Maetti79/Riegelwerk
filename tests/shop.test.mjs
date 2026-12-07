@@ -68,7 +68,7 @@ test("HTTP render, route headers, product filters, source archive and 404", asyn
   assert.equal(r.headers.get("content-language"), "de");
   const html = await r.text();
   assert.match(html, /<title>[^<]* · WebAssembler<\/title>/);
-  assert.match(html, /class="brand-mark" src="\/ui\/weba-mark\.svg"/);
+  assert.match(html, /class="brand-mark" src="\/v\/\d+\/ui\/weba-mark\.svg"/);
   assert.match(html, /Objekte mit/);
   const scriptPolicy = r.headers.get("content-security-policy").split(";").find(part => part.trim().startsWith("script-src"));
   const nonce = scriptPolicy.match(/'nonce-([A-Za-z0-9+/]{24})'/)[1];
@@ -346,4 +346,34 @@ test("element inspector resolves only published fields and exact Worker method r
   assert.equal((await api("element.inspect",{id:"not.listed",lang:"de",part:"logic"})).status,404);
   assert.equal((await api("element.inspect",{id:"product.add",lang:"xx",part:"text"})).status,400);
   assert.equal((await api("element.inspect",{id:"product.add",lang:"de",part:"text",path:"extra"})).status,400);
+});
+
+test("immutable UI context excludes session state and versioned assets revalidate", async t => {
+  const env = setup(t);
+  const get = (path, headers = {}, method = "GET") => workerFetch(new Request(origin + path, {headers, method}), env);
+  async function visit(headers) {
+    const response = await get("/de", headers);
+    assert.match(response.headers.get("Cache-Control"), /no-store/);
+    const html = await response.text();
+    return JSON.parse(html.match(/id="initial-state">([^<]+)<\/script>/)[1]);
+  }
+  const customer = await visit(other), manager = await visit(admin);
+  assert.notDeepEqual(customer.state.identity, manager.state.identity);
+  assert.equal(customer.uiContext, manager.uiContext);
+  assert.equal(customer.messages, undefined);
+  const resource = await get(customer.uiContext, other);
+  const shared = await resource.json();
+  assert.deepEqual(Object.keys(shared).sort(), ["baseDesign","messages","routes","views"]);
+  assert.equal(resource.headers.get("set-cookie"),null);
+  assert.match(resource.headers.get("cache-control"),/immutable/);
+  const etag = resource.headers.get("etag");
+  const same = await get(manager.uiContext, {...admin, "If-None-Match": etag.slice(2)});
+  assert.equal(same.status,304);
+  assert.equal(await same.text(),"");
+  const head = await get(manager.uiContext, {}, "HEAD");
+  assert.equal(head.status,200);
+  assert.ok(Number(head.headers.get("Content-Length")) > 1000);
+  assert.equal(await head.text(),"");
+  assert.match((await get("/ui/app.js")).headers.get("Cache-Control"),/no-cache/);
+  assert.equal((await get(customer.assetBase+"/de")).status,404);
 });

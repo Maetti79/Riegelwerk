@@ -1,8 +1,8 @@
 import {elementInspector, elementRpc} from "./elements.mjs";
 import { accessIdentity } from "./access.mjs";
 import { applicationJobs } from "./extensions.mjs";
-import { internationalize } from "../framework/i18n.mjs";
-import { components, renderComponent } from "../framework/components.mjs";
+import { componentPage } from "../public/components.js";
+import { assetResponse } from "./public-assets.mjs";
 import { compile, runtime } from "../framework/language.mjs";
 import { httpContext } from "../framework/http.mjs";
 import { router, pageHeaders } from "../framework/router.mjs";
@@ -11,7 +11,7 @@ import { files, fail } from "../framework/storage.mjs";
 import { makeShop, reapGuestCarts } from "./shop.mjs";
 import { view, esc, designVars } from "../public/views.js";
 import { icon } from "../public/icons.js";
-import { assets, assetVersion, shopSource, jobSource, jobRegistry, viewSource, httpSource, catalogSeed, designDefault, shopRoutes, shopMessages } from "./assets.generated.mjs";
+import { assets, assetVersion, shopViews, uiContextPath, shopSource, jobSource, jobRegistry, viewSource, httpSource, catalogSeed, designDefault, shopRoutes, shopMessages } from "./assets.generated.mjs";
 const compiled = compile(shopSource),
   routes = router(shopRoutes),
   peers = new Set();
@@ -23,32 +23,11 @@ const inspectElement = elementInspector([
   {path:"shop/views.wa", lines:viewSource.split(/\r?\n/), program:viewProgram},
   {path:"shop/shop.wa", lines:shopSource.split(/\r?\n/), program:compiled}
 ], shopMessages);
-let cachedViews;
-function contentViews() {
-  if (!cachedViews) cachedViews = (async () => {
-    const result = {};
-    for (const lang of ["de", "en"]) {
-      const vm = runtime(viewProgram, {
-        ui: components(),
-        i18n: {
-          text: internationalize(shopMessages, lang).get
-        }
-      });
-      const pages = {};
-      for (const [target, cls, args] of [["hero", "HeroCopy", []], ["faq", "ServicePage", []], ["developers", "DeveloperPage", [false]], ["frameworkStory", "FrameworkStory", [false]], ...["imprint", "terms", "privacy"].map(name => [name, "InfoPage", [name]])]) {
-        pages[target] = renderComponent(await vm.invoke(await vm.object(cls, []), "show", args));
-      }
-      result[lang] = pages;
-    }
-    return result;
-  })();
-  return cachedViews;
-}
 const actions = new Set(["state", "cart", "checkout", "register", "admin", "product", "design", "orderStatus", "exportCatalog", "jobStatus"]);
 const json = (value, status = 200) => Response.json(value, {
   status,
   headers: {
-    "Cache-Control": "no-store",
+    "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff"
   }
 });
@@ -249,12 +228,15 @@ export function localLive(env, req, send, subscribe, close, principal = null) {
   checkLiveCapacity(who, peers);
   return attachLive(env, who, send, subscribe, close);
 }
-function html(context, nonce) {
-  const v = view(context),
-    state = JSON.stringify(context).replace(/</g, "\\u003c"),
+const assetBase = "/v/" + assetVersion;
+function html(page, nonce) {
+  const uiContext = assetBase + uiContextPath;
+  const context = {...page, assetBase, routes:shopRoutes, views:shopViews, messages:shopMessages, baseDesign:designDefault};
+  const v = view(context, componentPage),
+    state = JSON.stringify({...page, assetBase, uiContext}).replace(/</g, "\\u003c"),
     title = v.t(context.route.name === "home" ? "heroSmall" : context.route.name) + " · " + context.state.design.brand;
   const styles = Object.entries(designVars(context.state.design)).map(([k, x]) => k + ":" + x).join(";");
-  return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '"><title>' + esc(title) + '</title><link rel="icon" href="/v/' + assetVersion + '/ui/weba-mark.svg"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/framework.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/shop.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/webassembler.css"><script nonce="' + nonce + '" src="/v/' + assetVersion + '/ui/theme.js"></script></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script nonce="' + nonce + '" type="module" src="/v/' + assetVersion + '/ui/app.js?v=' + assetVersion + '"></script></body></html>';
+  return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '"><title>' + esc(title) + '</title><link rel="preload" as="fetch" crossorigin href="' + uiContext + '"><link rel="icon" href="/v/' + assetVersion + '/ui/weba-mark.svg"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/framework.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/shop.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/webassembler.css"><script nonce="' + nonce + '" src="/v/' + assetVersion + '/ui/theme.js"></script></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script nonce="' + nonce + '" type="module" src="/v/' + assetVersion + '/ui/app.js?v=' + assetVersion + '"></script></body></html>';
 }
 export function upgradeLive(env, who, ctx, listeners = peers) {
   try {
@@ -282,23 +264,13 @@ export async function workerFetch(req, env, ctx) {
 }
 export async function serveRequest(req, env, ctx, principal) {
   try {
-    const url = new URL(req.url),
-      path = url.pathname.startsWith("/v/"+assetVersion+"/") ? url.pathname.slice(("/v/"+assetVersion).length) : url.pathname,
-      who = ident(req, principal);
-    if (req.method === "GET" && Object.hasOwn(assets, path)) {
-      const [type, data] = assets[path];
-      const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
-      return new Response(bytes, {
-        headers: {
-          "Content-Type": type,
-          "X-Content-Type-Options": "nosniff",
-          "Cache-Control": path.startsWith("/img/") ? "public, max-age=86400" : "no-cache",
-          ...(path.startsWith("/download/") ? {
-            "Content-Disposition": 'attachment; filename="webassembler.zip"'
-          } : {})
-        }
-      });
-    }
+    const url = new URL(req.url);
+    const versioned = url.pathname.startsWith(assetBase + "/");
+    const path = versioned ? url.pathname.slice(assetBase.length) : url.pathname;
+    if (Object.hasOwn(assets, path) && (req.method === "GET" || req.method === "HEAD"))
+      return assetResponse(req, path, assets[path], versioned || path === uiContextPath);
+    if (versioned) return json({error:"missing"}, 404);
+    const who = ident(req, principal);
     if (path === "/" && req.method === "GET") {
       const saved = /(?:^|; *)wa_lang=(de|en)(?:;|$)/.exec(req.headers.get("cookie") || "")?.[1];
       const lang = saved || ((req.headers.get("Accept-Language") || "").toLowerCase().startsWith("en") ? "en" : "de");
@@ -394,7 +366,7 @@ export async function serveRequest(req, env, ctx, principal) {
       lang: path.startsWith("/en") ? "en" : "de",
       params: {},
       headers: {
-        "Cache-Control": "no-store"
+        "Cache-Control": "private, no-store"
       }
     };
     const shop = await instance(env, who);
@@ -415,13 +387,10 @@ export async function serveRequest(req, env, ctx, principal) {
     await vm.invoke(await vm.object("PageHeaders", []), "apply", [route.name, route.lang]);
     status = http.status;
     cookies(headers, who, route.lang, req);
+    headers.set("Cache-Control", "private, no-store");
     return new Response(html({
       route,
-      views: await contentViews(),
-      routes: shopRoutes,
-      messages: shopMessages,
       state,
-      baseDesign: designDefault,
       query: Object.fromEntries(url.searchParams),
       management
     }, nonce), {

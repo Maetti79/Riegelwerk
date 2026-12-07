@@ -3,15 +3,16 @@
 #include "input_json.hpp"
 #include <boost/asio.hpp>
 #include <boost/asio/ssl.hpp>
+#include "http_admission.hpp"
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
 #include <boost/beast/websocket.hpp>
 #include <boost/beast/websocket/ssl.hpp>
 #include <curl/curl.h>
 #include <iostream>
-#include <poll.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <regex>
-#include <semaphore>
 #include <sys/socket.h>
 #include <utility>
 
@@ -60,6 +61,7 @@ Json query(const std::string &s) {
 std::string mime(const fs::path &path) {
   static const std::map<std::string, std::string> types{
       {".mjs", "text/javascript; charset=utf-8"},
+      {".json", "application/json"},
       {".css", "text/css; charset=utf-8"},
       {".webm", "video/webm"},
       {".ogg", "audio/ogg"},
@@ -79,7 +81,7 @@ Res response(int status, std::string type, std::string body) {
   Res r{static_cast<http::status>(status), 11};
   r.set(http::field::content_type, type);
   r.set("X-Content-Type-Options", "nosniff");
-  r.set("Cache-Control", "no-store");
+  r.set("Cache-Control", "private, no-store");
   r.set("Content-Security-Policy",
         "default-src 'self'; script-src 'self'; style-src 'self'; connect-src "
         "'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
@@ -163,6 +165,19 @@ std::string uploaded(const Req &req) {
     throw RequestError(400, "Expected one file field");
   return data.substr(split + 4, tail - split - 4);
 }
+bool localHost(const std::string &host) {
+  static const std::regex loopback(R"((127\.0\.0\.1|localhost|\[::1\])(:[0-9]{1,5})?)");
+  return std::regex_match(host, loopback);
+}
+std::string fieldList(const Req &req, http::field field) {
+  std::string result;
+  auto [first, last] = req.equal_range(field);
+  for (; first != last; ++first) {
+    if (!result.empty()) result += ',';
+    result += value(first->value());
+  }
+  return result;
+}
 void shopHost(App &app, const Req &req, bool tls) {
   if (!app.shop)
     return;
@@ -171,9 +186,7 @@ void shopHost(App &app, const Req &req, bool tls) {
   if (configured.empty() && getenv("WA_PUBLIC_ORIGIN"))
     configured = getenv("WA_PUBLIC_ORIGIN");
   if ((tls ? "https://" : "http://") + host != configured &&
-      !std::regex_match(
-          host,
-          std::regex(R"((127\.0\.0\.1|localhost|\[::1\])(:[0-9]{1,5})?)")))
+      !localHost(host))
     throw RequestError(403, "origin");
 }
 Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
@@ -193,9 +206,7 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
         conf.empty() ? std::getenv("WA_PUBLIC_ORIGIN") : conf.c_str();
 
     if (!((configured && expected == configured) ||
-          std::regex_match(
-              host,
-              std::regex(R"((127\.0\.0\.1|localhost|\[::1\])(:[0-9]{1,5})?)"))))
+          localHost(host)))
       throw RequestError(403, "origin");
     auto incoming = value(req[http::field::origin]);
     if (!incoming.empty() && incoming != expected)
@@ -242,25 +253,35 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
       !app.assetPrefix.empty() && path.starts_with(app.assetPrefix + "/");
   if (versioned) {
     path = path.substr(app.assetPrefix.size());
-    if (!app.publicFiles.contains(path))
+    if (!app.publicFiles.contains(path) && !app.publicAssets.contains(path))
       throw RequestError(404, "missing");
   }
   MediaRequest media;
   media.head = req.method() == http::verb::head;
-  // With no representation validator, If-Range always falls back to a full GET.
-  if (req.method() == http::verb::get && req.count(http::field::range) == 1 &&
-      !req.count(http::field::if_range))
+  if (req.method() == http::verb::get && req.count(http::field::range) == 1)
     media.range = value(req[http::field::range]);
-  if ((method == "GET" || media.head) && app.publicFiles.contains(path)) {
-    const auto &file = app.publicFiles.at(path);
-    auto asset = readPublicResource(file.parent_path(), file.filename(), 8 * 1024 * 1024, media);
-    auto res = response(asset.status, mime(file), std::move(*asset.bytes));
-    for (const auto &[name, value] : asset.headers)
-      res.set(name, value);
-    if (versioned)
-      res.set("Cache-Control", "public, max-age=31536000, immutable");
+  const bool cached = app.publicAssets.contains(path);
+  if ((method == "GET" || media.head) && (cached || app.publicFiles.contains(path))) {
+    Reply asset;
+    if (cached) {
+      auto ifRange = req.count(http::field::if_range) > 1 ? "invalid" : value(req[http::field::if_range]);
+      asset = app.publicAssets.serve(path, media, fieldList(req, http::field::accept_encoding),
+                                    fieldList(req, http::field::if_none_match), ifRange);
+    } else {
+      const auto &file = app.publicFiles.at(path);
+      if (req.count(http::field::if_range)) media.range.clear();
+      asset = readPublicResource(file.parent_path(), file.filename(), 8 * 1024 * 1024, media);
+    }
+    auto res = response(asset.status, mime(path), std::move(*asset.bytes));
+    for (const auto &[name, value] : asset.headers) res.set(name, value);
+    if (asset.status == 304) res.erase(http::field::content_length);
+    if (asset.status == 200 || asset.status == 206 || asset.status == 304)
+      res.set("Cache-Control", versioned || (cached && !app.publicFiles.contains(path))
+              ? "public, max-age=31536000, immutable" : "public, no-cache");
     return res;
   }
+  // Protected and on-disk media have no representation validator.
+  if (req.count(http::field::if_range)) media.range.clear();
   if (app.shop && !path.starts_with("/ui/") && !path.starts_with("/img/")) {
     const auto cookies = value(req[http::field::cookie]);
     auto token = Formwerk::tokenFromCookie(cookies);
@@ -296,6 +317,7 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
       res.set("Strict-Transport-Security", "max-age=31536000");
     for (const auto &[key, v] : result.headers)
       res.set(key, v);
+    res.set(http::field::cache_control, "private, no-store");
     return res;
   }
   if (!app.shop && method == "GET" && path == "/api/v1/actions")
@@ -372,42 +394,6 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
   }
   throw RequestError(404, "Not found");
 }
-// Charge the direct peer before TLS or HTTP work, through disconnect.
-// A bounded queue absorbs browser asset bursts while previous sockets close.
-class ClientLease {
-  struct Usage { unsigned active = 0, waiting = 0; };
-  static inline std::mutex mutex;
-  static inline std::condition_variable changed;
-  static inline std::map<std::string, Usage> clients;
-  static constexpr unsigned limit = 5;
-  std::string peer;
-public:
-  bool admitted = false;
-  explicit ClientLease(std::string address) : peer(std::move(address)) {
-    std::unique_lock lock(mutex);
-    auto &usage = clients[peer];
-    if (usage.active == limit) {
-      if (usage.waiting >= limit) return;
-      ++usage.waiting;
-      auto ready = changed.wait_for(lock, std::chrono::seconds(2),
-                                    [&] { return usage.active < limit; });
-      --usage.waiting;
-      if (!ready) return;
-    }
-    ++usage.active;
-    admitted = true;
-  }
-  ClientLease(const ClientLease &) = delete;
-  ~ClientLease() {
-    if (!admitted) return;
-    std::lock_guard lock(mutex);
-    auto it = clients.find(peer);
-    if (--it->second.active == 0 && !it->second.waiting)
-      clients.erase(it);
-    changed.notify_all();
-  }
-};
-
 // Live sessions may use at most eight of the 32 request workers.
 class LiveAdmission {
   static inline std::mutex mutex;
@@ -544,50 +530,140 @@ void socketLoop(App &app, Stream &socket, asio::io_context &liveIO,
     throw;
   }
 }
-template <class Stream>
-void session(App &app, Stream &socket, asio::io_context &local, bool tls) {
-  beast::flat_buffer buf;
-  http::request_parser<http::string_body> parser;
-  parser.header_limit(16384);
-  parser.body_limit(2 * 1024 * 1024);
-  boost::system::error_code ec;
-  http::read(socket, buf, parser, ec);
-  if (ec) {
-    if (ec == http::error::body_limit) {
-      auto r = response(413, "text/plain", "Body too large");
-      http::write(socket, r, ec);
-    }
-    return;
+// Each active socket has a local I/O context, also used by the WebSocket reader.
+// The shared listener watches idle descriptors so idle keep-alives cost no worker.
+class HttpConnection : public std::enable_shared_from_this<HttpConnection> {
+  using Secure = asio::ssl::stream<tcp::socket &>;
+  struct Watch {
+    asio::posix::stream_descriptor descriptor;
+    asio::steady_timer timer;
+    explicit Watch(asio::io_context &io) : descriptor(io), timer(io) {}
+  };
+  App &app;
+  asio::io_context &reactor;
+  asio::thread_pool &workers;
+  std::shared_ptr<HttpAdmission::Lease> lease;
+  asio::io_context local;
+  tcp::socket socket;
+  std::unique_ptr<Secure> secure;
+  beast::flat_buffer buffer;
+  unsigned requests = 0;
+  static constexpr unsigned requestLimit = 64;
+
+  template <class Start>
+  boost::system::error_code timed(std::chrono::milliseconds timeout, Start start) {
+    local.restart();
+    asio::steady_timer deadline(local, timeout);
+    boost::system::error_code result = asio::error::operation_aborted;
+    deadline.async_wait([this](auto ec) {
+      if (!ec) { boost::system::error_code ignored; socket.close(ignored); }
+    });
+    start([&](boost::system::error_code ec, auto...) {
+      result = ec;
+      deadline.cancel();
+    });
+    local.run();
+    return result;
   }
-  auto req = parser.release();
-  Res res;
-  try {
-    shopHost(app, req, tls);
-    if ((req.target() == "/live" || req.target() == "/socket") && ws::is_upgrade(req)) {
-      origin(req, tls);
-      socketLoop(app, socket, local, req);
-      return;
+
+  template <class Stream> bool exchange(Stream &stream) {
+    http::request_parser<http::string_body> parser;
+    parser.header_limit(16384);
+    parser.body_limit(2 * 1024 * 1024);
+    auto ec = timed(std::chrono::seconds(10), [&](auto done) {
+      http::async_read(stream, buffer, parser, done);
+    });
+    if (ec) {
+      if (ec == http::error::body_limit) {
+        auto r = response(413, "text/plain", "Body too large");
+        timed(std::chrono::seconds(2), [&](auto done) { http::async_write(stream, r, done); });
+      }
+      return false;
     }
-    res = dispatch(app, req, tls,
-                   beast::get_lowest_layer(socket)
-                       .remote_endpoint()
-                       .address()
-                       .to_string());
-  } catch (const std::exception &e) {
-    auto body = app.failure(e, "http");
-    res = response(body.at("status"), "application/json", body.dump());
-    res.set("X-Request-ID", body.at("reference").get<std::string>());
-  }
-  if (tls)
-    res.set("Strict-Transport-Security", "max-age=31536000");
-  if (!beast::get_lowest_layer(socket).is_open()) return;
-  if (req.method() == http::verb::head) {
+    auto req = parser.release();
+    Res res;
+    try {
+      shopHost(app, req, bool(secure));
+      if ((req.target() == "/live" || req.target() == "/socket") && ws::is_upgrade(req)) {
+        origin(req, bool(secure));
+        socketLoop(app, stream, local, req);
+        return false;
+      }
+      res = dispatch(app, req, bool(secure), lease->peer);
+    } catch (const std::exception &e) {
+      auto problem = app.failure(e, "http");
+      res = response(problem.at("status"), "application/json", problem.dump());
+      res.set("X-Request-ID", problem.at("reference").get<std::string>());
+    }
+    if (!socket.is_open()) return false;
+    if (secure) res.set("Strict-Transport-Security", "max-age=31536000");
+    res.version(req.version());
+    const bool reuse = req.keep_alive() && ++requests < requestLimit &&
+                       !lease->waiting->load() && res.result_int() < 400;
+    res.keep_alive(reuse);
+    if (reuse) res.set(http::field::keep_alive, "timeout=1, max=" + std::to_string(requestLimit - requests));
     http::response_serializer<http::string_body> serializer(res);
-    http::write_header(socket, serializer, ec);
-  } else {
-    http::write(socket, res, ec);
+    ec = timed(std::chrono::seconds(10), [&](auto done) {
+      if (req.method() == http::verb::head) http::async_write_header(stream, serializer, done);
+      else http::async_write(stream, serializer, done);
+    });
+    return !ec && reuse;
   }
-}
+
+  void run() {
+    try {
+      if (secure && !requests) {
+        auto ec = timed(std::chrono::seconds(8), [&](auto done) {
+          secure->async_handshake(asio::ssl::stream_base::server, done);
+        });
+        if (ec) return;
+      }
+      do {
+        if (!(secure ? exchange(*secure) : exchange(socket))) {
+          if (secure && socket.is_open())
+            timed(std::chrono::milliseconds(500), [&](auto done) { secure->async_shutdown(done); });
+          return;
+        }
+      } while (buffer.size() || (secure && SSL_has_pending(secure->native_handle())));
+      asio::post(reactor, [self = shared_from_this()] { self->park(std::chrono::seconds(1)); });
+    } catch (const std::exception &) {
+      // A transport failure ends only this connection. The lease releases its slot.
+    }
+  }
+
+public:
+  HttpConnection(App &application, asio::io_context &reactor, asio::thread_pool &workers,
+                 std::shared_ptr<HttpAdmission::Lease> lease, tcp::socket accepted,
+                 asio::ssl::context *tls)
+    : app(application), reactor(reactor), workers(workers), lease(std::move(lease)), socket(local) {
+    auto protocol = accepted.local_endpoint().protocol();
+    socket.assign(protocol, accepted.release());
+    socket.set_option(tcp::no_delay(true));
+    if (tls) secure = std::make_unique<Secure>(socket, *tls);
+  }
+
+  // Runs only on the reactor. The observer has its own descriptor and never
+  // consumes TLS bytes. Transfer exclusive access back to one worker on readiness.
+  void park(std::chrono::seconds timeout) {
+    auto watch = std::make_shared<Watch>(reactor);
+    int fd = fcntl(socket.native_handle(), F_DUPFD_CLOEXEC, 0);
+    if (fd < 0) return;
+    boost::system::error_code ec;
+    watch->descriptor.assign(fd, ec);
+    if (ec) { ::close(fd); return; }
+    watch->timer.expires_after(timeout);
+    watch->timer.async_wait([watch](auto ec) {
+      if (!ec) { boost::system::error_code ignored; watch->descriptor.close(ignored); }
+    });
+    watch->descriptor.async_wait(asio::posix::stream_descriptor::wait_read,
+      [self = shared_from_this(), watch](auto ec) {
+        watch->timer.cancel();
+        boost::system::error_code ignored;
+        watch->descriptor.close(ignored);
+        if (!ec) asio::post(self->workers, [self] { self->run(); });
+      });
+  }
+};
 } // namespace
 void serve(App &app, const std::string &host, unsigned short port,
            const std::string &cert, const std::string &key, bool restricted) {
@@ -618,77 +694,34 @@ void serve(App &app, const std::string &host, unsigned short port,
   acceptor.open(address.protocol());
   acceptor.set_option(tcp::acceptor::reuse_address(true));
   acceptor.bind(address);
-  acceptor.listen(64);
+  acceptor.listen(128);
   asio::thread_pool pool(32);
-  std::counting_semaphore<32> slots(32);
+  app.publicAssets.warm(app.publicFiles);
   app.initLog();
   app.startJobs();
-  std::cout << "Listening on " << host << ":"
-            << acceptor.local_endpoint().port() << std::endl;
-  for (;;) {
-    tcp::socket socket(io);
-    acceptor.accept(socket);
-    if (!slots.try_acquire()) {
-      boost::system::error_code ec;
-      if (tls)
-        continue;
-      auto r = response(503, "text/plain", "Server busy");
-      http::write(socket, r, ec);
-      continue;
+  HttpAdmission admission(io, bool(tls), [&](tcp::socket s, auto lease) {
+    try {
+      auto session = std::make_shared<HttpConnection>(app, io, pool, std::move(lease), std::move(s), tls.get());
+      session->park(std::chrono::seconds(8));
+    } catch (const boost::system::system_error &) {
+      // Peer may disconnect between accept and admission.
     }
-    asio::post(pool, [&app, &slots, &tls, s = std::move(socket)]() mutable {
-      try {
-        asio::io_context local;
-        ClientLease lease(s.remote_endpoint().address().to_string());
-        if (!lease.admitted) {
-          if (!tls) {
-            auto busy = response(429, "text/plain", "Too many connections");
-            busy.set(http::field::retry_after, "1");
-            boost::system::error_code error;
-            http::write(s, busy, error);
-          }
-          slots.release();
-          return;
-        }
-        auto protocol = s.local_endpoint().protocol();
-        tcp::socket transport(local, protocol, s.release());
-        transport.set_option(tcp::no_delay(true));
-        timeval timeout{10, 0};
-        for (int option : {SO_RCVTIMEO, SO_SNDTIMEO})
-          setsockopt(transport.native_handle(), SOL_SOCKET, option, &timeout,
-                     sizeof(timeout));
-        if (tls) {
-          asio::ssl::stream<tcp::socket> stream(std::move(transport), *tls);
-          // Bound stalled handshakes independently of HTTP timeouts.
-          asio::steady_timer timer(local, std::chrono::seconds(8));
-          boost::system::error_code handshake;
-          timer.async_wait([&](auto ec) {
-            if (!ec)
-              stream.lowest_layer().close();
-          });
-          stream.async_handshake(asio::ssl::stream_base::server, [&](auto ec) {
-            handshake = ec;
-            timer.cancel();
-          });
-          local.run();
-          if (!handshake) {
-            local.restart();
-            session(app, stream, local, true);
-            local.restart();
-            timer.expires_after(std::chrono::milliseconds(500));
-            timer.async_wait([&](auto ec) {
-              if (!ec)
-                stream.lowest_layer().close();
-            });
-            stream.async_shutdown([&](auto) { timer.cancel(); });
-            local.run();
-          }
-        } else
-          session(app, transport, local, false);
-      } catch (const std::exception &) {
+  });
+  asio::steady_timer retry(io);
+  std::function<void()> listen = [&] {
+    acceptor.async_accept([&](auto ec, tcp::socket s) {
+      if (!ec) {
+        admission.accept(std::move(s));
+        listen();
+      } else {
+        retry.expires_after(std::chrono::milliseconds(100));
+        retry.async_wait([&](auto) { listen(); });
       }
-      slots.release();
     });
-  }
+  };
+  std::cout << "Listening on " << host << ":" << acceptor.local_endpoint().port() << std::endl;
+  listen();
+  io.run();
+  pool.join();
 }
 } // namespace wa

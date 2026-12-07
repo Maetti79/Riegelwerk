@@ -4,12 +4,12 @@ import {themeButton} from "../webassembler.js";
 
 export const sourceRepository = "https://github.com/Maetti79/WebAssembler";
 
-export function shopLayout({r, s, d, query, lang, url, A, T, L, t, bag}) {
+export function shopLayout({asset, r, s, d, query, lang, url, A, T, L, t, bag}) {
   const ico = (name, label, act) => '<button type="button" class="icon-button" aria-label="' + esc(t(label)) + '" title="' + esc(t(label)) + '" data-act="' + act + '">' + icon(name) + '</button>';
   function wordmark() {
     const mark = d.logo
       ? '<img class="custom-logo" src="' + esc(d.logo) + '" alt="">'
-      : '<img class="brand-mark" src="/ui/weba-mark.svg" width="44" height="21" alt="">';
+      : '<img class="brand-mark" src="' + esc(asset("/ui/weba-mark.svg")) + '" width="44" height="21" alt="">';
     const label = d.brand === "WebAssembler"
       ? '<span class="wordmark-full">WebAssembler</span><span class="wordmark-short" aria-hidden="true">WebA#</span>'
       : '<span>' + esc(d.brand) + '</span>';

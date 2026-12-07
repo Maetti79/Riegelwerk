@@ -2,7 +2,6 @@ import {shopLayout, sourceRepository} from "./shop/layout.js";
 import {shopCatalog} from "./shop/catalog.js";
 import {shopOrders} from "./shop/orders.js";
 import {shopAdmin} from "./shop/admin.js";
-import { componentPage } from "./components.js";
 import { router } from "../framework/router.mjs";
 import { internationalize } from "../framework/i18n.mjs";
 import {escapeHtml as esc} from "./collection.js";
@@ -35,7 +34,7 @@ export function designVars(d) {
     }[d.shadow]
   };
 }
-export function view(context) {
+export function view(context, componentPage) {
   const {
       state: s,
       route: r,
@@ -77,7 +76,8 @@ export function view(context) {
   function missing() {
     return '<section class="wrap page narrow"><h1>' + t("missing") + '</h1>' + T("catalog", "btn primary") + '</section>';
   }
-  const page = {context,r,s,d,query,lang,items,A,T,L,url,t,money,i18n,formInput,select,missing,cats,management,bag};
+  const asset = path => path.startsWith("/img/") || path.startsWith("/ui/") ? (context.assetBase || "") + path : path;
+  const page = {asset,context,r,s,d,query,lang,items,A,T,L,url,t,money,i18n,formInput,select,missing,cats,management,bag};
   const {wordmark,header,footer,menu} = shopLayout(page);
   const {catalog,hero,searchForm,productPage,categoryPage} = shopCatalog(page);
   const {cart,checkout,receipt,account} = shopOrders(page);
@@ -97,7 +97,8 @@ export function view(context) {
           '</a><a class="under" href="' + docs + '#mcp">' + esc(t("mcpGuide")) +
           '</a><a class="under" href="' + sourceRepository + '">GitHub</a></nav></section>';
       }
-      case "components": return componentPage(lang,context.native&&s.identity.signed);
+      case "components": return componentPage ? componentPage(lang,context.native&&s.identity.signed) :
+        '<section class="wrap page" role="status"><span class="spinner"></span> ' + esc(t("loading")) + '</section>';
       case "catalog":
       case "search":
         return catalog();

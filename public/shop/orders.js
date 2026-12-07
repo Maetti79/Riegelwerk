@@ -1,7 +1,7 @@
 import {escapeHtml as esc} from "../collection.js";
 import {icon} from "../icons.js";
 
-export function shopOrders({context, r, s, query, lang, items, A, T, L, t, money, i18n, formInput, select, missing}) {
+export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t, money, i18n, formInput, select, missing}) {
   function cartRows() {
     return Object.entries(s.cart).map(([id, qty]) => ({
       id,
@@ -24,7 +24,7 @@ export function shopOrders({context, r, s, query, lang, items, A, T, L, t, money
       p,
       id,
       qty
-    }) => '<div class="cart-row">' + (p ? '<img src="' + esc(p.image) + '" alt="">' : "") + '<div class="grow">' + (p ? A("product", esc(p.name), "card-name", p.id) : t("unavailable")) + '<p>' + esc(p?.kind[lang] || "") + '</p><button class="text-btn" data-wa-element="cart.remove" data-qty="0" data-id="' + esc(id) + '">' + t("remove") + '</button></div><div class="stepper"><button data-wa-element="cart.decrease" aria-label="' + t("minus") + '" data-id="' + esc(id) + '" data-qty="' + (qty - 1) + '">−</button><span>' + qty + '</span><button data-wa-element="cart.increase" aria-label="' + t("plus") + '" data-id="' + esc(id) + '" data-qty="' + (qty + 1) + '" ' + (qty >= 99 ? "disabled" : "") + '>+</button></div><b>' + money((p?.price || 0) * qty) + '</b></div>').join("") + '</div><div>' + summary() + A("checkout", t("continue"), "btn primary full") + '</div></div>') + '</section>';
+    }) => '<div class="cart-row">' + (p ? '<img src="' + esc(asset(p.image)) + '" alt="">' : "") + '<div class="grow">' + (p ? A("product", esc(p.name), "card-name", p.id) : t("unavailable")) + '<p>' + esc(p?.kind[lang] || "") + '</p><button class="text-btn" data-wa-element="cart.remove" data-qty="0" data-id="' + esc(id) + '">' + t("remove") + '</button></div><div class="stepper"><button data-wa-element="cart.decrease" aria-label="' + t("minus") + '" data-id="' + esc(id) + '" data-qty="' + (qty - 1) + '">−</button><span>' + qty + '</span><button data-wa-element="cart.increase" aria-label="' + t("plus") + '" data-id="' + esc(id) + '" data-qty="' + (qty + 1) + '" ' + (qty >= 99 ? "disabled" : "") + '>+</button></div><b>' + money((p?.price || 0) * qty) + '</b></div>').join("") + '</div><div>' + summary() + A("checkout", t("continue"), "btn primary full") + '</div></div>') + '</section>';
   }
   function checkout() {
     if (!cartRows().length) return cart();
