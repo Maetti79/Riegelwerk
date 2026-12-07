@@ -1,4 +1,5 @@
 #include "formwerk.hpp"
+#include "input_json.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
 #include <fido.h>
@@ -125,19 +126,47 @@ Json Formwerk::newChallenge(sqlite3 *db, const CustomerSession &me,
         {"timeout", 120000}}}};
 }
 Json Formwerk::passkeyAction(const CustomerSession &me, const std::string &op,
-                             const Json &in) {
+                             const Json &in, const std::string &peer) {
   auto [origin, rp] = originFor(app);
   Connection c(app.data / "wa.sqlite");
   if (op == "passkey.enroll") {
-    Query q(c.db, "SELECT password_hash FROM customer_accounts WHERE id=?",
-            {me.user});
-    auto pwd = in.value("password", "");
-    if (!q.row() || pwd.empty() || pwd.size() > 1024 ||
-        !verifyPassword(pwd, q.text(0)))
-      throw RequestError(401, "credentials");
-    if (allowed(c.db, me.user).size() >= 8)
+    // Reserve each attempt before running the expensive password hash.
+    throttle(c.db, app.vault->index("enroll.peer", peer), 40);
+    throttle(c.db, app.vault->index("enroll.account", me.user), 10);
+    throttle(c.db, app.vault->index("enroll.session", me.token), 6);
+    {
+      Query q(c.db, "SELECT password_hash FROM customer_accounts WHERE id=?",
+              {me.user});
+      auto pwd = in.value("password", "");
+      if (!q.row() || pwd.empty() || pwd.size() > 1024 ||
+          !verifyPassword(pwd, q.text(0)))
+        throw RequestError(401, "credentials");
+    }
+    Transaction tx(c);
+    auto count = allowed(c.db, me.user).size();
+    if (count >= 8)
       throw RequestError(409, "busy");
-    return newChallenge(c.db, me, me.user, true);
+    if (count && !in.contains("proof")) {
+      auto assertion = newChallenge(c.db, me, me.user, false);
+      tx.commit();
+      return assertion;
+    }
+    if (count) {
+      auto proof = in.value("proof", "");
+      Query(c.db,
+            "DELETE FROM webauthn_requests WHERE id=? AND user=? AND guest=? "
+            "AND mode='get' AND ok=1 AND expires>unixepoch()",
+            {tokenHash(proof), me.user, app.sessionIndex(me.token)})
+          .row();
+      need(sqlite3_changes(c.db) == 1);
+    }
+    auto creation = newChallenge(c.db, me, me.user, true);
+    if (count)
+      Query(c.db, "UPDATE webauthn_requests SET mode='create-extra' WHERE id=?",
+            {tokenHash(creation.at("ticket"))})
+          .row();
+    tx.commit();
+    return creation;
   }
   auto ticket = in.value("ticket", "");
   need(ticket.size() == 48);
@@ -149,7 +178,7 @@ Json Formwerk::passkeyAction(const CustomerSession &me, const std::string &op,
   if (!q.row())
     throw RequestError(400, "passkeyFailed");
   auto user = q.text(0), mode = q.text(1), challenge = q.text(2);
-  bool enrolling = mode == "create";
+  bool enrolling = mode == "create" || mode == "create-extra";
   if (enrolling)
     need(!me.user.empty() && user == me.user &&
          app.sessionIndex(me.token) == q.text(3));
@@ -163,7 +192,7 @@ Json Formwerk::passkeyAction(const CustomerSession &me, const std::string &op,
               {"timeout", 120000}}}};
   }
   auto id = in.value("id", ""), client = un64(in.value("client", ""));
-  auto cd = Json::parse(client, nullptr, false);
+  auto cd = inputJson(client);
   need(cd.is_object() &&
        cd.value("type", "") ==
            (enrolling ? "webauthn.create" : "webauthn.get") &&
@@ -174,6 +203,8 @@ Json Formwerk::passkeyAction(const CustomerSession &me, const std::string &op,
   need(raw.size() >= 37 && raw.substr(0, 32) == digest(rp) &&
        (static_cast<unsigned char>(raw[32]) & 5) == 5);
   if (enrolling) {
+    auto existing = allowed(c.db, user).size();
+    need(existing < 8 && (!existing || mode == "create-extra"));
     Cred cr;
     need(cr.p && fido_cred_set_type(cr.p, COSE_ES256) == FIDO_OK &&
          fido_cred_set_authdata_raw(cr.p, asBytes(raw), raw.size()) == FIDO_OK);

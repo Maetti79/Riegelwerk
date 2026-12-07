@@ -50,7 +50,12 @@ class Services(unittest.TestCase):
                     text=subprocess.run(["pdftotext","-","-"],input=pdf,capture_output=True,check=True).stdout.decode()
                     self.assertIn("Studio Example",text);self.assertIn("68,00 EUR",text)
                     self.assertEqual(Client(server).request(link)[0],401)
+                    self.assertEqual(api("invoice.email",{"id":id})[0],403)
+                    self.assertEqual(mail,[])
+                    subprocess.run([BIN,"confirm-mailbox",server.manifest,"--data",server.data,CREDS["email"]],
+                                   env=server.env,check=True)
                     status,job,_=api("invoice.email",{"id":id});self.assertEqual(status,200)
+                    self.assertEqual(api("invoice.email",{"id":id})[1]["value"],job["value"])
                     self.assertEqual(api("task.get",{"id":job["value"]})[0],200)
                     self.assertEqual(Client(server).request("/api/v1/actions/task.get",{"id":job["value"]})[0],403)
                     for _ in range(80):
@@ -81,6 +86,9 @@ class Services(unittest.TestCase):
                 c=Client(server);api=lambda n,p:c.request("/api/v1/actions/"+n,p)
                 self.assertEqual(api("recording.start",{"kind":"audio"})[0],401)
                 api("account.register",CREDS)
+                # Expired drafts belong to the customer who created them.
+                with sqlite3.connect(server.data/"wa.sqlite") as db:
+                    db.execute("INSERT INTO recordings(id,owner,kind,state,created) VALUES('fixture','u:other','audio','open',0)")
                 audio=subprocess.run(["ffmpeg","-loglevel","error","-i",ROOT/"public/demo/chime.ogg","-c:a","libopus","-f","webm","pipe:1"],capture_output=True,check=True).stdout
                 for kind,raw in [("audio",audio),("video",(ROOT/"public/demo/studio.webm").read_bytes())]:
                     id=api("recording.start",{"kind":kind})[1]["value"]["id"]
@@ -94,6 +102,8 @@ class Services(unittest.TestCase):
                     codecs=subprocess.run(["ffprobe","-v","error","-show_entries","stream=codec_name","-of","csv=p=0",p],capture_output=True,check=True).stdout
                     self.assertIn(b"h264" if kind=="video" else b"mp3",codecs)
                     self.assertEqual(api("recording.delete",{"id":id})[0],200);self.assertEqual(c.request(link)[0],404)
+                with sqlite3.connect(server.data/"wa.sqlite") as db:
+                    self.assertEqual(db.execute("SELECT state FROM recordings WHERE id='fixture'").fetchone(),("open",))
             finally:server.close()
 
 if __name__=="__main__":unittest.main(verbosity=2)

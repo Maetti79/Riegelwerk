@@ -1,9 +1,10 @@
+import { allowDevRequest } from "../scripts/dev-origin.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { localStorage } from "../scripts/local-store.mjs";
-import { serveRequest, localLive } from "../server/entry.mjs";
+import { serveRequest, localLive, upgradeLive, attachLive } from "../server/entry.mjs";
 const origin = "https://shop.test",
   admin = {authorization: "Bearer fixture-owner"},
   other = {authorization: "Bearer fixture-customer"};
@@ -236,4 +237,63 @@ test("live binding sends initial and updated price and accepts named actions", a
     }
   }));
   assert.equal((await wait(m => m.seq === 9)).result.value.ripple, 3);
+});
+
+test("action body budget counts UTF-8 bytes and cancels an oversized stream", async t => {
+  const env = setup(t);
+  const bytes = new TextEncoder();
+  const valid = '{"name":"state","padding":"ö"}';
+  const exact = valid + " ".repeat(65536 - bytes.encode(valid).length);
+  const submit = body => workerFetch(new Request(origin + "/api/action", {method:"POST",body,duplex:"half"}),env);
+  assert.equal((await submit(exact)).status,200);
+  let cancelled = false;
+  const body = new ReadableStream({
+    start(ctrl) {
+      ctrl.enqueue(bytes.encode(exact));
+      ctrl.enqueue(bytes.encode(" "));
+    },
+    cancel() { cancelled = true; }
+  });
+  assert.equal((await submit(body)).status,413);
+  assert.equal(cancelled,true);
+});
+
+test("guest cart expiry and empty carts preserve customer data", async t => {
+  const env = setup(t);
+  const guest = {cookie:"wa_guest="+crypto.randomUUID()};
+  const stmt = sql => env.DB.prepare(sql).bind();
+  await act(env,"cart",{id:"arc",qty:0},guest);
+  assert.equal((await stmt("SELECT count(*) AS n FROM carts").first()).n,0);
+  await act(env,"cart",{id:"arc",qty:2},guest);
+  await act(env,"cart",{id:"arc",qty:1},other);
+  await stmt("UPDATE carts SET touched=0 WHERE id GLOB 'g:*'").run();
+  assert.deepEqual((await act(env,"state",undefined,guest)).result.value.cart,{});
+  assert.deepEqual((await act(env,"state",undefined,{...guest,...other})).result.value.cart,{arc:1});
+  assert.equal((await stmt("SELECT count(*) AS n FROM carts WHERE id GLOB 'g:*'").first()).n,0);
+});
+
+test("live admission reserves per-source and shared capacity, idle sessions release it", t => {
+  const bySource = new Set(Array.from({length:12}, () => ({source:"fixture"})));
+  assert.equal(upgradeLive({}, {source:"fixture"}, {}, bySource).status,429);
+  const full = new Set(Array.from({length:256}, (_,i) => ({source:String(i)})));
+  assert.equal(upgradeLive({}, {source:"fixture"}, {}, full).status,429);
+  t.mock.timers.enable({apis:["setTimeout","Date"]});
+  let closed = 0;
+  const peers = new Set();
+  attachLive({}, {source:"fixture"}, () => {}, () => {}, () => closed++, null, peers);
+  t.mock.timers.tick(120000);
+  assert.equal(peers.size,0);
+  assert.equal(closed,1);
+});
+
+test("local identity uses the configured authority and the current process cookie", () => {
+  const host = "127.0.0.1:5173";
+  const origin = "http://" + host;
+  const check = (method, headers, upgrade) => allowDevRequest({method,headers},host,"fixture",upgrade);
+  assert.equal(check("GET",{host}),true);
+  assert.equal(check("GET",{host:"localhost:5173"}),false);
+  assert.equal(check("POST",{host,origin}),false);
+  assert.equal(check("POST",{host,origin,cookie:"wa_dev=fixture"}),true);
+  assert.equal(check("GET",{host,cookie:"wa_dev=fixture"},true),false);
+  assert.equal(check("GET",{host,origin,cookie:"wa_dev=fixture"},true),true);
 });

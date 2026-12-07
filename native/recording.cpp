@@ -52,8 +52,10 @@ Json Formwerk::recordingAction(const CustomerSession &me,
     if (kind != "video" && kind != "audio")
       throw RequestError(400, "form");
     Transaction tx(c);
-    Query(c.db, "DELETE FROM recordings WHERE state='open' AND "
-                "created<unixepoch()-3600")
+    Query(c.db,
+          "DELETE FROM recordings WHERE owner=? AND state='open' AND "
+          "created<unixepoch()-3600",
+          {me.owner})
         .row();
     Query q(c.db, "SELECT count(*) FROM recordings WHERE owner=?", {me.owner});
     q.row();

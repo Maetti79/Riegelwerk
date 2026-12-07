@@ -58,6 +58,16 @@ const formSchemas = {
     side: v => ["auto", "expanded", "rail", "drawer"].includes(v)
   }
 };
+export function reapGuestCarts(binding) {
+  return binding.prepare("DELETE FROM carts WHERE id IN (SELECT id FROM carts WHERE id GLOB 'g:*' AND touched<=unixepoch()-2592000 ORDER BY touched LIMIT 256)").bind().run();
+}
+async function guestSource(db, source) {
+  const codec = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", codec.encode(await db.read("settings", "guestQuotaSecret")),
+    {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, codec.encode(source || "local")));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+}
 export async function makeShop(env, identity, program, seed, baseDesign, queue) {
   const db = database(env.DB, {
       products: "products",
@@ -75,11 +85,11 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
   if (identity.id && identity.guest) {
     const guest = "g:" + identity.guest;
     if (await S("SELECT id FROM carts WHERE id=? UNION ALL SELECT id FROM orders WHERE customer=? LIMIT 1", guest, guest).first()) {
-      await db.batch([["INSERT INTO carts(id,data,version) SELECT ?,data,1 FROM carts WHERE id=? ON CONFLICT(id) DO UPDATE SET data=(SELECT json_group_object(id,qty) FROM (SELECT key AS id,min(99,sum(value)) AS qty FROM (SELECT key,value FROM json_each(carts.data) UNION ALL SELECT key,value FROM json_each(excluded.data)) GROUP BY key)),version=carts.version+1", owner, guest], ["UPDATE orders SET customer=? WHERE customer=?", owner, guest], ["DELETE FROM carts WHERE id=?", guest]]);
+      await db.batch([["INSERT INTO carts(id,data,version) SELECT ?,data,1 FROM carts WHERE id=? AND touched>unixepoch()-2592000 ON CONFLICT(id) DO UPDATE SET data=(SELECT json_group_object(id,qty) FROM (SELECT key AS id,min(99,sum(value)) AS qty FROM (SELECT key,value FROM json_each(carts.data) UNION ALL SELECT key,value FROM json_each(excluded.data)) GROUP BY key)),version=carts.version+1", owner, guest], ["UPDATE orders SET customer=? WHERE customer=?", owner, guest], ["DELETE FROM carts WHERE id=?", guest]]);
     }
   }
   async function cartRecord() {
-    const r = await S("SELECT data,version FROM carts WHERE id=?", owner).first();
+    const r = await S("SELECT data,version FROM carts WHERE id=? AND (id NOT GLOB 'g:*' OR touched>unixepoch()-2592000)", owner).first();
     return r ? {
       items: JSON.parse(r.data),
       version: r.version
@@ -152,7 +162,28 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
         [input.id]: input.qty
       } : {};
       const args = [owner, JSON.stringify(first), path, ...(input.qty ? [input.qty] : [])];
-      await S("INSERT INTO carts(id,data,version) VALUES(?,?,1) ON CONFLICT(id) DO UPDATE SET data=" + op + ",version=carts.version+1", ...args).run();
+      if (!identity.id) {
+        const source = await guestSource(db, identity.source);
+        // Reap the caller's expired row before applying any update. Admission
+        // and mutation share a transaction, including duplicate concurrent calls.
+        const statements = [
+          ["DELETE FROM carts WHERE id=? AND touched<=unixepoch()-2592000", owner],
+          ["DELETE FROM carts WHERE id IN (SELECT id FROM carts WHERE id GLOB 'g:*' AND touched<=unixepoch()-2592000 ORDER BY touched LIMIT 32)"]
+        ];
+        if (input.qty) {
+          statements.push([
+            "INSERT INTO carts(id,data,version,touched,source) SELECT ?,?,1,unixepoch(),? WHERE EXISTS(SELECT 1 FROM carts WHERE id=?) OR ((SELECT count(*) FROM carts WHERE id GLOB 'g:*')<10000 AND (SELECT count(*) FROM carts WHERE source=?)<128) ON CONFLICT(id) DO UPDATE SET data=" + op + ",version=carts.version+1,touched=unixepoch()",
+            owner, JSON.stringify(first), source, owner, source, path, input.qty
+          ]);
+        } else {
+          statements.push(["UPDATE carts SET data=" + op + ",version=version+1,touched=unixepoch() WHERE id=?", path, owner],
+            ["DELETE FROM carts WHERE id=? AND data='{}'", owner]);
+        }
+        const changes = await db.batch(statements);
+        if (input.qty && !changes.at(-1).meta.changes) fail("busy", 429);
+      } else {
+        await S("INSERT INTO carts(id,data,version) VALUES(?,?,1) ON CONFLICT(id) DO UPDATE SET data=" + op + ",version=carts.version+1", ...args).run();
+      }
       return (await cartRecord()).items;
     },
     lines: cartLines,

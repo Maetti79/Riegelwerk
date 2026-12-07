@@ -85,6 +85,10 @@ def run():
                 form.locator("button").click();page.wait_for_url("**/en/account")
                 form=page.locator("[data-form=passkey]");form.locator("[name=password]").fill(pwd);form.locator("button").click();expect(page.locator("#notice")).to_be_visible()
                 expect(form.locator("[name=password]")).to_have_value("")
+                # A second enrollment first needs a verified assertion from an existing key.
+                challenge=page.evaluate("""async password => (await (await fetch('/api/v1/actions/passkey.enroll',
+                    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})})).json()).value""",pwd)
+                assert challenge["requiresPasskey"] and "publicKey" not in challenge
                 page.locator("[data-act=logout]").click();page.wait_for_url("**/en")
                 api=Client(server);status,res,_=api.request("/api/v1/actions/account.login",dict(email=email,password=pwd));assert status==200,res
                 pending=res["value"];assert pending["requiresPasskey"] and not pending["signed"]

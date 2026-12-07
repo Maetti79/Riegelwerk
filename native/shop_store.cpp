@@ -153,6 +153,26 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
          "(SELECT purchase FROM invoice_numbers) ORDER BY created,id;");
   c.exec("CREATE TABLE IF NOT EXISTS invoice_tasks(task TEXT PRIMARY KEY,owner "
          "TEXT NOT NULL);");
+  c.exec("CREATE INDEX IF NOT EXISTS session_owner ON customer_sessions(owner);"
+         "CREATE TRIGGER IF NOT EXISTS expire_guest AFTER DELETE ON "
+         "customer_sessions "
+         "WHEN OLD.owner GLOB 'g:*' BEGIN "
+         "DELETE FROM basket WHERE owner=OLD.owner;"
+         "DELETE FROM basket_requests WHERE owner=OLD.owner;"
+         "DELETE FROM shop_events WHERE owner=OLD.owner; END;");
+  // Remove orphaned anonymous data written by releases predating the trigger.
+  for (auto table : {"basket", "basket_requests", "shop_events"}) {
+    auto sql = std::string("DELETE FROM ") + table +
+               " WHERE owner GLOB 'g:*' AND NOT EXISTS(SELECT 1 FROM "
+               "customer_sessions s WHERE s.owner=" +
+               table + ".owner)";
+    c.exec(sql.c_str());
+  }
+  reapSessions();
+  c.exec("CREATE TABLE IF NOT EXISTS confirmed_mailboxes(account TEXT PRIMARY "
+         "KEY,email_index TEXT NOT NULL);"
+         "CREATE TABLE IF NOT EXISTS invoice_admissions(purchase TEXT PRIMARY "
+         "KEY, admitted INTEGER NOT NULL);");
   initPasskeys();
   initRecordings();
   content = renderContent();
@@ -188,6 +208,11 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
                   const Json &value) {
     Query(db, "INSERT INTO shop_events(owner,name,detail) VALUES(?,?,?)",
           {owner, event, value.dump()})
+        .row();
+    Query(db,
+          "DELETE FROM shop_events WHERE owner=? AND seq <= (SELECT seq FROM "
+          "shop_events WHERE owner=? ORDER BY seq DESC LIMIT 1 OFFSET 256)",
+          {owner, owner})
         .row();
   };
   auto capability = [&](const std::string &op, const Json &a) -> Json {
@@ -245,6 +270,14 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
     if (op == "shop.cart" || op == "shop.add") {
       std::string id = clean.at("id");
       int qty = clean.at("qty");
+      if (me.user.empty()) {
+        Query active(db,
+                     "SELECT 1 FROM customer_sessions WHERE hash=? AND owner=? "
+                     "AND expires>unixepoch()",
+                     {app.sessionIndex(me.token), me.owner});
+        if (!active.row())
+          throw RequestError(401, "login");
+      }
       if (op == "shop.add") {
         Query prior(
             db,
@@ -254,6 +287,13 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
           if (prior.text(0) != id || sqlite3_column_int(prior.s, 1) != qty)
             throw RequestError(409, "keyConflict");
           return basket(db, me.owner);
+        }
+        if (me.user.empty()) {
+          Query count(db, "SELECT count(*) FROM basket_requests WHERE owner=?",
+                      {me.owner});
+          count.row();
+          if (sqlite3_column_int(count.s, 0) >= 512)
+            throw RequestError(429, "busy");
         }
         Query(db, "INSERT INTO basket_requests VALUES(?,?,?,?)",
               {me.owner, clean.at("key"), id, std::to_string(qty)})

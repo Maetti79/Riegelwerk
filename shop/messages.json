@@ -863,6 +863,10 @@
     "de": "Bestätigen",
     "en": "Confirm"
   },
+  "mailUnverified": {
+    "de": "Für den Rechnungsversand muss deine E-Mail-Adresse bestätigt sein. Deine Rechnung kannst du als PDF herunterladen.",
+    "en": "Invoice emails require a confirmed email address. You can download your invoice as a PDF."
+  },
   "mailUnavailable": {
     "de": "E-Mail-Versand ist derzeit nicht verfügbar. Das PDF kannst du herunterladen.",
     "en": "Email is currently unavailable. You can download the PDF."

@@ -2,6 +2,9 @@
 #include "sql.hpp"
 #include "vault.hpp"
 #include <algorithm>
+#include <charconv>
+#include <ctime>
+#include <openssl/crypto.h>
 #include <regex>
 
 namespace wa {
@@ -24,6 +27,7 @@ std::string fingerprint(const Vault &vault, const std::string &email) {
 std::string contactKey(const std::string &id) {
   return "formwerk/account/" + id + "/contact/v1";
 }
+} // namespace
 void throttle(sqlite3 *db, const std::string &key, int limit) {
   Query(db, "DELETE FROM login_limits WHERE until<=unixepoch()").row();
   Query(db,
@@ -36,7 +40,6 @@ void throttle(sqlite3 *db, const std::string &key, int limit) {
   if (sqlite3_column_int(q.s, 0) > limit)
     throw RequestError(429, "busy");
 }
-} // namespace
 std::string Formwerk::tokenFromCookie(const std::string &cookie) {
   static const std::regex re("(?:^|; *)wa_session=([a-f0-9]{64})(?:;|$)");
   std::smatch m;
@@ -49,6 +52,7 @@ std::string Formwerk::cookie(const std::string &token, bool secure) const {
 CustomerSession Formwerk::session(const std::string &token, bool create) const {
   Connection c(app.data / "wa.sqlite");
   CustomerSession me;
+  bool known = false;
   if (!token.empty()) {
     Query q(c.db,
             "SELECT s.owner,coalesce(u.id,''),u.contact,u.admin FROM "
@@ -56,29 +60,80 @@ CustomerSession Formwerk::session(const std::string &token, bool create) const {
             "s.owner='u:'||u.id WHERE s.hash=? AND s.expires>unixepoch()",
             {app.sessionIndex(token)});
     if (q.row()) {
-      me.token = token;
-      me.owner = q.text(0);
-      me.user = q.text(1);
-      me.admin = sqlite3_column_int(q.s, 3) == 1;
-      if (!me.user.empty()) {
-        auto contact =
-            app.vault->open(contactKey(me.user), Json::parse(q.text(2)));
-        me.email = contact.at("email");
-        me.name = contact.at("name");
+      known = true;
+      if (q.text(0) != "retired") {
+        me.token = token;
+        me.owner = q.text(0);
+        me.user = q.text(1);
+        me.admin = sqlite3_column_int(q.s, 3) == 1;
+        if (!me.user.empty()) {
+          auto contact =
+              app.vault->open(contactKey(me.user), Json::parse(q.text(2)));
+          me.email = contact.at("email");
+          me.name = contact.at("name");
+        }
+        return me;
       }
+    }
+  }
+  const auto now = static_cast<unsigned long>(std::time(nullptr));
+  // Read-only guests carry an authenticated, short-lived nonce. Their first
+  // cart or login action creates a normal seven-day session with the same
+  // owner.
+  auto signature = [&](const std::string &nonce) {
+    return app.vault->index("formwerk.guest.ticket.v1", nonce).substr(0, 32);
+  };
+  if (!known && token.size() == 64) {
+    auto nonce = token.substr(0, 32);
+    unsigned long issued = 0;
+    auto parsed = std::from_chars(nonce.data(), nonce.data() + 8, issued, 16);
+    if (parsed.ec == std::errc{} && parsed.ptr == nonce.data() + 8 &&
+        issued <= now && now - issued < 3600 &&
+        CRYPTO_memcmp(signature(nonce).data(), token.data() + 32, 32) == 0) {
+      me.token = token;
+      me.owner = "g:" + nonce;
       return me;
     }
   }
   if (!create)
     throw RequestError(401, "login");
-  me.owner = "g:" + randomHex(16);
-  me.token = randomHex(32);
+  char stamp[9]{};
+  std::snprintf(stamp, sizeof(stamp), "%08x", static_cast<unsigned>(now));
+  auto nonce = std::string(stamp) + randomHex(12);
+  me.owner = "g:" + nonce;
+  me.token = nonce + signature(nonce);
   me.fresh = true;
-  Query(c.db, "DELETE FROM customer_sessions WHERE expires<=unixepoch()").row();
-  Query(c.db, "INSERT INTO customer_sessions VALUES(?,?,unixepoch()+604800)",
-        {app.sessionIndex(me.token), me.owner})
-      .row();
   return me;
+}
+void Formwerk::reapSessions() const {
+  Connection c(app.data / "wa.sqlite");
+  c.exec("DELETE FROM customer_sessions WHERE expires<=unixepoch();"
+         "DELETE FROM login_limits WHERE until<=unixepoch();");
+}
+void Formwerk::preserveGuest(const CustomerSession &me,
+                             const std::string &peer) const {
+  Connection c(app.data / "wa.sqlite");
+  Transaction tx(c);
+  auto hash = app.sessionIndex(me.token);
+  Query prior(
+      c.db,
+      "SELECT owner,expires>unixepoch() FROM customer_sessions WHERE hash=?",
+      {hash});
+  if (prior.row()) {
+    if (prior.text(0) != me.owner || !sqlite3_column_int(prior.s, 1))
+      throw RequestError(401, "login");
+  } else {
+    Query count(
+        c.db, "SELECT count(*) FROM customer_sessions WHERE owner GLOB 'g:*'");
+    count.row();
+    if (sqlite3_column_int(count.s, 0) >= 10000)
+      throw RequestError(429, "busy");
+    throttle(c.db, app.vault->index("guest.source", peer), 60);
+    Query(c.db, "INSERT INTO customer_sessions VALUES(?,?,unixepoch()+604800)",
+          {hash, me.owner})
+        .row();
+  }
+  tx.commit();
 }
 Reply Formwerk::auth(const CustomerSession &me, const std::string &mode,
                      const Json &input, bool secure, const std::string &peer) {
@@ -154,7 +209,8 @@ Reply Formwerk::auth(const CustomerSession &me, const std::string &mode,
         .row();
   }
   Query(c.db,
-        "DELETE FROM customer_sessions WHERE hash=? AND owner=? AND "
+        "UPDATE customer_sessions SET owner='retired',expires=unixepoch()+3600 "
+        "WHERE hash=? AND owner=? AND "
         "expires>unixepoch()",
         {app.sessionIndex(me.token), me.owner})
       .row();
@@ -200,6 +256,19 @@ Reply Formwerk::auth(const CustomerSession &me, const std::string &mode,
   reply.headers["Set-Cookie"] = cookie(next, secure);
   reply.value = true;
   return reply;
+}
+void Formwerk::confirmMailbox(const std::string &email) {
+  Connection c(app.data / "wa.sqlite");
+  auto index = fingerprint(*app.vault, normalizeEmail(email));
+  Query q(c.db, "SELECT id FROM customer_accounts WHERE email_index=?",
+          {index});
+  if (!q.row())
+    throw std::runtime_error("Account not found");
+  Query(c.db,
+        "INSERT OR REPLACE INTO confirmed_mailboxes(account,email_index) "
+        "VALUES(?,?)",
+        {q.text(0), index})
+      .row();
 }
 void Formwerk::grant(const std::string &email) {
   Connection c(app.data / "wa.sqlite");

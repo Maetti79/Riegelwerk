@@ -1,5 +1,6 @@
 #include "app.hpp"
 #include "formwerk.hpp"
+#include "input_json.hpp"
 #include "vault.hpp"
 #include <charconv>
 #include <csignal>
@@ -29,12 +30,17 @@ int main(int argc, char **argv) {
       std::cout << "Key store ready\n";
       return 0;
     }
-    if (argc == 6 && std::string(argv[1]) == "grant-admin" &&
+    if (argc == 6 &&
+        (std::string(argv[1]) == "grant-admin" ||
+         std::string(argv[1]) == "confirm-mailbox") &&
         std::string(argv[3]) == "--data") {
       App shop(argv[2], argv[4]);
       if (!shop.shop)
         throw std::runtime_error("Storefront required");
-      shop.shop->grant(argv[5]);
+      if (std::string(argv[1]) == "confirm-mailbox")
+        shop.shop->confirmMailbox(argv[5]);
+      else
+        shop.shop->grant(argv[5]);
       return 0;
     }
     if (argc < 3)
@@ -55,7 +61,7 @@ int main(int argc, char **argv) {
       return 0;
     }
     if (cmd == "run" && (argc == 4 || argc == 5)) {
-      auto args = Json::parse(argc == 5 ? argv[4] : "[]");
+      auto args = inputJson(argc == 5 ? argv[4] : "[]", true);
       if (file.ends_with(".json")) {
         App a(file, ".wa-data");
         std::cout << a.execute(argv[3], args).value.dump() << "\n";

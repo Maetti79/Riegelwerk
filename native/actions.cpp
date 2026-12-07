@@ -75,6 +75,8 @@ Json Formwerk::catalog(bool machine) const {
         if (rule[0] != "optionalInt")
           required.push_back(key);
       }
+    if (form == "passkey.enroll")
+      props["proof"] = {{"type", "string"}};
     Json schema = {
         {"type", "object"}, {"properties", props}, {"required", required}};
     auto description = op.at("description").get<std::string>();
@@ -103,9 +105,13 @@ Reply Formwerk::perform(const CustomerSession &me, const std::string &name,
   auto args = value.is_null() ? Json::object() : value;
   if (!args.is_object())
     throw RequestError(400, "form");
+  if (me.user.empty() &&
+      (handler == "cart" || handler == "add" || handler == "signup" ||
+       handler == "login" || handler == "complete"))
+    preserveGuest(me, peer);
   if (name.starts_with("passkey.")) {
     Reply r;
-    r.value = {{"value", passkeyAction(me, name, args)},
+    r.value = {{"value", passkeyAction(me, name, args, peer)},
                {"commands", Json::array()}};
     return r;
   }
@@ -117,7 +123,7 @@ Reply Formwerk::perform(const CustomerSession &me, const std::string &name,
   }
   if (name.starts_with("invoice.") || (name == "task.get" && !me.admin)) {
     Reply r;
-    r.value = {{"value", invoiceAction(me, name, args)},
+    r.value = {{"value", invoiceAction(me, name, args, peer)},
                {"commands", Json::array()}};
     return r;
   }
