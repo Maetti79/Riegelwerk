@@ -5,7 +5,7 @@ const photos=[{id:"arc",name:"Arc"},{id:"ripple",name:"Ripple"},{id:"ember",name
 export function componentPage(lang,signed=false) {
   const de = lang === "de";
   const l = (g, e) => de ? g : e;
-  const nav = [["controls",l("Formulare","Forms"),"sliders"],["feedback","Feedback","check"],["files",l("Dateien & Listen","Files & lists"),"file"],["media",l("Medien","Media"),"grid"],["codes","QR-Code","grid"],["data",l("Katalogansicht","Catalog view"),"table"]];
+  const nav = [["controls",l("Formulare","Forms"),"sliders"],["feedback","Feedback","check"],["files",l("Dateien & Listen","Files & lists"),"file"],["media",l("Medien","Media"),"grid"],["codes","QR-Code","grid"],["data",l("Katalogansicht","Catalog view"),"tableView"]];
   const section = (id, body) => `<section class="kit-section" id="kit-${id}" tabindex="-1"><h2>${nav.find(n=>n[0]===id)[1]}</h2>${body}</section>`;
   const check = (type, group, title, attrs="") => `<label class="kit-choice"><input type="${type}" name="${group}" ${attrs}> ${title}</label>`;
   const images = photos.map(p=>`<button type="button" class="kit-thumb" data-zoom="${p.id}" aria-label="${l("Vergrößern","Enlarge")} ${p.name}"><img src="/img/${p.id}.webp" alt="${p.name}"></button>`).join("");

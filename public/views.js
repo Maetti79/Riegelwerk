@@ -106,7 +106,7 @@ export function view(context) {
     };
     const table=query.view==="table";
     const viewLink=(mode,label,symbol)=>{const u=new URLSearchParams(query);u.set("view",mode);return '<a class="chip '+((table?"table":"cards")===mode?"selected":"")+'" href="'+esc(L(r.name,r.params?.id)+"?"+u.toString()+(home?"#collection":""))+'">'+icon(symbol)+esc(t(label))+'</a>';};
-    const switcher='<div class="kit-actions view-choice">'+viewLink("cards","cards","grid")+viewLink("table","tableView","table")+'</div>';
+    const switcher='<div class="kit-actions view-choice">'+viewLink("cards","cards","grid")+viewLink("table","tableView","tableView")+'</div>';
     const result=table?'<div class="wa-table-wrap"><table class="wa-table"><thead><tr>'+["name","category","material","price"].map(k=>'<th scope="col">'+esc(t(k))+'</th>').join("")+'</tr></thead><tbody>'+list.map(p=>'<tr><th scope="row">'+A("product",esc(p.name),"under",p.id)+'</th><td>'+esc(t(p.category))+'</td><td>'+esc(p.material[lang])+'</td><td>'+money(p.price)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="product-grid">'+list.map(card).join("")+'</div>';
     const heading = home ? t("curated") : r.name === "category" ? t(r.params.id) : t(r.name);
     return '<section class="collection wrap" id="collection"><div class="section-title"><' + (home ? "h2" : "h1") + '>' + esc(heading) + '</' + (home ? "h2" : "h1") + '><span class="count">' + t(list.length === 1 ? "oneObject" : "objects", {
