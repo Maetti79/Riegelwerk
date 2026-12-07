@@ -4,7 +4,7 @@
 
 <a name="lasttest-mit-250-produkten-und-2000-käufern"></a>
 
-These scripts generate isolated test data and start the native C++ server on loopback with TLS 1.3. The baseline is the [release with asset caching](https://github.com/Maetti79/WebAssembler/commit/3988d58c838ec239a0790fd440f156b8c60c1459). The server runs without Node.js.
+These scripts generate isolated test data and start the native C++ server on loopback with TLS 1.3. The baseline is the [release with asset caching](https://github.com/Maetti79/Riegelwerk/commit/3988d58c838ec239a0790fd440f156b8c60c1459). The server runs without Node.js.
 
 <a name="reproduzieren"></a>
 
@@ -14,7 +14,7 @@ Use Linux with the [native development libraries](../../docs/operations.md), a C
 
 ~~~sh
 repo=$(pwd)
-fixture=/tmp/webassembler-scale-test
+fixture=/tmp/riegelwerk-scale-test
 make -C "$repo" -j2
 cd "$repo/benchmarks/shop-scale"
 python3 prepare_scale.py "$repo" "$fixture"

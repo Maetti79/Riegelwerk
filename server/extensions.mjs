@@ -4,13 +4,15 @@ import { mediaTools } from "../framework/media.mjs";
 import { jobQueue } from "../framework/jobs.mjs";
 import { database, files } from "../framework/storage.mjs";
 export function extensionTools(env, store) {
-  const services = typeof env.WA_SERVICES === "string" ? JSON.parse(env.WA_SERVICES) : env.WA_SERVICES || {};
-  const net = externalServices(services, env.WA_FETCH || fetch);
+  const configured = env.RGL_SERVICES ?? env.WA_SERVICES;
+  const services = typeof configured === "string" ? JSON.parse(configured) : configured || {};
+  const net = externalServices(services, env.RGL_FETCH ?? env.WA_FETCH ?? fetch);
   async function download(service, path, dest) {
     const response = await net.download(service, path);
     return store.write(dest, response.bytes, response.type || "application/octet-stream");
   }
-  const shell = env.WA_SHELL ? env.WA_SHELL(services, store) : {
+  const createShell = env.RGL_SHELL ?? env.WA_SHELL;
+  const shell = createShell ? createShell(services, store) : {
     run() {
       throw Error("Native processes require the Node adapter");
     },

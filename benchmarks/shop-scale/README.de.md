@@ -2,22 +2,22 @@
 
 [English](README.md) · **Deutsch** · [Alle Handbücher](../../docs/README.de.md)
 
-Die Skripte erstellen isolierte Testdaten und starten den nativen C++-Server auf Loopback mit TLS 1.3. Als Ausgangscode dient der [gemessene Stand mit Asset-Caching](https://github.com/Maetti79/WebAssembler/commit/3988d58c838ec239a0790fd440f156b8c60c1459). Die Serverlaufzeit braucht kein Node.
+Die Skripte erstellen isolierte Testdaten und starten den nativen C++-Server auf Loopback mit TLS 1.3. Als Ausgangscode dient der [gemessene Stand mit Asset-Caching](https://github.com/Maetti79/Riegelwerk/commit/3988d58c838ec239a0790fd440f156b8c60c1459). Die Serverlaufzeit braucht kein Node.
 
 ## Reproduzieren
 
 Linux mit den [nativen Entwicklungsbibliotheken](../../docs/operations.de.md), einem C++20-Compiler, Python 3, OpenSSL 3.5 oder neuer und dem gebauten Server verwenden. Die Skripte importieren die mit dem Projekt gelieferten Testclients aus `native/`. Für die Messung im Browser werden Python-Playwright und Chromium gebraucht. Alle folgenden Pfade sind Beispiele. `prepare_scale.py` verlangt ein neues Ausgabeverzeichnis.
 
 ```sh
-cd /pfad/zu/WebAssembler/benchmarks/shop-scale
-make -C /pfad/zu/WebAssembler -j2
-python3 prepare_scale.py /pfad/zu/WebAssembler /tmp/webassembler-skalentest
-python3 verify_scale.py /tmp/webassembler-skalentest/fixture
-CHROMIUM_BIN=/usr/bin/chromium python3 measure_scale.py /pfad/zu/WebAssembler \
-    --fixture-root /tmp/webassembler-skalentest --output messwerte.json --mobile --checkout
-python3 sustained.py /pfad/zu/WebAssembler /tmp/webassembler-skalentest/fixture
-python3 dashboard_scale.py /pfad/zu/WebAssembler /tmp/webassembler-skalentest/fixture --output dashboard.json
-python3 scaled_catalog.py /pfad/zu/WebAssembler /tmp/webassembler-skalentest/fixture
+cd /pfad/zu/Riegelwerk/benchmarks/shop-scale
+make -C /pfad/zu/Riegelwerk -j2
+python3 prepare_scale.py /pfad/zu/Riegelwerk /tmp/riegelwerk-skalentest
+python3 verify_scale.py /tmp/riegelwerk-skalentest/fixture
+CHROMIUM_BIN=/usr/bin/chromium python3 measure_scale.py /pfad/zu/Riegelwerk \
+    --fixture-root /tmp/riegelwerk-skalentest --output messwerte.json --mobile --checkout
+python3 sustained.py /pfad/zu/Riegelwerk /tmp/riegelwerk-skalentest/fixture
+python3 dashboard_scale.py /pfad/zu/Riegelwerk /tmp/riegelwerk-skalentest/fixture --output dashboard.json
+python3 scaled_catalog.py /pfad/zu/Riegelwerk /tmp/riegelwerk-skalentest/fixture
 ```
 
 Für einen Vorher-nachher-Vergleich beide Checkouts mit denselben Compileroptionen bauen und denselben Testbestand verwenden. Für die sechs Vergleichsläufe wurde bei `measure_scale.py` jeweils `--datasets fixture --mobile` gewählt. Die Reihenfolge war alt, neu, neu, alt, alt, neu. Der [Testbericht](../../docs/shop-scale.de.md) beschreibt die Bedingungen. [results.json](results.json) enthält die aggregierten und einzelnen Messwerte.

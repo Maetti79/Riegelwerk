@@ -4,7 +4,7 @@
 #include <iostream>
 #include <regex>
 
-namespace wa {
+namespace rgl {
 namespace {
 size_t append(char *ptr, size_t size, size_t count, void *out) {
   auto &text = *static_cast<std::string *>(out);
@@ -34,7 +34,7 @@ void mcpClient(const std::string &origin) {
   curl_easy_setopt(http, CURLOPT_TIMEOUT, 20L);
   curl_easy_setopt(http, CURLOPT_SSLVERSION,
                    long(CURL_SSLVERSION_TLSv1_3 | CURL_SSLVERSION_MAX_TLSv1_3));
-  if (auto *ca = getenv("WA_MCP_CA_FILE"))
+  if (auto *ca = settingEnvironment("RGL_MCP_CA_FILE"))
     curl_easy_setopt(http, CURLOPT_CAINFO, ca);
   curl_slist *hs = nullptr;
   for (auto h : {"Content-Type: application/json",
@@ -60,9 +60,9 @@ void mcpClient(const std::string &origin) {
                   tool == "passkey.enroll");
     curl_easy_setopt(http, CURLOPT_HTTPAUTH, long(CURLAUTH_BASIC));
     curl_easy_setopt(http, CURLOPT_USERNAME,
-                     login ? getenv("WA_MCP_EMAIL") : nullptr);
+                     login ? settingEnvironment("RGL_MCP_EMAIL") : nullptr);
     curl_easy_setopt(http, CURLOPT_PASSWORD,
-                     login ? getenv("WA_MCP_PASSWORD") : nullptr);
+                     login ? settingEnvironment("RGL_MCP_PASSWORD") : nullptr);
     curl_easy_setopt(http, CURLOPT_POSTFIELDS, line.c_str());
     curl_easy_setopt(http, CURLOPT_POSTFIELDSIZE, long(line.size()));
     std::string response;
@@ -82,4 +82,4 @@ void mcpClient(const std::string &origin) {
     std::cout << parsed.dump() << std::endl;
   }
 }
-} // namespace wa
+} // namespace rgl

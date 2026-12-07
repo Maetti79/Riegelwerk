@@ -1,8 +1,8 @@
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include <sstream>
 
-namespace wa {
-void Formwerk::loadElements(const Json &definitions) {
+namespace rgl {
+void Storefront::loadElements(const Json &definitions) {
   std::map<std::string, std::vector<std::string>> sources;
   for (const auto &[id, entry] : definitions.items()) {
     std::string name = entry.at("method"), key = entry.at("key");
@@ -34,7 +34,7 @@ void Formwerk::loadElements(const Json &definitions) {
   }
 }
 
-Json Formwerk::inspectElement(const std::string &name, const Json &args) const {
+Json Storefront::inspectElement(const std::string &name, const Json &args) const {
   auto lang = args.value("lang", Json(nullptr));
   if (lang != "de" && lang != "en")
     throw RequestError(400, "form");
@@ -64,4 +64,4 @@ Json Formwerk::inspectElement(const std::string &name, const Json &args) const {
   return {{"id", id}, {"path", (app.root.filename() / settings.at("messages").get<std::string>()).generic_string()},
           {"key", key}, {"lang", lang}, {"value", messages.at(key).at(lang.get<std::string>())}};
 }
-} // namespace wa
+} // namespace rgl

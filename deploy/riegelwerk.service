@@ -1,0 +1,31 @@
+[Unit]
+Description=Riegelwerk native shop
+After=network.target
+
+[Service]
+Type=simple
+User=riegelwerk
+Group=riegelwerk
+WorkingDirectory=/opt/riegelwerk
+Environment=RGL_KEY_DIR=/opt/riegelwerk/private/keys
+Environment=RGL_CONFIG=/opt/riegelwerk/private/settings.json
+ExecStart=/opt/riegelwerk/build/rgl serve /opt/riegelwerk/shop/app.json --sandbox /opt/riegelwerk --host 0.0.0.0 --port 8443 --data /uploads/private --tls-cert /opt/riegelwerk/private/chain.pem --tls-key /opt/riegelwerk/private/server.key
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadOnlyPaths=/opt/riegelwerk
+ReadWritePaths=/uploads
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

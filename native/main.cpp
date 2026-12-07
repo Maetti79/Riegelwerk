@@ -1,5 +1,5 @@
 #include "app.hpp"
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "input_json.hpp"
 #include "vault.hpp"
 #include <charconv>
@@ -8,8 +8,19 @@
 #include <iostream>
 #include <sys/stat.h>
 
+namespace {
+std::string defaultDataDirectory() {
+  if (std::filesystem::exists(".wa-data")) {
+    if (std::filesystem::exists(".rgl-data"))
+      throw std::runtime_error("Two default data directories; specify --data");
+    return ".wa-data";
+  }
+  return ".rgl-data";
+}
+} // namespace
+
 int main(int argc, char **argv) {
-  using namespace wa;
+  using namespace rgl;
   try {
     umask(0077);
     std::signal(SIGPIPE, SIG_IGN);
@@ -25,8 +36,8 @@ int main(int argc, char **argv) {
     if (argc == 4 && std::string(argv[1]) == "keys") {
       std::string op = argv[2];
       if (op != "init" && op != "rotate")
-        throw std::runtime_error("Use wa keys init|rotate DIRECTORY");
-      wa::Vault::initialize(argv[3], op == "rotate");
+        throw std::runtime_error("Use rgl keys init|rotate DIRECTORY");
+      rgl::Vault::initialize(argv[3], op == "rotate");
       std::cout << "Key store ready\n";
       return 0;
     }
@@ -45,9 +56,9 @@ int main(int argc, char **argv) {
     }
     if (argc < 3)
       throw std::runtime_error(
-          "Usage: wa check FILE | wa run FILE Class.method '[args]' | wa serve "
+          "Usage: rgl check FILE | rgl run FILE Class.method '[args]' | rgl serve "
           "APP.json [--host IP] [--port PORT] [--data DIR] [--tls-cert "
-          "chain.pem --tls-key key.pem] | wa lsp");
+          "chain.pem --tls-key key.pem] | rgl lsp");
     std::string cmd = argv[1], file = argv[2];
     if (cmd == "check") {
       auto p = compile(readText(file), file);
@@ -63,7 +74,7 @@ int main(int argc, char **argv) {
     if (cmd == "run" && (argc == 4 || argc == 5)) {
       auto args = inputJson(argc == 5 ? argv[4] : "[]", true);
       if (file.ends_with(".json")) {
-        App a(file, ".wa-data");
+        App a(file, defaultDataDirectory());
         std::cout << a.execute(argv[3], args).value.dump() << "\n";
       } else
         std::cout << invoke(compile(readText(file), file), argv[3], args).dump()
@@ -83,7 +94,7 @@ int main(int argc, char **argv) {
       else if (k == "--data")
         data = v;
       else if (k == "--config")
-        setenv("WA_CONFIG", v.c_str(), 1);
+        setenv("RGL_CONFIG", v.c_str(), 1);
       else if (k == "--sandbox")
         sandbox = v;
       else if (k == "--tls-cert" && !v.empty())
@@ -100,9 +111,9 @@ int main(int argc, char **argv) {
     if (cert.empty() != key.empty())
       throw std::runtime_error("Specify both --tls-cert and --tls-key");
     if (data.empty())
-      data = privateSettings()
-                 .value("database", Json::object())
-                 .value("directory", ".wa-data");
+      data = privateSettings().value("database", Json::object()).value("directory", "");
+    if (data.empty())
+      data = defaultDataDirectory();
     if (!sandbox.empty())
       restrictFiles(sandbox, data);
     App application(file, data);

@@ -4,7 +4,7 @@
 #include <cctype>
 #include <optional>
 
-namespace wa {
+namespace rgl {
 namespace {
 std::optional<size_t> decimal(std::string_view s) {
   if (s.empty()) return std::nullopt;
@@ -49,4 +49,4 @@ void ByteRange::headers(std::map<std::string,std::string> &out) const {
   else if (status == 416)
     out["Content-Range"] = "bytes */" + std::to_string(total);
 }
-} // namespace wa
+} // namespace rgl

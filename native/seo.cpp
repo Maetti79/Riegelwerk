@@ -5,7 +5,7 @@
 #include <set>
 #include <vector>
 
-namespace wa::seo {
+namespace rgl::seo {
 namespace {
 constexpr std::array<std::string_view,5> sections{"home", "catalog", "categories", "faq", "developers"};
 constexpr std::array<std::string_view,4> categories{"light", "table", "living", "desk"};
@@ -116,7 +116,7 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
   const auto &route = page.at("route"), &state = page.at("state");
   const auto lang = route.value("lang", "") == "en" ? std::string("en") : std::string("de");
   auto t = [&](const std::string &key) { return tr(messages, key, lang); };
-  const auto brand = state.at("design").value("brand", "WebAssembler");
+  const auto brand = state.at("design").value("brand", "Riegelwerk");
   auto name = route.value("name", "missing");
   auto id = route.contains("params") ? route.at("params").value("id", "") : std::string{};
   const Json *product = nullptr;
@@ -153,12 +153,12 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
     caption += " · " + number;
   }
   auto title = caption + " · " + brand;
-  std::string out = "<title data-wa-seo>" + esc(title) + "</title>";
+  std::string out = "<title data-rgl-seo>" + esc(title) + "</title>";
   auto meta = [&](std::string_view name, std::string_view content) {
-    out += "<meta data-wa-seo" + attr("name", name) + attr("content", content) + ">";
+    out += "<meta data-rgl-seo" + attr("name", name) + attr("content", content) + ">";
   };
   auto property = [&](std::string_view name, std::string_view content) {
-    out += "<meta data-wa-seo" + attr("property", name) + attr("content", content) + ">";
+    out += "<meta data-rgl-seo" + attr("property", name) + attr("content", content) + ">";
   };
   meta("robots", cfg.index && eligible ? "index,follow" : "noindex,nofollow");
   if (!eligible) return out;
@@ -179,9 +179,9 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
   auto media = image.empty() || cfg.origin.empty() ? "" : cfg.origin + image;
   auto imageAlt = name == "product" ? caption : t("heroPhotoAlt");
   if (!url.empty()) {
-    out += "<link data-wa-seo rel=\"canonical\"" + attr("href", url) + ">";
+    out += "<link data-rgl-seo rel=\"canonical\"" + attr("href", url) + ">";
     for (const std::string l : {"de", "en", "x-default"})
-      out += "<link data-wa-seo rel=\"alternate\"" + attr("hreflang", l) +
+      out += "<link data-rgl-seo rel=\"alternate\"" + attr("hreflang", l) +
              attr("href", canonical(l == "x-default" ? "de" : l)) + ">";
     property("og:url", url);
   }
@@ -218,7 +218,7 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
       website["publisher"] = {{"@id",cfg.origin + "/#organization"}};
       org["@id"] = cfg.origin + "/#organization"; org["url"] = cfg.origin + "/";
       auto logo = imagePath(state.at("design").value("logo", ""));
-      org["logo"] = cfg.origin + (logo.empty() ? "/ui/project-mark.svg" : logo);
+      org["logo"] = cfg.origin + (logo.empty() ? "/ui/riegelwerk-mark.svg" : logo);
     }
     graph.push_back(std::move(website));
     graph.push_back(std::move(org));
@@ -257,7 +257,7 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
     graph.push_back(std::move(item));
   }
   graph.insert(graph.begin(), webPage);
-  out += "<script data-wa-seo type=\"application/ld+json\"";
+  out += "<script data-rgl-seo type=\"application/ld+json\"";
   if (!nonce.empty()) out += attr("nonce", nonce);
   return out + ">" + scriptJson({{"@context","https://schema.org"}, {"@graph",std::move(graph)}}) + "</script>";
 }
@@ -323,4 +323,4 @@ std::string sitemap(const Json &routes, const Json &products, const Config &cfg,
   }
   return out + "</urlset>";
 }
-} // namespace wa::seo
+} // namespace rgl::seo

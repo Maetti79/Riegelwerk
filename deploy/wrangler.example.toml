@@ -1,19 +1,19 @@
-name = "webassembler-store"
+name = "riegelwerk-store"
 main = "../dist/server/index.js"
 compatibility_date = "2026-01-01"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "webassembler"
+database_name = "riegelwerk"
 database_id = "REPLACE_WITH_DATABASE_ID"
 migrations_dir = "../drizzle"
 
 [[r2_buckets]]
 binding = "BUCKET"
-bucket_name = "webassembler-files"
+bucket_name = "riegelwerk-files"
 
 [[durable_objects.bindings]]
-name = "WA_LIVE"
+name = "RGL_LIVE"
 class_name = "LiveHub"
 
 [[migrations]]

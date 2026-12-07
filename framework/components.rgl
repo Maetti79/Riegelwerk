@@ -1,15 +1,15 @@
-# Reusable HTML fragments for native WA views. Dynamic text is escaped here.
+# Reusable HTML fragments for native RGL views. Dynamic text is escaped here.
 class Components
   method badge(kind, label)
     let style = "plain"
     if kind == "ok" or kind == "warn" or kind == "danger" or kind == "human" or kind == "machine" or kind == "brand" then
       set style = kind
     end
-    return "<span class='wa-badge wa-badge--" + style + "'>" + html.escape(label) + "</span>"
+    return "<span class='rgl-badge rgl-badge--" + style + "'>" + html.escape(label) + "</span>"
   end
 
   method kpi(label, value)
-    return "<div class='wa-card wa-kpi'><span class='wa-t-eyebrow'>" + html.escape(label) + "</span><strong class='wa-kpi__value'>" + html.escape(value) + "</strong></div>"
+    return "<div class='rgl-card rgl-kpi'><span class='rgl-t-eyebrow'>" + html.escape(label) + "</span><strong class='rgl-kpi__value'>" + html.escape(value) + "</strong></div>"
   end
 
   method notice(kind, title, detail)
@@ -17,6 +17,6 @@ class Components
     if kind == "danger" or kind == "warn" or kind == "ok" then
       set style = kind
     end
-    return "<div class='wa-notice wa-notice--" + style + "'><div><strong>" + html.escape(title) + "</strong>" + html.escape(detail) + "</div></div>"
+    return "<div class='rgl-notice rgl-notice--" + style + "'><div><strong>" + html.escape(title) + "</strong>" + html.escape(detail) + "</div></div>"
   end
 end

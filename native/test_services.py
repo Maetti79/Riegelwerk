@@ -41,7 +41,7 @@ class Services(unittest.TestCase):
                 cfg=tmp/"settings.json";subprocess.run([BIN,"config","init",cfg],check=True)
                 d=json.loads(cfg.read_text());self.assertEqual(cfg.stat().st_mode&0o777,0o600)
                 d.update(invoice={"issuer":"Studio Example","address":"Sample 3","taxId":""},smtp={"url":"smtps://localhost:"+str(smtp.server_address[1]),"from":"studio@example.test","caFile":str(tmp/"ca.pem"),"recipients":{"office":"office@example.test"}})
-                cfg.write_text(json.dumps(d));server=Server(tmp,extra_env={"WA_CONFIG":str(cfg)})
+                cfg.write_text(json.dumps(d));server=Server(tmp,extra_env={"RGL_CONFIG":str(cfg)})
                 try:
                     c=Client(server);api=lambda n,p:c.request("/api/v1/actions/"+n,p)
                     self.assertEqual(api("account.register",CREDS)[0],200);self.assertEqual(api("basket.set",{"id":"ripple","qty":2})[0],200)
@@ -67,7 +67,7 @@ class Services(unittest.TestCase):
                     (custom/"documents.rgl").write_text('class Docs\n  method pdf(input)\n    return pdf.invoice("reports/test.pdf",input)\n  end\n  method send(input)\n    return mail.send(input.alias,"Native test","Test body")\n  end\nend\n')
                     manifest=custom/"app.json"
                     manifest.write_text(json.dumps({"sources":["documents.rgl"],"routes":{},"actions":{"pdf":"Docs.pdf","send":"Docs.send"}}))
-                    second=Server(custom,manifest=manifest,extra_env={"WA_CONFIG":str(cfg)})
+                    second=Server(custom,manifest=manifest,extra_env={"RGL_CONFIG":str(cfg)})
                     try:
                         client=Client(second)
                         invoice=dict(number="INV-1",date="2026-01-01",name="Private Test",order="A-1",street="Test 1",postal="12345",city="Berlin",country="DE",items=[dict(name="Arc",qty=2,price=3400)])
@@ -87,7 +87,7 @@ class Services(unittest.TestCase):
                 self.assertEqual(api("recording.start",{"kind":"audio"})[0],401)
                 api("account.register",CREDS)
                 # Expired drafts belong to the customer who created them.
-                with sqlite3.connect(server.data/"wa.sqlite") as db:
+                with sqlite3.connect(server.data/"rgl.sqlite") as db:
                     db.execute("INSERT INTO recordings(id,owner,kind,state,created) VALUES('fixture','u:other','audio','open',0)")
                 audio=subprocess.run(["ffmpeg","-loglevel","error","-stream_loop","2","-i",ROOT/"public/demo/chime.ogg","-c:a","libopus","-f","webm","pipe:1"],capture_output=True,check=True).stdout
                 for kind,raw in [("audio",audio),("video",(ROOT/"public/demo/studio.webm").read_bytes())]:
@@ -112,7 +112,7 @@ class Services(unittest.TestCase):
                     codecs=subprocess.run(["ffprobe","-v","error","-show_entries","stream=codec_name","-of","csv=p=0",p],capture_output=True,check=True).stdout
                     self.assertIn(b"h264" if kind=="video" else b"mp3",codecs)
                     self.assertEqual(api("recording.delete",{"id":id})[0],200);self.assertEqual(c.request(link)[0],404)
-                with sqlite3.connect(server.data/"wa.sqlite") as db:
+                with sqlite3.connect(server.data/"rgl.sqlite") as db:
                     self.assertEqual(db.execute("SELECT state FROM recordings WHERE id='fixture'").fetchone(),("open",))
             finally:server.close()
 

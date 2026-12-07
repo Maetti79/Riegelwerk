@@ -2,7 +2,7 @@
 #include "language.hpp"
 #include <sqlite3.h>
 
-namespace wa {
+namespace rgl {
 class Connection;
 class Vault;
 namespace stripe {
@@ -19,4 +19,4 @@ Json checkout(Connection &, const Configuration &, const Vault &,
               const std::string &owner, const std::string &order);
 void requireSettled(sqlite3 *, const std::string &order);
 } // namespace stripe
-} // namespace wa
+} // namespace rgl

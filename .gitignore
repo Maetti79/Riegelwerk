@@ -6,9 +6,13 @@ node_modules/
 server/assets.generated.mjs
 .openai/hosting.json
 build/
-.wa-data/
+.rgl-data/
 __pycache__/
 *.pyc
-.wa-keys/
+.rgl-keys/
 *.pem
 *.key
+
+# Private state from earlier installations
+.wa-data/
+.wa-keys/

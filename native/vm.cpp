@@ -4,7 +4,7 @@
 #include <deque>
 #include <optional>
 
-namespace wa {
+namespace rgl {
 namespace {
 using Scope = std::map<std::string, Json>;
 struct Object {
@@ -36,7 +36,7 @@ class Machine {
     if (++steps > 10000 || std::chrono::steady_clock::now() > deadline)
       throw Error(at, "Execution budget exceeded");
   }
-  // Binary JSON has no textual representation in the WA input language. Only
+  // Binary JSON has no textual representation in the RGL input language. Only
   // the VM issues these handles.
   Json handle(size_t i) {
     return Json::binary(
@@ -248,4 +248,4 @@ Json invoke(const Program &p, const std::string &target, const Json &args,
             Host h) {
   return Machine(p, h).entry(target, args);
 }
-} // namespace wa
+} // namespace rgl

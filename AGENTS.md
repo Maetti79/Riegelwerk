@@ -1,18 +1,18 @@
-# Working on WebAssembler
+# Working on Riegelwerk
 
 **English** · [Deutsch](AGENTS.de.md) · [All guides](docs/README.md)
 
-These instructions apply throughout the repository. WebAssembler is an AI-first framework for small, reviewable business actions. Help an AI locate and change the right rule, keep browser transfers small, and enforce the granted permissions on every invocation.
+These instructions apply throughout the repository. Riegelwerk is an AI-first framework for small, reviewable business actions. Help an AI locate and change the right rule, keep browser transfers small, and enforce the granted permissions on every invocation.
 
 ## Start with the action
 
-1. Trace the existing path from a control or tool to its action name, access rule, input schema and WA method. For the shop, start with [the registration](shop/operations.json), [forms](shop/forms.json) and [WA methods](shop/shop.rgl). The [element inspector](docs/actions.md#element-inspector) can identify a control's translation key and running method.
+1. Trace the existing path from a control or tool to its action name, access rule, input schema and RGL method. For the shop, start with [the registration](shop/operations.json), [forms](shop/forms.json) and [RGL methods](shop/shop.rgl). The [element inspector](docs/actions.md#element-inspector) can identify a control's translation key and running method.
 2. Express a business rule once. In the native runtime, the UI, HTTP and MCP invoke the same registered handler. Keep public action names, schemas, errors and retry behavior compatible unless the change explicitly requires a new contract. Use short, descriptive names such as `basket.add` and `order.place`.
 3. Put application decisions in `.rgl`. Put privileged I/O in narrow, registered host operations. The C++ server is the primary runtime and runs without Node.js. The Worker has its own documented surface. Add a shared [conformance case](conformance/) when changing language semantics and run it against both interpreters.
 
 ## Keep permissions and data boundaries intact
 
-- Treat AI-generated WA as project source requiring review. The runtime exposes registered host functions and enforces execution limits. A function with access to orders, files, shell profiles or email can still have real effects. Verify access and record ownership on the server for every transport.
+- Treat AI-generated RGL as project source requiring review. The runtime exposes registered host functions and enforces execution limits. A function with access to orders, files, shell profiles or email can still have real effects. Verify access and record ownership on the server for every transport.
 - Keep secrets out of manifests served to clients, public assets, examples and logs. Preserve explicit public file mappings, path checks and the distinction between private responses and cacheable assets. Use synthetic data for tests.
 - Preserve the shop's invariants when editing checkout. Prices come from the server in integer cents. Orders retain their line prices, and a retry with the same key returns the existing result. Check guest, customer and administrator paths when changing permissions.
 

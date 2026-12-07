@@ -7,7 +7,7 @@ import {adminReport} from "../server/admin-reports.mjs";
 import {localStorage} from "../scripts/local-store.mjs";
 
 function setup(t) {
-  const dir = mkdtempSync(join(tmpdir(),"wa-report-test-"));
+  const dir = mkdtempSync(join(tmpdir(),"rgl-report-test-"));
   const env = localStorage(dir);
   t.after(() => { env.dispose(); rmSync(dir,{recursive:true,force:true}); });
   return env.DB;

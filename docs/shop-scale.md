@@ -4,7 +4,7 @@
 
 <a name="lasttest-des-nativen-shops-mit-250-produkten-und-2000-käufern"></a>
 
-On December 7, 2026, two optimized C++ builds were measured against the same local dataset. The baseline was [3988d58](https://github.com/Maetti79/WebAssembler/commit/3988d58c838ec239a0790fd440f156b8c60c1459), which already had TLS keep-alive and asset caching. The second build added page-specific data queries, shop SEO and the admin dashboard.
+On December 7, 2026, two optimized C++ builds were measured against the same local dataset. The baseline was [3988d58](https://github.com/Maetti79/Riegelwerk/commit/3988d58c838ec239a0790fd440f156b8c60c1459), which already had TLS keep-alive and asset caching. The second build added page-specific data queries, shop SEO and the admin dashboard.
 
 <a name="was-sich-für-besucher-ändert"></a>
 

@@ -1,4 +1,4 @@
-"""Generate new, local QA datasets. Reads a built WebAssembler checkout, writes only the new output directory."""
+"""Generate new, local QA datasets. Reads a built Riegelwerk checkout, writes only the new output directory."""
 import concurrent.futures
 import os
 import secrets

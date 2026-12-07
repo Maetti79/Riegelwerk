@@ -1,7 +1,7 @@
 #pragma once
 #include "language.hpp"
 
-namespace wa {
+namespace rgl {
 // Stop the parser while opening a container, before constructing its children.
 inline Json inputJson(const std::string &text, bool strict = false) {
   struct TooDeep {};
@@ -22,4 +22,4 @@ inline Json inputJson(const std::string &text, bool strict = false) {
     return Json(Json::value_t::discarded);
   }
 }
-} // namespace wa
+} // namespace rgl

@@ -1,4 +1,4 @@
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
 #include <algorithm>
@@ -7,7 +7,7 @@
 #include <openssl/crypto.h>
 #include <regex>
 
-namespace wa {
+namespace rgl {
 namespace {
 std::string normalizeEmail(const Json &value) {
   if (!value.is_string())
@@ -40,17 +40,19 @@ void throttle(sqlite3 *db, const std::string &key, int limit) {
   if (sqlite3_column_int(q.s, 0) > limit)
     throw RequestError(429, "busy");
 }
-std::string Formwerk::tokenFromCookie(const std::string &cookie) {
-  static const std::regex re("(?:^|; *)wa_session=([a-f0-9]{64})(?:;|$)");
+std::string Storefront::tokenFromCookie(const std::string &cookie) {
+  static const std::regex re("(?:^|; *)rgl_session=([a-f0-9]{64})(?:;|$)");
   std::smatch m;
-  return std::regex_search(cookie, m, re) ? m[1].str() : "";
+  if (std::regex_search(cookie, m, re)) return m[1].str();
+  static const std::regex legacy("(?:^|; *)wa_session=([a-f0-9]{64})(?:;|$)");
+  return std::regex_search(cookie, m, legacy) ? m[1].str() : "";
 }
-std::string Formwerk::cookie(const std::string &token, bool secure) const {
-  return "wa_session=" + token + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
+std::string Storefront::cookie(const std::string &token, bool secure) const {
+  return "rgl_session=" + token + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
          (token.empty() ? "0" : "604800") + (secure ? "; Secure" : "");
 }
-CustomerSession Formwerk::session(const std::string &token, bool create) const {
-  Connection c(app.data / "wa.sqlite");
+CustomerSession Storefront::session(const std::string &token, bool create) const {
+  Connection c(app.databaseFile);
   CustomerSession me;
   bool known = false;
   if (!token.empty()) {
@@ -105,14 +107,14 @@ CustomerSession Formwerk::session(const std::string &token, bool create) const {
   me.fresh = true;
   return me;
 }
-void Formwerk::reapSessions() const {
-  Connection c(app.data / "wa.sqlite");
+void Storefront::reapSessions() const {
+  Connection c(app.databaseFile);
   c.exec("DELETE FROM customer_sessions WHERE expires<=unixepoch();"
          "DELETE FROM login_limits WHERE until<=unixepoch();");
 }
-void Formwerk::preserveGuest(const CustomerSession &me,
+void Storefront::preserveGuest(const CustomerSession &me,
                              const std::string &peer) const {
-  Connection c(app.data / "wa.sqlite");
+  Connection c(app.databaseFile);
   Transaction tx(c);
   auto hash = app.sessionIndex(me.token);
   Query prior(
@@ -135,9 +137,9 @@ void Formwerk::preserveGuest(const CustomerSession &me,
   }
   tx.commit();
 }
-Reply Formwerk::auth(const CustomerSession &me, const std::string &mode,
+Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
                      const Json &input, bool secure, const std::string &peer) {
-  Connection c(app.data / "wa.sqlite");
+  Connection c(app.databaseFile);
   Reply reply;
   if (mode == "logout") {
     Query(c.db, "DELETE FROM customer_sessions WHERE hash=?",
@@ -257,8 +259,8 @@ Reply Formwerk::auth(const CustomerSession &me, const std::string &mode,
   reply.value = true;
   return reply;
 }
-void Formwerk::confirmMailbox(const std::string &email) {
-  Connection c(app.data / "wa.sqlite");
+void Storefront::confirmMailbox(const std::string &email) {
+  Connection c(app.databaseFile);
   auto index = fingerprint(*app.vault, normalizeEmail(email));
   Query q(c.db, "SELECT id FROM customer_accounts WHERE email_index=?",
           {index});
@@ -270,12 +272,12 @@ void Formwerk::confirmMailbox(const std::string &email) {
         {q.text(0), index})
       .row();
 }
-void Formwerk::grant(const std::string &email) {
-  Connection c(app.data / "wa.sqlite");
+void Storefront::grant(const std::string &email) {
+  Connection c(app.databaseFile);
   Query(c.db, "UPDATE customer_accounts SET admin=1 WHERE email_index=?",
         {fingerprint(*app.vault, normalizeEmail(email))})
       .row();
   if (sqlite3_changes(c.db) != 1)
     throw std::runtime_error("Account not found");
 }
-} // namespace wa
+} // namespace rgl

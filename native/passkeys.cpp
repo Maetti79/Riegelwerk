@@ -1,4 +1,4 @@
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "input_json.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
@@ -7,7 +7,7 @@
 #include <openssl/sha.h>
 #include <regex>
 
-namespace wa {
+namespace rgl {
 std::string base64(const std::string &);
 std::string decode64(const std::string &);
 namespace {
@@ -55,8 +55,8 @@ std::string digest(const std::string &s) {
 }
 std::pair<std::string, std::string> originFor(App &app) {
   auto origin = app.settings.value("publicOrigin", "");
-  if (origin.empty() && getenv("WA_PUBLIC_ORIGIN"))
-    origin = getenv("WA_PUBLIC_ORIGIN");
+  if (origin.empty() && settingEnvironment("RGL_PUBLIC_ORIGIN"))
+    origin = settingEnvironment("RGL_PUBLIC_ORIGIN");
   std::smatch match;
   if (!std::regex_match(origin, match,
                         std::regex(R"(https://([a-z0-9.-]+)(:[0-9]{1,5})?)")))
@@ -83,9 +83,9 @@ struct Key {
   ~Key() { es256_pk_free(&p); }
 };
 } // namespace
-void Formwerk::initPasskeys() {
+void Storefront::initPasskeys() {
   fido_init(0);
-  Connection c(app.data / "wa.sqlite");
+  Connection c(app.databaseFile);
   c.exec("CREATE TABLE IF NOT EXISTS passkeys(id TEXT PRIMARY KEY,user TEXT "
          "NOT NULL,pub TEXT NOT NULL,counter INTEGER NOT NULL);CREATE INDEX IF "
          "NOT EXISTS passkey_user ON passkeys(user);CREATE TABLE IF NOT EXISTS "
@@ -93,7 +93,7 @@ void Formwerk::initPasskeys() {
          "NOT NULL,mode TEXT NOT NULL,challenge TEXT NOT NULL,expires INTEGER "
          "NOT NULL,ok INTEGER NOT NULL DEFAULT 0);");
 }
-Json Formwerk::newChallenge(sqlite3 *db, const CustomerSession &me,
+Json Storefront::newChallenge(sqlite3 *db, const CustomerSession &me,
                             const std::string &user, bool enroll) {
   auto [origin, rp] = originFor(app);
   auto id = randomHex(24), challenge = url64(randomHex(32));
@@ -114,7 +114,7 @@ Json Formwerk::newChallenge(sqlite3 *db, const CustomerSession &me,
       {"ticket", id},
       {"publicKey",
        {{"challenge", challenge},
-        {"rp", {{"id", rp}, {"name", "WebAssembler"}}},
+        {"rp", {{"id", rp}, {"name", "Riegelwerk"}}},
         {"user",
          {{"id", url64(user)}, {"name", me.email}, {"displayName", me.name}}},
         {"pubKeyCredParams",
@@ -125,10 +125,10 @@ Json Formwerk::newChallenge(sqlite3 *db, const CustomerSession &me,
         {"excludeCredentials", creds},
         {"timeout", 120000}}}};
 }
-Json Formwerk::passkeyAction(const CustomerSession &me, const std::string &op,
+Json Storefront::passkeyAction(const CustomerSession &me, const std::string &op,
                              const Json &in, const std::string &peer) {
   auto [origin, rp] = originFor(app);
-  Connection c(app.data / "wa.sqlite");
+  Connection c(app.databaseFile);
   if (op == "passkey.enroll") {
     // Reserve each attempt before running the expensive password hash.
     throttle(c.db, app.vault->index("enroll.peer", peer), 40);
@@ -258,4 +258,4 @@ Json Formwerk::passkeyAction(const CustomerSession &me, const std::string &op,
   tx.commit();
   return {{"verified", true}};
 }
-} // namespace wa
+} // namespace rgl

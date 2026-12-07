@@ -19,7 +19,7 @@ def snapshot(source,target):
     shutil.copy2(source/'fixture.secret',target/'fixture.secret')
     for cert in ['cert.pem','server.key']:
         if (source/cert).is_file(): shutil.copy2(source/cert,target/cert)
-    with sqlite3.connect(f"file:{source/'state'/'wa.sqlite'}?mode=ro",uri=True) as src, sqlite3.connect(target/'state'/'wa.sqlite') as dst:
+    with sqlite3.connect(f"file:{source/'state'/'rgl.sqlite'}?mode=ro",uri=True) as src, sqlite3.connect(target/'state'/'rgl.sqlite') as dst:
         src.backup(dst)
     return target
 

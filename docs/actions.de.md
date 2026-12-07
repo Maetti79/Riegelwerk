@@ -2,7 +2,7 @@
 
 [English](actions.md) · **Deutsch** · [Alle Handbücher](README.de.md)
 
-Der native Shop registriert seine öffentlichen Operationen in `shop/operations.json`. Jede Operation hat einen stabilen Namen, eine Zugriffsregel, einen Handler und ein Eingabeschema. Die Ansichten, der HTTP-Endpunkt und MCP verwenden dieselbe Registrierung und dieselben Transaktionen. Die .wa-Methode `Store.checkout` prüft den Kundenstatus zusätzlich vor dem Lesen der Bestellpositionen.
+Der native Shop registriert seine öffentlichen Operationen in `shop/operations.json`. Jede Operation hat einen stabilen Namen, eine Zugriffsregel, einen Handler und ein Eingabeschema. Die Ansichten, der HTTP-Endpunkt und MCP verwenden dieselbe Registrierung und dieselben Transaktionen. Die .rgl-Methode `Store.checkout` prüft den Kundenstatus zusätzlich vor dem Lesen der Bestellpositionen.
 
 | Operation | Wer | Ergebnis |
 | --- | --- | --- |
@@ -42,20 +42,20 @@ Der native Endpunkt `POST /mcp` beherrscht JSON-RPC-Initialisierung, `ping`, `to
 Für Desktop-Clients startet das gleiche Binary einen lokalen stdio-Client. Er verbindet sich mit dem Shop, behält Cookies im Speicher und prüft bei HTTPS das Zertifikat. Beispielkonfiguration:
 
 ```json
-{"mcpServers":{"webassembler":{"command":"/opt/webassembler/build/wa","args":["mcp","https://shop.example.org"]}}}
+{"mcpServers":{"riegelwerk":{"command":"/opt/riegelwerk/build/rgl","args":["mcp","https://shop.example.org"]}}}
 ```
 
-Die beiden Secrets `WA_MCP_EMAIL` und `WA_MCP_PASSWORD` im Prozesskontext dieses Clients hinterlegen. Erst der ausdrückliche Aufruf von `account.register` (Argument `name`), `account.login` oder `passkey.enroll` sendet sie im TLS-geschützten Authorization-Header. Gäste können ohne Zugangsdaten beginnen. Ein direkter HTTP-MCP-Client benötigt für einen mehrstufigen Einkauf einen Cookie-Speicher oder eine zuvor ausgestellte Shop-Sitzung. Ein MCP-Host mit ausschließlicher OAuth-Unterstützung benötigt eine gesonderte OAuth-Anbindung. Der integrierte stdio-Client funktioniert ohne Node.
+Die beiden Secrets `RGL_MCP_EMAIL` und `RGL_MCP_PASSWORD` im Prozesskontext dieses Clients hinterlegen. Erst der ausdrückliche Aufruf von `account.register` (Argument `name`), `account.login` oder `passkey.enroll` sendet sie im TLS-geschützten Authorization-Header. Gäste können ohne Zugangsdaten beginnen. Ein direkter HTTP-MCP-Client benötigt für einen mehrstufigen Einkauf einen Cookie-Speicher oder eine zuvor ausgestellte Shop-Sitzung. Ein MCP-Host mit ausschließlicher OAuth-Unterstützung benötigt eine gesonderte OAuth-Anbindung. Der integrierte stdio-Client funktioniert ohne Node.
 
 [Protokoll und Transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
-## Eigene native WA-Anwendungen
+## Eigene native RGL-Anwendungen
 
-Auch ein Manifest ohne Shop bekommt HTTP-API, WebSocket und MCP. Jede Operation unter `actions` verweist auf eine WA-Methode mit einem Eingabeobjekt. Optional beschreibt `actionInfo` den Zweck, die Art und die Zugriffsregel. `access: "admin"` setzt die Rollenprüfung vor allen drei Transporten durch. Der Handler prüft die fachlichen Felder. Das Beispiel `examples/catalog/app.json` veröffentlicht `quote` und schützt seine Preisänderung und Exporte.
+Auch ein Manifest ohne Shop bekommt HTTP-API, WebSocket und MCP. Jede Operation unter `actions` verweist auf eine RGL-Methode mit einem Eingabeobjekt. Optional beschreibt `actionInfo` den Zweck, die Art und die Zugriffsregel. `access: "admin"` setzt die Rollenprüfung vor allen drei Transporten durch. Der Handler prüft die fachlichen Felder. Das Beispiel `examples/catalog/app.json` veröffentlicht `quote` und schützt seine Preisänderung und Exporte.
 
 ## Element-Inspektor
 
-Auf der Entwicklerseite, im Layout-Editor und im Footer startet **Element auswählen** den Inspektionsmodus. Die Umrandung kennzeichnet registrierte Elemente. Ein Klick oder Enter auf dem fokussierten Element öffnet dessen Kontext. Die ursprüngliche Aktion wird im Auswahlmodus unterdrückt. **Textfeld** zeigt genau einen deutschen oder englischen Eintrag aus `shop/messages.json`. **WA-Methode** zeigt den kompilierten Methodennamen, den relativen Pfad, die einsbasierten Zeilennummern und den passenden Quellausschnitt. **Kontext kopieren** übernimmt die Auswahl für einen Editor oder KI-Auftrag.
+Auf der Entwicklerseite, im Layout-Editor und im Footer startet **Element auswählen** den Inspektionsmodus. Die Umrandung kennzeichnet registrierte Elemente. Ein Klick oder Enter auf dem fokussierten Element öffnet dessen Kontext. Die ursprüngliche Aktion wird im Auswahlmodus unterdrückt. **Textfeld** zeigt genau einen deutschen oder englischen Eintrag aus `shop/messages.json`. **RGL-Methode** zeigt den kompilierten Methodennamen, den relativen Pfad, die einsbasierten Zeilennummern und den passenden Quellausschnitt. **Kontext kopieren** übernimmt die Auswahl für einen Editor oder KI-Auftrag.
 
 | Werkzeug | Beispielargumente | Antwort |
 | --- | --- | --- |
@@ -65,4 +65,4 @@ Auf der Entwicklerseite, im Layout-Editor und im Footer startet **Element auswä
 
 Die beiden Abfragen stehen unter `POST /api/v1/actions/NAME` und über MCP `tools/call` zur Verfügung. Beim selbst gehosteten C++-Shop ist der Kaufen-Handler `Store.add`, beim Worker `Store.cart`. Der Worker veröffentlicht unter `POST /mcp` die beiden Inspektor-Werkzeuge. Schreibende Quelltextänderungen erfolgen im Projekt-Checkout. Ein Übersetzungsschlüssel kann von weiteren Ansichten verwendet werden.
 
-Für ein eigenes Element eine stabile ID in `shop/elements.json` mit Seite, Sprachschlüssel und öffentlicher Methode registrieren. Die optionale Eigenschaft `workerMethod` benennt den abweichenden Handler im Worker. Dieselbe ID kommt als `data-wa-element` an den tatsächlichen Auslöser. In einer .wa-Ansicht akzeptiert `ui.link` die ID als viertes Argument. Die Auswahl der Methoden erfolgt aus dem kompilierten Programm beim Start. Der Client übergibt eine registrierte ID.
+Für ein eigenes Element eine stabile ID in `shop/elements.json` mit Seite, Sprachschlüssel und öffentlicher Methode registrieren. Die optionale Eigenschaft `workerMethod` benennt den abweichenden Handler im Worker. Dieselbe ID kommt als `data-rgl-element` an den tatsächlichen Auslöser. In einer .rgl-Ansicht akzeptiert `ui.link` die ID als viertes Argument. Die Auswahl der Methoden erfolgt aus dem kompilierten Programm beim Start. Der Client übergibt eine registrierte ID.

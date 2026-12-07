@@ -16,7 +16,7 @@ jobs:
       - name: Verify the standalone release
         run: |
           make package
-          python3 native/package_smoke.py build/webassembler-linux-x86_64.tar.gz
+          python3 native/package_smoke.py build/riegelwerk-linux-x86_64.tar.gz
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -25,14 +25,14 @@ jobs:
         env:
           CHROMIUM_BIN: /usr/lib/chromium/chromium-headless-shell
         run: |
-          python3 -m venv /tmp/wa-browser
-          /tmp/wa-browser/bin/pip install playwright==1.56.0
-          /tmp/wa-browser/bin/python native/browser_storefront.py
-          /tmp/wa-browser/bin/python native/browser_components.py
+          python3 -m venv /tmp/rgl-browser
+          /tmp/rgl-browser/bin/pip install playwright==1.56.0
+          /tmp/rgl-browser/bin/python native/browser_storefront.py
+          /tmp/rgl-browser/bin/python native/browser_components.py
       - uses: actions/upload-artifact@v4
         with:
-          name: webassembler-linux-x86_64
-          path: build/webassembler-linux-x86_64.tar.gz
+          name: riegelwerk-linux-x86_64
+          path: build/riegelwerk-linux-x86_64.tar.gz
           if-no-files-found: error
   sandbox:
     runs-on: ubuntu-24.04
@@ -41,11 +41,11 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev libsqlite3-dev
       - name: Check kernel-enforced file access
         run: |
-          g++ -std=c++20 -I native native/sandbox.cpp -x c++ native/sandbox_test.cpp.in -o /tmp/wa-sandbox-test
-          mkdir "$HOME/wa-test-project"
-          touch "$HOME/wa-test-project/visible" "$HOME/wa-private-test"
+          g++ -std=c++20 -I native native/sandbox.cpp -x c++ native/sandbox_test.cpp.in -o /tmp/rgl-sandbox-test
+          mkdir "$HOME/rgl-test-project"
+          touch "$HOME/rgl-test-project/visible" "$HOME/rgl-private-test"
           data=$(mktemp -d)
-          /tmp/wa-sandbox-test "$HOME/wa-test-project" "$HOME/wa-private-test" "$data"
+          /tmp/rgl-sandbox-test "$HOME/rgl-test-project" "$HOME/rgl-private-test" "$data"
   worker:
     runs-on: ubuntu-24.04
     steps:

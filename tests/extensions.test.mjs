@@ -19,7 +19,7 @@ import { extensionTools } from "../server/extensions.mjs";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import worker, { LiveHub } from "../dist/server/index.js";
 function fixture(t) {
-  const dir = mkdtempSync(tmpdir() + "/wa-extensions-"),
+  const dir = mkdtempSync(tmpdir() + "/rgl-extensions-"),
     env = localStorage(dir);
   t.after(() => {
     env.dispose();
@@ -61,7 +61,7 @@ async function provider(t) {
     }
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify({
-      name: "Formwerk",
+      name: "Riegelwerk",
       input: body ? JSON.parse(body) : null
     }));
   });
@@ -81,7 +81,7 @@ async function provider(t) {
     }
   };
 }
-test("WA calls a real HTTP provider and round-trips JSON with scoped paths", async t => {
+test("RGL calls a real HTTP provider and round-trips JSON with scoped paths", async t => {
   const {
       env,
       store
@@ -90,13 +90,13 @@ test("WA calls a real HTTP provider and round-trips JSON with scoped paths", asy
       services,
       requests
     } = await provider(t);
-  env.WA_SERVICES = services;
+  env.RGL_SERVICES = services;
   const code = 'class Remote\nmethod run(data)\nlet value = api.post("demo", "record", data)\nreturn json.parse(json.stringify(value))\nend\nend';
   const vm = runtime(compile(code), extensionTools(env, store));
   assert.deepEqual(await vm.invoke(await vm.object("Remote", []), "run", [{
     id: 3
   }]), {
-    name: "Formwerk",
+    name: "Riegelwerk",
     input: {
       id: 3
     }
@@ -108,7 +108,7 @@ test("WA calls a real HTTP provider and round-trips JSON with scoped paths", asy
   await assert.rejects(net.api.get("demo", "redirect"), /redirect/);
   const tool = extensionTools(env, store);
   await tool.api.download("demo", "items", "downloads/products.json");
-  assert.match(strFromU8((await store.read("downloads/products.json")).body), /Formwerk/);
+  assert.match(strFromU8((await store.read("downloads/products.json")).body), /Riegelwerk/);
 });
 test("SOAP 1.1 and 1.2 send correct envelopes, escape values and surface Faults", async t => {
   const {
@@ -160,9 +160,9 @@ test("native shell runs fixed profiles, curl and wget use real binaries", async 
   }, store);
   assert.equal(await shell.run("text", "Hello world"), "Hello world");
   await assert.rejects(shell.run("missing", ""), /Unknown/);
-  assert.equal(JSON.parse(await shell.curl("demo", "item")).name, "Formwerk");
+  assert.equal(JSON.parse(await shell.curl("demo", "item")).name, "Riegelwerk");
   await shell.wget("demo", "item", "copies/catalog.json");
-  assert.equal(JSON.parse(strFromU8((await store.read("copies/catalog.json")).body)).name, "Formwerk");
+  assert.equal(JSON.parse(strFromU8((await store.read("copies/catalog.json")).body)).name, "Riegelwerk");
   await assert.rejects(shell.curl("demo", "redirect"), /failed/);
 });
 test("PNG, JPEG and shop WebP resize to PNG with proportional geometry and pixel checks", async t => {
@@ -287,8 +287,8 @@ test("bundled worker exports a real catalog ZIP and restricts fetches to adminis
   const issuer = "https://fixtures.cloudflareaccess.com";
   const {publicKey, privateKey} = await generateKeyPair("RS256");
   const jwk = {...await exportJWK(publicKey), kid:"fixture", alg:"RS256"};
-  env.WA_ACCESS_ISSUER = issuer;
-  env.WA_ACCESS_AUD = "test-audience";
+  env.RGL_ACCESS_ISSUER = issuer;
+  env.RGL_ACCESS_AUD = "test-audience";
   t.mock.method(globalThis, "fetch", async url => {
     assert.equal(String(url), issuer + "/cdn-cgi/access/certs");
     return Response.json({keys:[jwk]});
@@ -345,7 +345,7 @@ test("two Worker contexts share the Durable Object revision channel", async t =>
   };
   const {serveRequest} = await import("../server/entry.mjs");
   const owner = {id:"owner", email:"owner@example.test"};
-  for (const ctx of [{...env,WA_LIVE:namespace},{...env,WA_LIVE:namespace}]) {
+  for (const ctx of [{...env,RGL_LIVE:namespace},{...env,RGL_LIVE:namespace}]) {
     const call = (name, input) => serveRequest(new Request("https://store.test/api/action", {
       method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name,input})
     }),ctx,undefined,owner);

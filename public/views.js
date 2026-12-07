@@ -14,11 +14,11 @@ const fontValues = {
 };
 export function designVars(d) {
   return {
-    "--wa-brand-blue": d.accent,
-    "--wa-radius": d.radius + "px",
-    "--ink": "light-dark("+d.ink+",var(--wa-foreground))",
-    "--paper": "light-dark("+d.paper+",var(--wa-background))",
-    "--surface": "light-dark("+d.surface+",var(--wa-muted))",
+    "--rgl-brand-blue": d.accent,
+    "--rgl-radius": d.radius + "px",
+    "--ink": "light-dark("+d.ink+",var(--rgl-foreground))",
+    "--paper": "light-dark("+d.paper+",var(--rgl-background))",
+    "--surface": "light-dark("+d.surface+",var(--rgl-muted))",
     "--accent": d.accent,
     "--radius": d.radius + "px",
     "--gap": d.space + "px",
@@ -68,7 +68,7 @@ export function view(context, componentPage) {
     const source = sourceRepository + "/blob/f84f7f5dc9b327e01ff8bc015a766aae90ceb74c/shop/";
     const product = items.find(item => item.active);
     const tryProduct = product ? A("product", esc(t("tryItem")), "under", product.id) : "";
-    return '<section class="wrap framework-story" id="webassembler">' + context.views[lang].frameworkStory +
+    return '<section class="wrap framework-story" id="riegelwerk">' + context.views[lang].frameworkStory +
       '<div class="kit-actions">' + tryProduct + T("developers", "under") +
       '<a class="under" href="' + source + 'shop.rgl#L22-L38">' + esc(t("sourceShop")) + '</a><a class="under" href="' +
       source + 'views.rgl#L46-L56">' + esc(t("sourceViews")) + '</a></div></section>';

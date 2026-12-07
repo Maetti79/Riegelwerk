@@ -12,7 +12,7 @@
 #include <sqlite3.h>
 #include <thread>
 
-namespace wa {
+namespace rgl {
 namespace fs = std::filesystem;
 struct Reply {
   int status = 200;
@@ -22,7 +22,7 @@ struct Reply {
 };
 
 class Vault;
-class Formwerk;
+class Storefront;
 class App {
   std::unique_ptr<sqlite3, decltype(&sqlite3_close)> db{nullptr, sqlite3_close};
   mutable std::mutex dbMutex, eventMutex, wakeMutex;
@@ -38,7 +38,7 @@ class App {
   bool runNext();
 
 public:
-  fs::path root, data;
+  fs::path root, data, databaseFile;
   std::map<std::string, fs::path> publicFiles;
   PublicAssets publicAssets;
   Json config, settings;
@@ -46,7 +46,7 @@ public:
   std::string sessionIndex(const std::string &) const;
   Program program;
   std::unique_ptr<Vault> vault;
-  std::unique_ptr<Formwerk> shop;
+  std::unique_ptr<Storefront> shop;
   Json fieldRecord(const std::string &, const std::string &, Json, bool) const;
   App(const fs::path &manifest, const fs::path &directory);
   ~App();
@@ -80,8 +80,9 @@ void serve(App &, const std::string &host, unsigned short port,
            const std::string &cert = "", const std::string &key = "",
            bool restricted = false);
 void restrictFiles(const fs::path &, const fs::path &);
+const char *settingEnvironment(const char *name);
 Json privateSettings();
 void initSettings(const fs::path &);
 void mcpClient(const std::string &);
 void languageServer();
-} // namespace wa
+} // namespace rgl

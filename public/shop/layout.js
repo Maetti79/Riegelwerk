@@ -1,17 +1,17 @@
 import {escapeHtml as esc} from "../collection.js";
 import {icon} from "../icons.js";
-import {themeButton} from "../webassembler.js";
+import {themeButton} from "../riegelwerk.js";
 
-export const sourceRepository = "https://github.com/Maetti79/WebAssembler";
+export const sourceRepository = "https://github.com/Maetti79/Riegelwerk";
 
 export function shopLayout({asset, r, s, d, query, lang, url, A, T, L, t, bag}) {
   const ico = (name, label, act) => '<button type="button" class="icon-button" aria-label="' + esc(t(label)) + '" title="' + esc(t(label)) + '" data-act="' + act + '">' + icon(name) + '</button>';
   function wordmark() {
     const mark = d.logo
       ? '<img class="custom-logo" src="' + esc(d.logo) + '" alt="">'
-      : '<img class="brand-mark" src="' + esc(asset("/ui/project-mark.svg")) + '" width="32" height="32" alt="">';
-    const label = d.brand === "WebAssembler"
-      ? '<span class="wordmark-full">WebAssembler</span><span class="wordmark-short" aria-hidden="true">WebA#</span>'
+      : '<img class="brand-mark" src="' + esc(asset("/ui/riegelwerk-mark.svg")) + '" width="32" height="32" alt="">';
+    const label = d.brand === "Riegelwerk"
+      ? '<span class="wordmark-full">Riegelwerk</span><span class="wordmark-short" aria-hidden="true">RGL</span>'
       : '<span>' + esc(d.brand) + '</span>';
     return '<span class="wordmark">' + mark + label + '</span>';
   }

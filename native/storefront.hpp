@@ -4,13 +4,13 @@
 #include "seo.hpp"
 #include "stripe.hpp"
 
-namespace wa {
+namespace rgl {
 bool mcpVersion(const std::string &);
 struct CustomerSession {
   std::string token, owner, user, email, name;
   bool admin = false, fresh = false;
 };
-class Formwerk {
+class Storefront {
   App &app;
   Json settings, routes, messages, design, content, schemas, operations;
   Json elements = Json::object();
@@ -25,7 +25,7 @@ class Formwerk {
   std::string executePage(const Json &context, const std::string &intro, int status, const std::string &nonce) const;
 
 public:
-  Formwerk(App &, const Json &config);
+  Storefront(App &, const Json &config);
   CustomerSession session(const std::string &token, bool create) const;
   Reply request(const std::string &method, const std::string &path,
                 const Json &query, const std::string &body,
@@ -71,4 +71,4 @@ private:
              const Json &query, bool stateOnly = false);
   std::string cookie(const std::string &token, bool secure) const;
 };
-} // namespace wa
+} // namespace rgl

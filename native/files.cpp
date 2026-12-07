@@ -3,7 +3,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-namespace wa {
+namespace rgl {
 namespace {
 struct Fd {
   int fd;
@@ -59,4 +59,4 @@ std::string readPublicFile(const fs::path &base, const fs::path &relative, size_
   auto reply = readPublicResource(base, relative, limit, {});
   return std::move(*reply.bytes);
 }
-} // namespace wa
+} // namespace rgl

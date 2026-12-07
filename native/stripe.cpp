@@ -1,6 +1,6 @@
-#include "formwerk.hpp"
 #include "input_json.hpp"
 #include "sql.hpp"
+#include "storefront.hpp"
 #include "vault.hpp"
 #include <charconv>
 #include <ctime>
@@ -8,15 +8,15 @@
 #include <openssl/evp.h>
 #include <regex>
 
-namespace wa::stripe {
+namespace rgl::stripe {
 namespace {
 constexpr int minAmount = 50, maxAmount = 99999999;
 const std::string checkoutPath = "/v1/checkout/sessions";
 
 std::string apiUrl() {
-#ifdef WA_STRIPE_FIXTURE
+#ifdef RGL_STRIPE_FIXTURE
   // Only the offline test binary points at the local Stripe fixture.
-  const char *port = getenv("WA_STRIPE_FIXTURE_PORT");
+  const char *port = getenv("RGL_STRIPE_FIXTURE_PORT");
   if (!port || !std::regex_match(port, std::regex("[0-9]{1,5}")))
     throw std::runtime_error("Missing local Stripe fixture");
   return "http://127.0.0.1:" + std::string(port) + checkoutPath;
@@ -74,7 +74,7 @@ std::string checkoutForm(const std::string &id, const Attempt &a) {
       {"locale", "auto"},
       {"adaptive_pricing[enabled]", "false"},
       {"client_reference_id", id},
-      {"metadata[wa_attempt]", a.token},
+      {"metadata[rgl_attempt]", a.token},
       {"line_items[0][price_data][currency]", "eur"},
       {"line_items[0][price_data][unit_amount]", std::to_string(a.amount)},
       {"line_items[0][price_data][product_data][name]", id},
@@ -97,7 +97,7 @@ bool sessionMatches(const Json &session, const std::string &id,
          session.at("livemode") == live &&
          field(session, "client_reference_id") == id &&
          session.contains("metadata") &&
-         field(session.at("metadata"), "wa_attempt") == attempt &&
+         field(session.at("metadata"), "rgl_attempt") == attempt &&
          validAmount(session, amount) && sessionId(field(session, "id"));
 }
 bool authentic(const std::string &raw, const std::string &header,
@@ -250,7 +250,7 @@ Json checkout(Connection &c, const Configuration &config, const Vault &vault,
   const auto result = stripeSessionRequest(
       apiUrl(), config.secret, attempt.session,
       attempt.session.empty() ? checkoutForm(id, attempt) : "",
-      "wa-" + attempt.token);
+      "rgl-" + attempt.token);
   const auto session = field(result, "id");
   if (!sessionMatches(result, id, attempt.token, config.live, attempt.amount) ||
       (!attempt.session.empty() && attempt.session != session))
@@ -305,7 +305,7 @@ void webhook(Connection &c, const Configuration &config, const Vault &vault,
   if (!s.is_object() || !s.contains("metadata"))
     return;
   const auto id = field(s, "client_reference_id"),
-             token = field(s["metadata"], "wa_attempt");
+             token = field(s["metadata"], "rgl_attempt");
   if (id.empty() || token.empty())
     return; // A different application on the same Stripe account.
   Transaction tx(c);
@@ -342,12 +342,12 @@ void webhook(Connection &c, const Configuration &config, const Vault &vault,
   }
   tx.commit();
 }
-} // namespace wa::stripe
+} // namespace rgl::stripe
 
-namespace wa {
-void Formwerk::stripeWebhook(const std::string &body,
-                             const std::string &signature) {
-  Connection c(app.data / "wa.sqlite");
+namespace rgl {
+void Storefront::stripeWebhook(const std::string &body,
+                               const std::string &signature) {
+  Connection c(app.databaseFile);
   stripe::webhook(c, payments, *app.vault, body, signature);
 }
-} // namespace wa
+} // namespace rgl

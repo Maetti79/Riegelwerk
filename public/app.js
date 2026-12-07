@@ -1,5 +1,5 @@
 import {updateShopHead} from "./shop/seo.js";
-import {installUI, startTour, toast} from "./webassembler.js";
+import {installUI, startTour, toast} from "./riegelwerk.js";
 import {installInspector} from "./inspector.js";
 import {passkeyClient} from "./passkeys.js";
 import { view, designVars } from "./views.js";
@@ -96,18 +96,18 @@ function watches() {
     lang: ctx.route.lang
   } : null);
 }
-let exportJob=sessionStorage.getItem("wa-catalog-export")||"", exportBusy=false;
+let exportJob=sessionStorage.getItem("rgl-catalog-export")||"", exportBusy=false;
 function exportNotice(text,ready=false){
   const node=document.querySelector("[data-export-status]");if(!node)return;
   if(!ready){node.textContent=ui.t(text);return;}
-  const link=document.createElement("a");link.className="under";link.href="/api/exports/"+encodeURIComponent(exportJob);link.download="webassembler-catalog.zip";link.textContent=ui.t("archiveReady");node.replaceChildren(link);
+  const link=document.createElement("a");link.className="under";link.href="/api/exports/"+encodeURIComponent(exportJob);link.download="riegelwerk-catalog.zip";link.textContent=ui.t("archiveReady");node.replaceChildren(link);
 }
 async function exportCatalog(start=true){
   if(exportBusy)return;exportBusy=true;
   try{
     const prior=exportJob && await call("jobStatus",{id:exportJob});
     if(start && (!prior || ["done","failed"].includes(prior.state))){
-      exportJob=await call("exportCatalog",{key:crypto.randomUUID()});sessionStorage.setItem("wa-catalog-export",exportJob);
+      exportJob=await call("exportCatalog",{key:crypto.randomUUID()});sessionStorage.setItem("rgl-catalog-export",exportJob);
     }else if(!prior)return;
     exportNotice("workingExport");
     for(let i=0;i<35 && ctx.route.name==="admin";i++){
@@ -252,7 +252,7 @@ function syncLocation() {
   };
   ctx.query = Object.fromEntries(new URLSearchParams(location.search));
   if (!ctx.scoped) ctx.status = page ? 200 : 404;
-  document.cookie = "wa_lang=" + ctx.route.lang + "; Path=/; Max-Age=31536000; SameSite=Lax";
+  document.cookie = "rgl_lang=" + ctx.route.lang + "; Path=/; Max-Age=31536000; SameSite=Lax";
   ctx.management = null;
 }
 async function navigate(path, push = true) {
@@ -364,7 +364,7 @@ document.addEventListener("click", e => {
   if(b.dataset.invoice)return run(async()=>{await call("invoice.email",{id:b.dataset.invoice});notify(ui.t("emailQueued"));});
   switch (b.dataset.act) {
     case "confirmPasskey":return run(async()=>{const ticket=location.hash.slice(1);await passkeyClient().confirm(ticket);
-      if(sessionStorage.getItem("wa-passkey-ticket")===ticket){await passkeyClient().complete(ticket);sessionStorage.removeItem("wa-passkey-ticket");location.assign(ui.L(ctx.query.next==="checkout"?"checkout":"account"));}
+      if(sessionStorage.getItem("rgl-passkey-ticket")===ticket){await passkeyClient().complete(ticket);sessionStorage.removeItem("rgl-passkey-ticket");location.assign(ui.L(ctx.query.next==="checkout"?"checkout":"account"));}
       else notify(ui.t("passkeyDone"));});
     case "menu":
       return modal("menu", ui.menu());
@@ -475,7 +475,7 @@ document.addEventListener("submit", e => {
     if(mode==="passkey"){await passkeyClient().enroll(v.password);f.reset();notify(ui.t("saved"));return;}
     if(ctx.native && (mode==="signup" || mode==="login")){
       const res=await fetch("/api/v1/actions/"+(mode==="signup"?"account.register":"account.login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(v)});
-      if(!res.ok){const err=await res.json();throw Object.assign(Error(err.error),{reference:err.reference});}const result=(await res.json()).value;if(result.requiresPasskey){sessionStorage.setItem("wa-passkey-ticket",result.ticket);location.assign(ui.L("passkey")+(ctx.query.next==="checkout"?"?next=checkout":"")+"#"+result.ticket);return;}
+      if(!res.ok){const err=await res.json();throw Object.assign(Error(err.error),{reference:err.reference});}const result=(await res.json()).value;if(result.requiresPasskey){sessionStorage.setItem("rgl-passkey-ticket",result.ticket);location.assign(ui.L("passkey")+(ctx.query.next==="checkout"?"?next=checkout":"")+"#"+result.ticket);return;}
       location.assign(ui.L(ctx.query.next==="checkout"?"checkout":"account"));return;
     }
     if (mode === "add") {

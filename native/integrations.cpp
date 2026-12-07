@@ -17,14 +17,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-namespace wa {
+namespace rgl {
 namespace {
 constexpr size_t limit = 8 * 1024 * 1024;
 void writeFile(const fs::path &path, const std::string &data) {
   if (data.size() > limit + 65536)
     throw std::runtime_error("File too large");
   fs::create_directories(path.parent_path());
-  std::string temp = (path.parent_path() / ".wa-tmp-XXXXXX").string();
+  std::string temp = (path.parent_path() / ".rgl-tmp-XXXXXX").string();
   int fd = mkstemp(temp.data());
   if (fd < 0)
     throw std::runtime_error("Cannot create file");
@@ -51,7 +51,7 @@ std::vector<std::string> files(App &app, const std::string &folder) {
     return out;
   for (const auto &item : fs::recursive_directory_iterator(base)) {
     if (item.is_symlink() || !item.is_regular_file() ||
-        item.path().filename().string().starts_with(".wa-tmp-"))
+        item.path().filename().string().starts_with(".rgl-tmp-"))
       continue;
     out.push_back(
         item.path().lexically_relative(app.data / "files").generic_string());
@@ -566,4 +566,4 @@ Json integration(App &app, const std::string &op, const Json &a) {
   }
   throw std::runtime_error("Unknown operation " + op);
 }
-} // namespace wa
+} // namespace rgl

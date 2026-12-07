@@ -4,9 +4,9 @@ export function installInspector({language, translate, report, navigate, home}) 
   toolbar.hidden = true;
   const dialog = document.createElement("dialog");
   dialog.className = "inspect-dialog";
-  dialog.setAttribute("aria-labelledby","wa-inspect-heading");
+  dialog.setAttribute("aria-labelledby","rgl-inspect-heading");
   const heading = document.createElement("h2");
-  heading.id = "wa-inspect-heading";
+  heading.id = "rgl-inspect-heading";
   const label = document.createElement("label");
   const locale = document.createElement("select");
   for (const [value,name] of [["de","Deutsch"],["en","English"]]) locale.add(new Option(name,value));
@@ -59,11 +59,11 @@ export function installInspector({language, translate, report, navigate, home}) 
     toolbar.setAttribute("aria-label",translate("inspector"));
   }
   function setPicking(active) {
-    document.documentElement.classList.toggle("wa-inspecting",active);
+    document.documentElement.classList.toggle("rgl-inspecting",active);
     toolbar.hidden = !active;
     localize();
     if (active) {
-      const first = document.querySelector("[data-wa-element]:not(:disabled)");
+      const first = document.querySelector("[data-rgl-element]:not(:disabled)");
       (first ?? stop).focus();
     } else (trigger?.isConnected ? trigger : document.querySelector("[data-inspect-toggle]"))?.focus();
   }
@@ -102,7 +102,7 @@ export function installInspector({language, translate, report, navigate, home}) 
     if (event.key === "Escape" && !toolbar.hidden && !dialog.open && !document.querySelector("dialog[open]")) setPicking(false);
   });
   document.addEventListener("click",event=>{
-    const target = event.target.closest?.("[data-inspect-toggle], [data-wa-element]");
+    const target = event.target.closest?.("[data-inspect-toggle], [data-rgl-element]");
     if (!target || (!target.hasAttribute("data-inspect-toggle") && toolbar.hidden)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -110,12 +110,12 @@ export function installInspector({language, translate, report, navigate, home}) 
       trigger = target;
       if (toolbar.hidden) {
         if (target.dataset.inspectPath) navigate(target.dataset.inspectPath);
-        else if (!document.querySelector("[data-wa-element]:not(:disabled)")) navigate(home());
+        else if (!document.querySelector("[data-rgl-element]:not(:disabled)")) navigate(home());
         setPicking(true);
       } else setPicking(false);
       return;
     }
-    id = target.dataset.waElement;
+    id = target.dataset.rglElement;
     localize();
     heading.textContent = id;
     locale.value = language();

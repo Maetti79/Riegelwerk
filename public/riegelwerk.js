@@ -2,12 +2,12 @@ import {showBusy} from "../framework/busy.js";
 // Delegated controls also work with fragments from the native .rgl renderer.
 export function themeButton(lang) {
   const label = lang === "de" ? "Dunkelmodus" : "Dark mode";
-  return `<button type="button" class="wa-theme-toggle" data-wa-theme aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path class="wa-moon" d="M20 14a8 8 0 0 1-10-10 8.3 8.3 0 1 0 10 10Z"/><g class="wa-sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g></svg></button>`;
+  return `<button type="button" class="rgl-theme-toggle" data-rgl-theme aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path class="rgl-moon" d="M20 14a8 8 0 0 1-10-10 8.3 8.3 0 1 0 10 10Z"/><g class="rgl-sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g></svg></button>`;
 }
 
 export function toast(region, message, kind = "ok") {
   const entry = document.createElement("div");
-  entry.className = "wa-toast wa-toast--" + (kind === "danger" ? "danger" : "ok");
+  entry.className = "rgl-toast rgl-toast--" + (kind === "danger" ? "danger" : "ok");
   const mark = document.createElement("span");
   mark.setAttribute("aria-hidden", "true");
   mark.textContent = kind === "danger" ? "!" : "✓";
@@ -20,7 +20,7 @@ export function toast(region, message, kind = "ok") {
   const remove = () => { entry.remove(); region.hidden = !region.childElementCount; };
   close.addEventListener("click", remove);
   entry.append(mark, text, close);
-  region.className = "wa-toasts";
+  region.className = "rgl-toasts";
   region.hidden = false;
   region.append(entry);
   while (region.childElementCount > 3) region.firstElementChild.remove();
@@ -28,11 +28,11 @@ export function toast(region, message, kind = "ok") {
 }
 
 export function withBusy(region, button, work) {
-  return showBusy(region,region.querySelector("[data-wa-overlay]"),work,{button,content:region.querySelector("[data-wa-content]")});
+  return showBusy(region,region.querySelector("[data-rgl-overlay]"),work,{button,content:region.querySelector("[data-rgl-content]")});
 }
 
 function selectTab(tab) {
-  const list = tab.closest("[data-wa-tabs]");
+  const list = tab.closest("[data-rgl-tabs]");
   for (const item of list.querySelectorAll('[role="tab"]')) {
     const active = item === tab;
     item.setAttribute("aria-selected", String(active));
@@ -47,12 +47,12 @@ function items(menu) {
 function setMenu(menu, open, focus = false) {
   const trigger = menu.querySelector('[aria-haspopup="menu"]');
   trigger.setAttribute("aria-expanded", String(open));
-  menu.classList.toggle("wa-is-open", open);
+  menu.classList.toggle("rgl-is-open", open);
   if (focus) (open ? items(menu)[0] : trigger)?.focus();
 }
 function updateThemeLabels() {
   const dark = document.documentElement.dataset.theme === "dark";
-  document.querySelectorAll("[data-wa-theme]").forEach(b => b.setAttribute("aria-pressed", String(dark)));
+  document.querySelectorAll("[data-rgl-theme]").forEach(b => b.setAttribute("aria-pressed", String(dark)));
 }
 let mounted = false;
 export function installUI() {
@@ -63,54 +63,54 @@ export function installUI() {
   updateThemeLabels();
   document.addEventListener("click", event => {
     const b = event.target.closest("button, a");
-    const menu = event.target.closest("[data-wa-menu]");
-    document.querySelectorAll("[data-wa-menu].wa-is-open").forEach(other => { if (other !== menu) setMenu(other,false); });
-    if (event.target instanceof HTMLDialogElement && event.target.hasAttribute("data-wa-dialog")) {
+    const menu = event.target.closest("[data-rgl-menu]");
+    document.querySelectorAll("[data-rgl-menu].rgl-is-open").forEach(other => { if (other !== menu) setMenu(other,false); });
+    if (event.target instanceof HTMLDialogElement && event.target.hasAttribute("data-rgl-dialog")) {
       const r = event.target.getBoundingClientRect();
       if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) event.target.close();
     }
     if (!b || b.disabled) return;
-    if (b.hasAttribute("data-wa-theme")) {
+    if (b.hasAttribute("data-rgl-theme")) {
       const theme = root.dataset.theme === "dark" ? "light" : "dark";
       root.dataset.theme = theme;
-      try { localStorage.setItem("webassembler-theme",theme); } catch {}
+      try { localStorage.setItem("riegelwerk-theme",theme); } catch {}
     }
-    if (b.matches('[role="tab"]') && b.closest("[data-wa-tabs]")) selectTab(b);
-    const group = b.closest("[data-wa-segmented]");
+    if (b.matches('[role="tab"]') && b.closest("[data-rgl-tabs]")) selectTab(b);
+    const group = b.closest("[data-rgl-segmented]");
     if (group) {
       group.querySelectorAll("button").forEach(item => item.setAttribute("aria-pressed",String(item === b)));
-      group.dispatchEvent(new CustomEvent("wa:select",{bubbles:true,detail:{value:b.value}}));
+      group.dispatchEvent(new CustomEvent("rgl:select",{bubbles:true,detail:{value:b.value}}));
     }
-    if (menu && b.matches('[aria-haspopup="menu"]')) setMenu(menu,!menu.classList.contains("wa-is-open"),true);
+    if (menu && b.matches('[aria-haspopup="menu"]')) setMenu(menu,!menu.classList.contains("rgl-is-open"),true);
     if (menu && b.matches('[role="menuitem"]')) setMenu(menu,false,true);
-    const dialog = document.getElementById(b.dataset.waOpen || "");
+    const dialog = document.getElementById(b.dataset.rglOpen || "");
     if (dialog instanceof HTMLDialogElement && !dialog.open) {
       const trigger = menu?.querySelector('[aria-haspopup="menu"]') || b;
       dialog.addEventListener("close",()=>{ if (trigger.isConnected) trigger.focus(); }, {once:true});
       dialog.showModal();
     }
-    if (b.hasAttribute("data-wa-close")) b.closest("dialog")?.close();
-    if (b.hasAttribute("data-wa-copy")) {
-      const source = document.getElementById(b.dataset.waCopy);
-      const region = document.querySelector("[data-wa-toasts], #notice");
+    if (b.hasAttribute("data-rgl-close")) b.closest("dialog")?.close();
+    if (b.hasAttribute("data-rgl-copy")) {
+      const source = document.getElementById(b.dataset.rglCopy);
+      const region = document.querySelector("[data-rgl-toasts], #notice");
       if (!source || !region) return;
       const de = root.lang === "de";
       Promise.resolve().then(()=>navigator.clipboard.writeText(source.textContent)).then(()=>{
-        b.classList.add("wa-copied");
-        setTimeout(()=>b.classList.remove("wa-copied"),1500);
+        b.classList.add("rgl-copied");
+        setTimeout(()=>b.classList.remove("rgl-copied"),1500);
         toast(region,de ? "Kopiert." : "Copied.");
       }).catch(()=>toast(region,de ? "Bitte Text markieren und kopieren." : "Please select and copy the text.","danger"));
     }
   });
   document.addEventListener("focusin",event=>{
-    document.querySelectorAll("[data-wa-menu].wa-is-open").forEach(menu=>{if(!menu.contains(event.target)) setMenu(menu,false);});
+    document.querySelectorAll("[data-rgl-menu].rgl-is-open").forEach(menu=>{if(!menu.contains(event.target)) setMenu(menu,false);});
   });
   document.addEventListener("keydown",event=>{
-    const menu = event.target.closest("[data-wa-menu]");
+    const menu = event.target.closest("[data-rgl-menu]");
     const tab = event.target.closest('[role="tab"]');
-    const list = tab?.closest("[data-wa-tabs]");
+    const list = tab?.closest("[data-rgl-tabs]");
     const key = event.key;
-    if (key === "Escape" && menu?.classList.contains("wa-is-open")) {
+    if (key === "Escape" && menu?.classList.contains("rgl-is-open")) {
       event.preventDefault(); setMenu(menu,false,true); return;
     }
     const keys = list ? ["ArrowRight","ArrowLeft","Home","End"] : ["ArrowDown","ArrowUp","Home","End"];
@@ -140,7 +140,7 @@ export function startTour(steps, lang, trigger) {
   const buttons=document.createElement("div");
   buttons.className="kit-actions";
   function button(label,variant) {
-    const b=document.createElement("button"); b.type="button"; b.className="wa-btn wa-btn--"+variant;b.textContent=label;buttons.append(b);return b;
+    const b=document.createElement("button"); b.type="button"; b.className="rgl-btn rgl-btn--"+variant;b.textContent=label;buttons.append(b);return b;
   }
   const back=button(de?"Zurück":"Back","outline"),next=button("","confirm"),close=button(de?"Schließen":"Close","ghost");
   next.dataset.demo="next";
@@ -155,7 +155,7 @@ export function startTour(steps, lang, trigger) {
     const top = rect.top - padding, bottom = rect.bottom + padding;
     const hole = `${left}px ${top}px, ${right}px ${top}px, ${right}px ${bottom}px, ${left}px ${bottom}px, ${left}px ${top}px`;
     if (hole !== lastHole) {
-      dialog.style.setProperty("--wa-tour-hole", hole);
+      dialog.style.setProperty("--rgl-tour-hole", hole);
       lastHole = hole;
     }
     frame = requestAnimationFrame(followTarget);

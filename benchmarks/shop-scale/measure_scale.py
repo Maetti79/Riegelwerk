@@ -24,7 +24,7 @@ PAGES={'home':'/de','product':'/de/objekt/arc','faq':'/de/hilfe','account':'/de/
 STATE=re.compile(rb'id="initial-state">([^<]+)</script>')
 
 def cookie(visitor):
-    return 'wa_session='+next(iter(visitor.jar)).value
+    return 'rgl_session='+next(iter(visitor.jar)).value
 
 def pct(series,p):
     return sorted(series)[max(0,math.ceil(p*len(series))-1)]
@@ -86,7 +86,7 @@ def checkout(s,Client,counts):
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for records in pool.map(visit,enumerate(qa)): answers.extend(records)
     assert len({key for key,ms in answers})==100
-    c=totals(s.data/'wa.sqlite')
+    c=totals(s.data/'rgl.sqlite')
     assert c['orders']==counts['orders']+100 and c['invoice_numbers']==counts['invoice_numbers']+100
     return {'distinct_orders_created':100,'idempotent_retries':100,'concurrent_buyers':4,'buyers_after':c['buyers'],'orders_after':c['orders'],'invoice_numbers_after':c['invoice_numbers'],'checkout_median_ms':round(statistics.median(ms for _,ms in answers),3),'checkout_p95_ms':round(pct([ms for _,ms in answers],.95),3)}
 
@@ -132,7 +132,7 @@ if __name__=='__main__':
         with tempfile.TemporaryDirectory() as work:
             s=Server(snapshot(dataset,work),tls=True)
             try:
-                counts=totals(s.data/'wa.sqlite')
+                counts=totals(s.data/'rgl.sqlite')
                 assert counts['buyers']==counts['orders']==counts['customers_with_orders']==counts['invoice_numbers']==counts['salted_hashes']
                 row={'dataset':name,'counts':counts,'pages':probe_pages(s,Client,counts),'mixed_read':run(s,1000,16)}
                 if args.mobile and name!='catalog_control': row['mobile']=mobile(s)

@@ -49,7 +49,7 @@ class CheckoutAPI(BaseHTTPRequestHandler):
                 "livemode": False, "amount_total": int(fields["line_items[0][price_data][unit_amount]"]),
                 "currency": fields["line_items[0][price_data][currency]"],
                 "client_reference_id": fields["client_reference_id"],
-                "metadata": {"wa_attempt": fields["metadata[wa_attempt]"]},
+                "metadata": {"rgl_attempt": fields["metadata[rgl_attempt]"]},
                 "status": "open", "payment_status": "unpaid", "url": "https://checkout.stripe.com/c/pay/" + sid,
             }
             self.server.sessions[retry] = (data, session)
@@ -80,14 +80,14 @@ class Payments(unittest.TestCase):
         self.addCleanup(self.mock.shutdown)
         previous_bin = storefront.BIN
         self.addCleanup(setattr, storefront, "BIN", previous_bin)
-        storefront.BIN = storefront.ROOT / "build/wa-stripe-test"
+        storefront.BIN = storefront.ROOT / "build/rgl-stripe-test"
         config = self.path / "settings.json"
         config.write_text(json.dumps({
             "appSecret": "a" * 64, "publicOrigin": "https://shop.example.test",
             "stripe": {"mode": "test", "secretKey": MOCK_KEY, "webhookSecret": SIGNING_KEY},
         }))
         config.chmod(0o600)
-        self.env = {"WA_CONFIG": str(config), "WA_STRIPE_FIXTURE_PORT": str(self.mock.server_port), "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"}
+        self.env = {"RGL_CONFIG": str(config), "RGL_STRIPE_FIXTURE_PORT": str(self.mock.server_port), "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"}
         self.server = storefront.Server(self.path, extra_env=self.env)
         self.addCleanup(lambda: self.server.close())
         self.user = storefront.Client(self.server)

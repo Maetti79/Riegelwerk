@@ -22,9 +22,9 @@ export function management({ctx, call, modal, dialog, t, notify, failure, run}) 
       esc(p.name)+'</b><small>'+esc(p.kind[lang])+(p.active ? "" : " · "+esc(t("unavailable")))+'</small></div><b>'+
       esc(money.format(p.price/100))+'</b><button type="button" class="btn" data-edit="'+esc(p.id)+'">'+esc(t("edit"))+'</button></div>').join("");
     const button = (n,k,disabled) => '<button type="button" class="btn" data-admin-page="products" data-page="'+n+'" '+(disabled?"disabled":"")+'>'+esc(t(k))+'</button>';
-    return '<form class="wa-dash-customer-search" data-admin-form="products"><label class="wa-dash-field"><span>'+esc(t("adminProductSearch"))+
+    return '<form class="rgl-dash-customer-search" data-admin-form="products"><label class="rgl-dash-field"><span>'+esc(t("adminProductSearch"))+
       '</span><input type="search" name="q" maxlength="120" value="'+esc(q)+'"></label><button class="btn">'+esc(t("search"))+'</button></form><div class="admin-list">'+
-      (rows || '<p>'+esc(t("emptyProducts"))+'</p>')+'</div><div class="wa-dash-pager">'+button(result.page-1,"dashPrev",result.page<=1)+
+      (rows || '<p>'+esc(t("emptyProducts"))+'</p>')+'</div><div class="rgl-dash-pager">'+button(result.page-1,"dashPrev",result.page<=1)+
       '<span>'+result.page+' / '+Math.max(1,Math.ceil(result.count/result.pageSize))+'</span>'+button(result.page+1,"dashNext",result.page*result.pageSize>=result.count)+'</div>';
   }
   function paint(group) {

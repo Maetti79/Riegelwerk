@@ -3,7 +3,7 @@
 #include <fstream>
 #include <set>
 
-namespace wa {
+namespace rgl {
 Error::Error(Position at, const std::string &message)
     : std::runtime_error(message), where(std::move(at)) {}
 std::string readText(const std::string &path, size_t limit) {
@@ -322,4 +322,4 @@ public:
 Program compile(const std::string &s, const std::string &file) {
   return Parser(s, file).parse();
 }
-} // namespace wa
+} // namespace rgl

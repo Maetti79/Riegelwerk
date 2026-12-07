@@ -1,4 +1,4 @@
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "page_state.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
@@ -6,7 +6,7 @@
 #include <regex>
 #include <set>
 
-namespace wa {
+namespace rgl {
 namespace {
 bool matches(const Json &v, const char *pattern, size_t max) {
   return v.is_string() && v.get_ref<const std::string &>().size() <= max &&
@@ -124,17 +124,17 @@ Json sessionState(sqlite3 *db, const CustomerSession &me, const Json &design, bo
           {"profile",std::move(profile)},{"revision",get(db,"settings","revision",0)}};
 }
 } // namespace
-Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
+Storefront::Storefront(App &a, const Json &cfg) : app(a), settings(cfg) {
   auto load = [&](const std::string &k) {
     return Json::parse(readText(app.root / cfg.at(k).get<std::string>()));
   };
   auto env = [](const char *key) -> std::string {
-    const char *value = std::getenv(key);
+    const char *value = settingEnvironment(key);
     return value ? value : "";
   };
-  auto origin = env("WA_SEO_ORIGIN");
-  if (origin.empty()) origin = app.settings.value("publicOrigin", env("WA_PUBLIC_ORIGIN"));
-  searchSeo = seo::config(origin, env("WA_SEO_INDEX"), env("WA_SEO_OFFERS"));
+  auto origin = env("RGL_SEO_ORIGIN");
+  if (origin.empty()) origin = app.settings.value("publicOrigin", env("RGL_PUBLIC_ORIGIN"));
+  searchSeo = seo::config(origin, env("RGL_SEO_INDEX"), env("RGL_SEO_OFFERS"));
   payments = stripe::configuration(app.settings);
   routes = load("routes");
   messages = load("messages");
@@ -143,7 +143,7 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
   operations = load("operations");
   if (cfg.contains("elements"))
     loadElements(load("elements"));
-  Connection c(app.data / "wa.sqlite");
+  Connection c(app.databaseFile);
   c.exec(
       "CREATE TABLE IF NOT EXISTS customer_accounts(id TEXT PRIMARY "
       "KEY,email_index TEXT UNIQUE NOT NULL,password_hash TEXT NOT "
@@ -189,7 +189,7 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
   // Match the exact bytes of the retired built-in label, preserving custom designs.
   Query(c.db, "UPDATE records SET data=json_set(data,'$.brand',?) "
               "WHERE collection='settings' AND id='design' "
-              "AND hex(json_extract(data, '$.brand')) = '426C6F636B5369676E'",
+              "AND json_extract(data, '$.brand') IN ('WebAssembler', 'WebA#', CAST(X'426C6F636B5369676E' AS TEXT))",
         {design.at("brand").get<std::string>()}).row();
   c.exec("CREATE INDEX IF NOT EXISTS shop_active_rank ON records(json_extract(data,'$.rank'),json_extract(data,'$.name'),id) "
          "WHERE collection='products' AND json_extract(data,'$.active')=1;");
@@ -214,8 +214,8 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
   if (resource.empty()) inlineUi = std::move(ui);
   else uiContextUrl = app.assetPrefix + resource;
 }
-Json Formwerk::pageState(const CustomerSession &me, const Json &route, const Json &query) const {
-  Connection connection(app.data/"wa.sqlite");
+Json Storefront::pageState(const CustomerSession &me, const Json &route, const Json &query) const {
+  Connection connection(app.databaseFile);
   Transaction read(connection,false);
   auto db=connection.db;
   const auto name=route.at("name").get<std::string>();
@@ -241,11 +241,11 @@ Json Formwerk::pageState(const CustomerSession &me, const Json &route, const Jso
   read.commit();
   return state;
 }
-Json Formwerk::generation() const {
-  Connection c(app.data / "wa.sqlite");
+Json Storefront::generation() const {
+  Connection c(app.databaseFile);
   return get(c.db, "settings", "revision", 0);
 }
-Json Formwerk::action(const CustomerSession &me, const std::string &name,
+Json Storefront::action(const CustomerSession &me, const std::string &name,
                       const Json &input, const std::string *upload) {
   static const std::set<std::string> actions = {
       "products", "basket",      "add",           "events",    "state",
@@ -255,7 +255,7 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
       "design",   "orderStatus", "exportCatalog", "jobStatus", "upload"};
   if (!actions.contains(name))
     throw RequestError(404, "missing");
-  Connection c(app.data / "wa.sqlite");
+  Connection c(app.databaseFile);
   auto db = c.db;
   bool write = name == "add" || name == "cart" || name == "checkout" ||
                name == "register" || name == "product" || name == "design" ||
@@ -414,7 +414,7 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
       }
       if (a.at(1).empty())
         throw RequestError(409, "emptyCart");
-      std::string id = "FW-" + randomHex(8);
+      std::string id = "RGL-" + randomHex(8);
       auto detail = clean;
       detail.erase("key");
       detail["items"] = a.at(1);
@@ -488,12 +488,12 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
     app.publish({{"revision", generation()}});
   return {{"value", result.value}, {"commands", commands}};
 }
-std::optional<Json> Formwerk::watch(const Json &field) const {
+std::optional<Json> Storefront::watch(const Json &field) const {
   if (!field.is_object() || field.value("target", "") != "product.price" ||
       field.value("model", "") != "product" ||
       field.value("field", "") != "price")
     return {};
-  Connection c(app.data / "wa.sqlite");
+  Connection c(app.databaseFile);
   auto p = get(c.db, "products", field.value("id", ""));
   if (!p.is_object() || p.at("active") != true)
     return {};
@@ -506,4 +506,4 @@ std::optional<Json> Formwerk::watch(const Json &field) const {
                             ? val + "," + tail + " €"
                             : "€" + val + "." + tail}};
 }
-} // namespace wa
+} // namespace rgl

@@ -27,7 +27,7 @@ def run(repo,source,binary=None):
             buyer=signed(server,Client,2)
             guest=Client(server)
             assert guest.request('/de')[0]==200
-            session='wa_session='+next(iter(admin.jar)).value
+            session='rgl_session='+next(iter(admin.jar)).value
             ctx=ssl.create_default_context(cafile=str(server.cert))
             ctx.minimum_version=ssl.TLSVersion.TLSv1_3
             with contextlib.closing(http.client.HTTPSConnection('127.0.0.1',server.port,context=ctx,timeout=30)) as conn:

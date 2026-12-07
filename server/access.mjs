@@ -12,12 +12,14 @@ function keysFor(issuer) {
 
 export async function accessIdentity(request, env, resolveKeys = keysFor) {
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!token || !env.WA_ACCESS_ISSUER || !env.WA_ACCESS_AUD) return null;
-  const issuer = env.WA_ACCESS_ISSUER;
+  const configured = env.RGL_ACCESS_ISSUER !== undefined || env.RGL_ACCESS_AUD !== undefined;
+  const issuer = configured ? env.RGL_ACCESS_ISSUER : env.WA_ACCESS_ISSUER;
+  const audience = configured ? env.RGL_ACCESS_AUD : env.WA_ACCESS_AUD;
+  if (!token || !issuer || !audience) return null;
   if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer)) fail("authConfig", 503);
   try {
     const {payload} = await jwtVerify(token, resolveKeys(issuer), {
-      issuer, audience: env.WA_ACCESS_AUD, algorithms: ["RS256"],
+      issuer, audience, algorithms: ["RS256"],
       requiredClaims: ["sub", "exp", "email", "type"]
     });
     if (payload.type !== "app" || typeof payload.sub !== "string" || !payload.sub ||

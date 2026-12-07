@@ -1,8 +1,8 @@
-# WebAssembler Worker reference
+# Riegelwerk Worker reference
 
 **English** · [Deutsch](reference.de.md) · [All guides](README.md)
 
-<a name="webassembler-referenz-für-den-worker"></a>
+<a name="riegelwerk-referenz-für-den-worker"></a>
 
 For the standalone C++ server and its operations, see the [native server guide](native.md).
 

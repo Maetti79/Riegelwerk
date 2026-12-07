@@ -43,8 +43,8 @@ class SeoTests(unittest.TestCase):
     def site(self, index, offers):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        server = Server(Path(temp.name), extra_env={"WA_SEO_ORIGIN":"https://shop.example.test",
-                                                    "WA_SEO_INDEX":index, "WA_SEO_OFFERS":offers})
+        server = Server(Path(temp.name), extra_env={"RGL_SEO_ORIGIN":"https://shop.example.test",
+                                                    "RGL_SEO_INDEX":index, "RGL_SEO_OFFERS":offers})
         self.addCleanup(server.close)
         return server, Client(server)
 
@@ -63,7 +63,7 @@ class SeoTests(unittest.TestCase):
         self.assertEqual(product["image"], "https://shop.example.test/img/arc.webp")
         self.assertTrue(any(x["@type"] == "BreadcrumbList" for x in page.graph))
         self.assertIn("€169.00".encode(), body)
-        with sqlite3.connect(server.data / "wa.sqlite") as db:
+        with sqlite3.connect(server.data / "rgl.sqlite") as db:
             db.execute("UPDATE records SET data=json_set(data,'$.price',?) WHERE collection='products' AND id=?", (305,"arc"))
         again = PageHead(client.request(path)[1])
         self.assertEqual(next(x for x in again.graph if x["@type"] == "Product")["offers"]["price"], "3.05")
@@ -78,7 +78,7 @@ class SeoTests(unittest.TestCase):
 
     def test_sitemap_tracks_250_active_products_and_the_private_switch(self):
         server, client = self.site("true","false")
-        with sqlite3.connect(server.data / "wa.sqlite") as db:
+        with sqlite3.connect(server.data / "rgl.sqlite") as db:
             seed = [json.loads(row[0]) for row in db.execute("SELECT data FROM records WHERE collection='products'")]
             for index in range(len(seed),251):
                 p = {**seed[index % len(seed)], "id":"catalog-"+str(index), "active":index<250}

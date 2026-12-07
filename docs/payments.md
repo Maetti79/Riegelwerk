@@ -6,7 +6,7 @@ The native shop accepts one-time card payments in EUR through Stripe-hosted Chec
 
 ## Configure test mode
 
-1. Set `publicOrigin` to the canonical shop origin in the private settings file selected by `WA_CONFIG`. Register the public HTTPS endpoint `/api/webhooks/stripe` in Stripe Workbench. Stripe must be able to reach it without a customer session.
+1. Set `publicOrigin` to the canonical shop origin in the private settings file selected by `RGL_CONFIG`. Register the public HTTPS endpoint `/api/webhooks/stripe` in Stripe Workbench. Stripe must be able to reach it without a customer session.
 2. Select `checkout.session.completed`, `checkout.session.expired` and `checkout.session.async_payment_succeeded`. Copy the endpoint signing secret and your test secret API key into the private settings file. Keep its mode at 0600 and restart the native service.
 3. Register a customer, add a product, place the order and complete the hosted payment in Stripe test mode. Check the same order in the shop account and Stripe Workbench.
 

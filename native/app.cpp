@@ -1,5 +1,5 @@
 #include "app.hpp"
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include "input_json.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
@@ -8,7 +8,7 @@
 #include <regex>
 #include <unistd.h>
 
-namespace wa {
+namespace rgl {
 namespace {
 std::string uuid() {
   unsigned char raw[16];
@@ -106,9 +106,9 @@ App::App(const fs::path &manifest, const fs::path &directory) {
       !config.value("sensitiveFields", Json::object()).empty()) {
     auto configured = settings.value("keyDirectory", "");
     const char *keys =
-        configured.empty() ? std::getenv("WA_KEY_DIR") : configured.c_str();
+        configured.empty() ? settingEnvironment("RGL_KEY_DIR") : configured.c_str();
     if (!keys || !*keys)
-      throw std::runtime_error("Set WA_KEY_DIR to the private key directory");
+      throw std::runtime_error("Set RGL_KEY_DIR to the private key directory");
     auto dir = fs::canonical(keys);
     if (dir == data || inside(data, dir))
       throw std::runtime_error(
@@ -138,7 +138,15 @@ App::App(const fs::path &manifest, const fs::path &directory) {
     }
   }
   sqlite3 *raw = nullptr;
-  int rc = sqlite3_open((data / "wa.sqlite").c_str(), &raw);
+  // An existing store may have a live WAL. Keep its file and sidecars together.
+  databaseFile = data / "rgl.sqlite";
+  const auto legacyDatabase = data / "wa.sqlite";
+  if (fs::exists(legacyDatabase)) {
+    if (fs::exists(databaseFile))
+      throw std::runtime_error("Two shop databases in this directory; select one before starting");
+    databaseFile = legacyDatabase;
+  }
+  int rc = sqlite3_open(databaseFile.c_str(), &raw);
   db.reset(raw);
   if (rc != SQLITE_OK)
     throw std::runtime_error("Cannot open database");
@@ -186,7 +194,7 @@ App::App(const fs::path &manifest, const fs::path &directory) {
     throw;
   }
   if (config.contains("storefront"))
-    shop = std::make_unique<Formwerk>(*this, config.at("storefront"));
+    shop = std::make_unique<Storefront>(*this, config.at("storefront"));
 }
 App::~App() {
   if (runner.joinable()) {
@@ -570,4 +578,4 @@ Reply App::execute(const std::string &target, const Json &args, bool admin,
   reply.value = invoke(program, target, args, host);
   return reply;
 }
-} // namespace wa
+} // namespace rgl

@@ -237,7 +237,7 @@
     "handler": "element.inspect",
     "access": "guest",
     "kind": "query",
-    "description": "Inspect a public element. text returns one translation field. logic returns its running WebAssembler method.",
+    "description": "Inspect a public element. text returns one translation field. logic returns its running Riegelwerk method.",
     "inputSchema": {
       "type": "object",
       "properties": {

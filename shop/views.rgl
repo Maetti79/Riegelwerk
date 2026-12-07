@@ -8,7 +8,7 @@ class HeroCopy implements View
     let title = ui.headline(i18n.text("heroTitle"), i18n.text("heroItalic"))
     let intro = ui.paragraph(i18n.text("heroText"))
     let link = ui.link(i18n.text("explore"), "#collection", "primary", "home.explore")
-    let inside = ui.link(i18n.text("insideShop"), "#webassembler", "under", "home.about")
+    let inside = ui.link(i18n.text("insideShop"), "#riegelwerk", "under", "home.about")
     return ui.stack("hero-copy", [label, title, intro, link, inside])
   end
 end

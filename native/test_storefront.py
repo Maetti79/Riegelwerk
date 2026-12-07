@@ -1,4 +1,4 @@
-"""Black-box tests against the native Formwerk process and its on-disk database."""
+"""Black-box tests against the native Storefront process and its on-disk database."""
 import concurrent.futures
 import contextlib
 import http.cookiejar
@@ -21,7 +21,7 @@ import io
 from tests import Peer
 
 ROOT=Path(__file__).resolve().parents[1]
-BIN=ROOT/"build/wa"
+BIN=ROOT/"build/rgl"
 SHOP=ROOT/"shop/app.json"
 
 
@@ -31,13 +31,13 @@ class Server:
         self.keys=path/"keys"
         self.data=path/"state"
         self.manifest=manifest
-        self.env={**os.environ,"WA_KEY_DIR":str(self.keys),"PATH":str(path/"empty-path")}
+        self.env={**os.environ,"RGL_KEY_DIR":str(self.keys),"PATH":str(path/"empty-path")}
         self.env.update(extra_env or {})
         port=0
         if passkeys:
             with socket.socket() as probe:
                 probe.bind(("127.0.0.1",0));port=probe.getsockname()[1]
-            self.env["WA_PUBLIC_ORIGIN"]="https://localhost:"+str(port)
+            self.env["RGL_PUBLIC_ORIGIN"]="https://localhost:"+str(port)
         self.tls=tls
         if not self.keys.exists():
             subprocess.run([BIN,"keys","init",self.keys],check=True,capture_output=True)
@@ -97,6 +97,40 @@ class StorefrontTests(unittest.TestCase):
     def start(self,tls=False):
         server=Server(self.path,tls);self.addCleanup(server.close);return server
 
+    def test_upgrade_uses_existing_store_and_customer_session(self):
+        old = self.start()
+        customer = Client(old)
+        self.assertEqual(customer.request("/api/auth/signup", {
+            "name": "Returning Customer", "email": "return@example.test",
+            "password": "existing-password-731",
+        })[0], 200)
+        self.assertEqual(customer.action("cart", {"id": "ripple", "qty": 2})[0], 200)
+        token = next(iter(customer.jar)).value
+        old.close()
+
+        current = old.data / "rgl.sqlite"
+        legacy = old.data / "wa.sqlite"
+        with sqlite3.connect(current) as db:
+            design = {**json.loads((ROOT / "shop/design.json").read_text()),
+                      "brand": "WebAssembler", "logo": "/uploads/existing.svg"}
+            db.execute("INSERT OR REPLACE INTO records VALUES('settings','design',?)",
+                       (json.dumps(design),))
+            db.commit()
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        db.close()
+        current.rename(legacy)
+        resumed = self.start()
+        visitor = Client(resumed)
+        status, response, _ = visitor.request("/api/action", {"name": "state", "input": {}},
+                                              headers={"Cookie": "wa_session=" + token})
+        state = response["result"]["value"]
+        self.assertEqual(status, 200)
+        self.assertTrue(state["identity"]["signed"])
+        self.assertEqual(state["cart"], {"ripple": 2})
+        self.assertEqual(state["design"]["brand"], json.loads((ROOT / "shop/design.json").read_text())["brand"])
+        self.assertEqual(state["design"]["logo"], "/uploads/existing.svg")
+        self.assertFalse(current.exists())
+
     def test_native_order_account_admin_persistence_and_ciphertext(self):
         server=self.start();buyer=Client(server);visitor=Client(server)
         for path in ["/de","/en","/en/collection","/de/kategorien","/en/category/light","/en/search?q=arc","/en/object/ripple","/en/cart","/en/checkout","/en/register","/en/login","/en/faq","/en/imprint","/en/terms","/en/privacy"]:
@@ -113,7 +147,7 @@ class StorefrontTests(unittest.TestCase):
         def checkout(_):
             conn=http.client.HTTPConnection("127.0.0.1",server.port)
             try:
-                conn.request("POST","/api/action",json.dumps({"name":"checkout","input":form}),{"Content-Type":"application/json","Cookie":"wa_session="+original_hash})
+                conn.request("POST","/api/action",json.dumps({"name":"checkout","input":form}),{"Content-Type":"application/json","Cookie":"rgl_session="+original_hash})
                 response=conn.getresponse();return response.status,json.load(response)
             finally:conn.close()
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
@@ -145,12 +179,12 @@ class StorefrontTests(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(z)) as archive:
             self.assertTrue(any("products.json" in name for name in archive.namelist()))
         self.assertEqual(visitor.request("/api/exports/"+job)[0],403)
-        files=list(server.data.glob("wa.sqlite*"))
+        files=list(server.data.glob("rgl.sqlite*"))
         for file in files:
             raw=file.read_bytes()
             for field in [credentials["email"],credentials["password"],credentials["name"],form["name"],form["street"],form["email"],original_hash]:
                 self.assertNotIn(field.encode(),raw,file.name)
-        with sqlite3.connect(server.data/"wa.sqlite") as db:
+        with sqlite3.connect(server.data/"rgl.sqlite") as db:
             phc,contact=db.execute("select password_hash,contact from customer_accounts").fetchone()
             self.assertTrue(phc.startswith("$argon2id$v=19$m=65536,t=3,p=4$"))
             self.assertIn("kem",json.loads(contact));self.assertNotIn("Secret",contact)
@@ -173,7 +207,7 @@ class StorefrontTests(unittest.TestCase):
             c.request("/de")
             uri = "/ui/demo/studio.webm"
             full = c.request(uri)[1]
-            ws = Peer(server.port, cookie="wa_session=" + next(iter(c.jar)).value, path="/socket")
+            ws = Peer(server.port, cookie="rgl_session=" + next(iter(c.jar)).value, path="/socket")
             self.addCleanup(ws.close)
             with contextlib.ExitStack() as held:
                 # A browser can preconnect while a live view is subscribed.
@@ -201,7 +235,7 @@ class StorefrontTests(unittest.TestCase):
     def test_scoped_pages_catalog_search_and_private_receipts(self):
         server=self.start()
         buyer,guest=Client(server),Client(server)
-        with sqlite3.connect(server.data/"wa.sqlite") as db:
+        with sqlite3.connect(server.data/"rgl.sqlite") as db:
             template=json.loads(db.execute("SELECT data FROM records WHERE collection='products' AND id='arc'").fetchone()[0])
             for i in range(36):
                 product={**template,"id":f"test-{i:02}","name":f"Übungslicht {i:02}","price":1500+i,"rank":10+i}
@@ -279,8 +313,8 @@ class StorefrontTests(unittest.TestCase):
         for visitor in [buyer, other]:
             self.assertEqual(visitor.request("/de")[0],200)
         self.assertEqual(buyer.action("cart",{"id":"arc","qty":3})[0],200)
-        cookie = "wa_session=" + next(iter(buyer.jar)).value
-        other_cookie = "wa_session=" + next(iter(other.jar)).value
+        cookie = "rgl_session=" + next(iter(buyer.jar)).value
+        other_cookie = "rgl_session=" + next(iter(other.jar)).value
         ctx = ssl.create_default_context(cafile=str(server.cert))
         with contextlib.closing(http.client.HTTPSConnection("localhost",server.port,context=ctx)) as conn:
             def get(path, token):
@@ -354,7 +388,7 @@ class StorefrontTests(unittest.TestCase):
         server=self.start()
         for i in [1,2]:
             c=Client(server);c.request("/de");self.assertEqual(c.request("/api/auth/signup",{"email":f"person{i}@example.test","password":"same-password-value","name":"Private Name "+str(i)})[0],200)
-        with sqlite3.connect(server.data/"wa.sqlite") as db:
+        with sqlite3.connect(server.data/"rgl.sqlite") as db:
             rows=db.execute("select id,contact,password_hash from customer_accounts order by id").fetchall()
             self.assertNotEqual(rows[0][2],rows[1][2])
             self.assertNotEqual(json.loads(rows[0][1])["kem"],json.loads(rows[1][1])["kem"])
@@ -362,16 +396,16 @@ class StorefrontTests(unittest.TestCase):
         self.assertEqual(c.action("state")[0],500)
         server.close()
         subprocess.run([BIN,"keys","init",self.path/"wrong"],check=True,capture_output=True)
-        wrong=subprocess.run([BIN,"serve",SHOP,"--data",server.data],env={**server.env,"WA_KEY_DIR":str(self.path/"wrong")},capture_output=True,timeout=5)
+        wrong=subprocess.run([BIN,"serve",SHOP,"--data",server.data],env={**server.env,"RGL_KEY_DIR":str(self.path/"wrong")},capture_output=True,timeout=5)
         self.assertNotEqual(wrong.returncode,0)
-        missing=subprocess.run([BIN,"serve",SHOP,"--data",server.data],env={k:v for k,v in server.env.items() if k!="WA_KEY_DIR"},capture_output=True,timeout=5)
+        missing=subprocess.run([BIN,"serve",SHOP,"--data",server.data],env={k:v for k,v in server.env.items() if k!="RGL_KEY_DIR"},capture_output=True,timeout=5)
         self.assertNotEqual(missing.returncode,0)
 
     def test_https_hybrid_wss_and_no_downgrade(self):
         server=self.start(True);c=Client(server)
         status,_,headers=c.request("/de")
         self.assertEqual(status,200);self.assertIn("; Secure",headers["Set-Cookie"]);self.assertIn("HttpOnly",headers["Set-Cookie"])
-        cookie="wa_session="+next(iter(c.jar)).value
+        cookie="rgl_session="+next(iter(c.jar)).value
         ctx=ssl.create_default_context(cafile=str(server.cert))
         with socket.create_connection(("127.0.0.1",server.port)) as raw:
             with ctx.wrap_socket(raw,server_hostname="localhost") as tls:

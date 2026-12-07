@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace wa {
+namespace rgl {
 using Json = nlohmann::json;
 struct RequestError : std::runtime_error {
   int status;
@@ -45,4 +45,4 @@ Program compile(const std::string &source, const std::string &filename);
 Json invoke(const Program &, const std::string &target, const Json &args,
             Host host = {});
 std::string readText(const std::string &path, size_t limit = 2 * 1024 * 1024);
-} // namespace wa
+} // namespace rgl

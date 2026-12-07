@@ -1,8 +1,8 @@
-#include "formwerk.hpp"
+#include "storefront.hpp"
 #include <openssl/evp.h>
 #include <regex>
 
-namespace wa {
+namespace rgl {
 namespace {
 Json fieldSchema(const Json &rule) {
   const auto tag = rule.at(0).get<std::string>();
@@ -60,7 +60,7 @@ std::string decode64(const std::string &data) {
   raw.resize(n - (first == data.npos ? 0 : data.size() - first));
   return raw;
 }
-Json Formwerk::catalog(bool machine) const {
+Json Storefront::catalog(bool machine) const {
   Json list = Json::array();
   for (const auto &[name, op] : operations.items()) {
     Json props = Json::object(), required = Json::array();
@@ -91,7 +91,7 @@ Json Formwerk::catalog(bool machine) const {
   }
   return list;
 }
-Reply Formwerk::perform(const CustomerSession &me, const std::string &name,
+Reply Storefront::perform(const CustomerSession &me, const std::string &name,
                         const Json &value, bool secure, const std::string &peer,
                         const std::string *upload) {
   if (!operations.contains(name))
@@ -178,7 +178,7 @@ Reply Formwerk::perform(const CustomerSession &me, const std::string &name,
         fs::path(r.value.at("value").get<std::string>()).filename().string();
   return r;
 }
-std::string Formwerk::canonical(const std::string &alias) const {
+std::string Storefront::canonical(const std::string &alias) const {
   if (operations.contains(alias))
     return alias;
   for (const auto &[name, op] : operations.items())
@@ -186,4 +186,4 @@ std::string Formwerk::canonical(const std::string &alias) const {
       return name;
   throw RequestError(404, "missing");
 }
-} // namespace wa
+} // namespace rgl

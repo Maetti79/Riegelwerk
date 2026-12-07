@@ -6,9 +6,16 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-namespace wa {
+namespace rgl {
+// Operators can update their service environment independently of the executable.
+const char *settingEnvironment(const char *name) {
+  if (const char *current = std::getenv(name)) return current;
+  const std::string key(name);
+  if (!key.starts_with("RGL_")) return nullptr;
+  return std::getenv(("WA_" + key.substr(4)).c_str());
+}
 Json privateSettings() {
-  auto *path = getenv("WA_CONFIG");
+  auto *path = settingEnvironment("RGL_CONFIG");
   if (!path || !*path)
     return Json::object();
   int fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
@@ -45,7 +52,7 @@ void initSettings(const fs::path &path) {
       {"publicOrigin", ""},
       {"services", Json::object()},
       {"invoice",
-       {{"issuer", "WebAssembler Demo"},
+       {{"issuer", "Riegelwerk Demo"},
         {"address", ""},
         {"taxId", ""},
         {"currency", "EUR"}}},
@@ -79,4 +86,4 @@ std::string App::sessionIndex(const std::string &token) const {
     throw std::runtime_error("Session verification unavailable");
   return tokenHash(std::string(reinterpret_cast<char *>(bytes), len));
 }
-} // namespace wa
+} // namespace rgl

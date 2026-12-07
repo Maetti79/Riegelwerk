@@ -11,8 +11,8 @@ export function assetResponse(req, path, [type, base64, digest, length], immutab
     "Vary": "Accept-Encoding",
     "ETag": etag
   };
-  if (path === "/download/webassembler.zip")
-    headers["Content-Disposition"] = 'attachment; filename="webassembler.zip"';
+  if (path === "/download/riegelwerk.zip")
+    headers["Content-Disposition"] = 'attachment; filename="riegelwerk.zip"';
   const tags = req.headers.get("If-None-Match")?.trim() || "";
   if (tags === "*" || [...tags.matchAll(/(?:W\/)?"([^"]*)"/g)].some(match => match[1] === digest))
     return new Response(null, {status:304, headers});

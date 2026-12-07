@@ -43,9 +43,9 @@ export function elementRpc(msg, inspect) {
   const versions = ["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
   const capabilities = {tools:{}};
   switch (msg.method) {
-    case "server/discover": return reply({supportedVersions:versions,capabilities,serverInfo:{name:"webassembler-inspector",version:"1.0.0"}});
+    case "server/discover": return reply({supportedVersions:versions,capabilities,serverInfo:{name:"riegelwerk-inspector",version:"1.0.0"}});
     case "initialize": return reply({protocolVersion:versions.includes(params.protocolVersion) ? params.protocolVersion : versions[0],
-      capabilities,serverInfo:{name:"webassembler-inspector",version:"1.0.0"}});
+      capabilities,serverInfo:{name:"riegelwerk-inspector",version:"1.0.0"}});
     case "ping": return reply({});
     case "tools/list": return reply({tools:toolNames.map(name=>({name, description:operations[name].description,
       inputSchema:operations[name].inputSchema, annotations:{readOnlyHint:true,openWorldHint:false}}))});
