@@ -7,6 +7,22 @@ import json
 from playwright.sync_api import sync_playwright,expect
 from test_storefront import Client, Server
 
+def check_tour_spotlight(page):
+    target = page.locator(".filter-row.kit-highlight")
+    expect(target).to_be_visible()
+    bounds = target.bounding_box()
+    # Compare the same pixels at the same scroll position, with only the scrim toggled.
+    inside = {"x": round(bounds["x"] + 4), "y": round(bounds["y"] + 4), "width": 8, "height": 8}
+    outside = {"x": 1, "y": 1, "width": 8, "height": 8}
+    lit, dim = (page.screenshot(clip=area) for area in (inside, outside))
+    transparent = page.add_style_tag(content=".kit-tour::backdrop { background: transparent !important; }")
+    try:
+        assert page.screenshot(clip=inside) == lit, "The current target is dimmed"
+        assert page.screenshot(clip=outside) != dim, "The surroundings should be dimmed"
+    finally:
+        transparent.evaluate("(style) => style.remove()")
+
+
 def check_design(page, server):
     page.goto(server.origin + "/de")
     expect(page.locator(".hero h1")).to_be_visible()
@@ -62,6 +78,14 @@ def check_design(page, server):
             page.locator("#kit-drawer [data-section=feedback]").click()
             expect(page.locator("#kit-drawer")).to_be_hidden()
     page.goto(server.origin+"/de/kollektion?view=table")
+    page.locator("[data-shop-tour]").click()
+    page.locator(".kit-tour [data-demo=next]").click()
+    expect(page.locator(".kit-tour h3")).to_have_text("Kollektion")
+    check_tour_spotlight(page)
+    page.set_viewport_size({"width": 1280, "height": 850})
+    check_tour_spotlight(page)
+    page.keyboard.press("Escape")
+    expect(page.locator(".kit-highlight")).to_have_count(0)
     expect(page.locator(".table-product-photo").first).to_be_visible()
     page.locator(".collection .search-form input").fill("Ripple")
     page.locator(".collection .search-form button").click()

@@ -1,6 +1,6 @@
 // Run from the document head so both server-rendered and hydrated pages use the same palette.
 (() => {
-  const key = "blocksign-theme";
+  const key = "webassembler-theme";
   const media = matchMedia("(prefers-color-scheme: dark)");
   function apply() {
     let saved;

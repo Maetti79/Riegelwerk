@@ -73,7 +73,7 @@ export function installUI() {
     if (b.hasAttribute("data-wa-theme")) {
       const theme = root.dataset.theme === "dark" ? "light" : "dark";
       root.dataset.theme = theme;
-      try { localStorage.setItem("blocksign-theme",theme); } catch {}
+      try { localStorage.setItem("webassembler-theme",theme); } catch {}
     }
     if (b.matches('[role="tab"]') && b.closest("[data-wa-tabs]")) selectTab(b);
     const group = b.closest("[data-wa-segmented]");
@@ -145,11 +145,30 @@ export function startTour(steps, lang, trigger) {
   const back=button(de?"Zurück":"Back","outline"),next=button("","confirm"),close=button(de?"Schließen":"Close","ghost");
   next.dataset.demo="next";
   let index=0;
+  let frame;
+  let lastHole;
+  let padding;
+  function followTarget() {
+    if (!dialog.open) return;
+    const rect = available[index].target.getBoundingClientRect();
+    const left = rect.left - padding, right = rect.right + padding;
+    const top = rect.top - padding, bottom = rect.bottom + padding;
+    const hole = `${left}px ${top}px, ${right}px ${top}px, ${right}px ${bottom}px, ${left}px ${bottom}px, ${left}px ${top}px`;
+    if (hole !== lastHole) {
+      dialog.style.setProperty("--wa-tour-hole", hole);
+      lastHole = hole;
+    }
+    frame = requestAnimationFrame(followTarget);
+  }
   function show(i) {
     available[index].target.classList.remove("kit-highlight");
     index=i;
     const step=available[index];
     step.target.classList.add("kit-highlight");step.target.scrollIntoView({block:"center",behavior:"instant"});
+    const style = getComputedStyle(step.target);
+    padding = Math.max(0, parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth));
+    cancelAnimationFrame(frame);
+    followTarget();
     count.textContent=(index+1)+" / "+available.length;
     title.textContent=step.title;desc.textContent=step.text;
     back.disabled=index===0;next.textContent=index===available.length-1?(de?"Fertig":"Finish"):(de?"Weiter":"Next");
@@ -157,7 +176,12 @@ export function startTour(steps, lang, trigger) {
   }
   back.onclick=()=>show(index-1);next.onclick=()=>index===available.length-1?dialog.close():show(index+1);
   close.onclick=()=>dialog.close();
-  dialog.addEventListener("close",()=>{available[index].target.classList.remove("kit-highlight");dialog.remove();if(trigger?.isConnected) trigger.focus();},{once:true});
+  dialog.addEventListener("close",()=>{
+    cancelAnimationFrame(frame);
+    available[index].target.classList.remove("kit-highlight");
+    dialog.remove();
+    if (trigger?.isConnected) trigger.focus();
+  },{once:true});
   dialog.append(count,title,desc,buttons);document.body.append(dialog);dialog.showModal();show(0);
   return ()=>{if(dialog.open)dialog.close();};
 }

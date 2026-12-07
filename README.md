@@ -2,7 +2,7 @@
 
 WebAssembler führt eine eigene Sprache für Webanwendungen aus. Der native Linux-Server ist ein C++20-Programm. Ein Aufruf von `wa serve` öffnet den HTTP-Port, lädt die registrierten `.wa`-Dateien und startet den Job-Runner. Der Browser erhält zunächst HTML und CSS und kann danach benannte Aktionen über WebSocket oder HTTP auslösen.
 
-## Formwerk nativ starten
+## WebAssembler-Shop nativ starten
 
 Der vollständige Referenzshop läuft im C++-Prozess. Kundenkonten mit optionalem Passkey, Warenkorb, Bestellung, Rechnung, SMTP-Jobs und Layout-Editor verwenden SQLite. Frontend, API und MCP teilen sich die benannten Shop-Aktionen. Ein Gast kann einkaufen und muss sich vor dem Bestellen anmelden oder registrieren.
 
@@ -20,7 +20,7 @@ Shop unter `/de` und `/en`, Komponenten unter `/de/komponenten` und `/en/compone
 
 [API und MCP](docs/actions.md) · [TLS, Dateisandbox, Schlüssel und SMTP](docs/operations.md) · [Sprache und Editor](docs/language.md) · [Demo-Shop](https://formwerk-webassembler.maetti79.chatgpt.site/de) · [Komponenten im Shop](https://formwerk-webassembler.maetti79.chatgpt.site/de/komponenten) · [Komponenten für eigene WA-Anwendungen](docs/components.md)
 
-## Formwerk mit dem Worker-Adapter starten
+## WebAssembler-Shop mit dem Worker-Adapter starten
 
 Der frühere Worker-Adapter bleibt als Vergleichsimplementierung vorhanden. Dieser Entwicklungsweg verwendet Node.
 
@@ -83,4 +83,4 @@ Mit `WA_LIVE` laufen die WebSockets des Worker-Shops in einem gemeinsamen Durabl
 
 ## Lizenz
 
-WebAssembler und die Formwerk-Beispielanwendung stehen unter der [MIT-Lizenz](LICENSE).
+WebAssembler und der Demo-Shop stehen unter der [MIT-Lizenz](LICENSE).

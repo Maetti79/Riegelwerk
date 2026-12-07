@@ -40,7 +40,7 @@ Der native Endpunkt `POST /mcp` beherrscht JSON-RPC-Initialisierung, `ping`, `to
 Für Desktop-Clients startet das gleiche Binary einen lokalen stdio-Client. Er verbindet sich mit dem Shop, behält Cookies im Speicher und prüft bei HTTPS das Zertifikat. Beispielkonfiguration:
 
 ```json
-{"mcpServers":{"formwerk":{"command":"/opt/webassembler/build/wa","args":["mcp","https://shop.example.org"]}}}
+{"mcpServers":{"webassembler":{"command":"/opt/webassembler/build/wa","args":["mcp","https://shop.example.org"]}}}
 ```
 
 Die beiden Secrets `WA_MCP_EMAIL` und `WA_MCP_PASSWORD` im Prozesskontext dieses Clients hinterlegen. Erst der ausdrückliche Aufruf von `account.register` (Argument `name`), `account.login` oder `passkey.enroll` sendet sie im TLS-geschützten Authorization-Header. Gäste können ohne Zugangsdaten beginnen. Ein direkter HTTP-MCP-Client benötigt für einen mehrstufigen Einkauf einen Cookie-Speicher oder eine zuvor ausgestellte Shop-Sitzung. Ein MCP-Host mit ausschließlicher OAuth-Unterstützung benötigt eine gesonderte OAuth-Anbindung. Der integrierte stdio-Client funktioniert ohne Node.

@@ -33,6 +33,3 @@ export const glyph = Object.freeze({
   check: "✓",
   minus: "−"
 });
-export function brandMark() {
-  return '<svg viewBox="0 0 36 36" class="brand-mark" aria-hidden="true" fill="currentColor"><path d="M2 32V4h10v28zm12-28h20L14 17zm0 15h15L14 30z"/></svg>';
-}

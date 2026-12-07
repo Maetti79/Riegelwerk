@@ -608,8 +608,8 @@
     "en": "Information for this demo store"
   },
   "imprintBody": {
-    "de": "Formwerk ist eine illustrative Shopmarke für die WebAssembler-Referenzanwendung. Dieser Shop bietet keine Waren zum Verkauf an. Vor einem öffentlichen Verkaufsstart müssen Betreibername, ladungsfähige Anschrift und Kontaktangaben ergänzt werden.",
-    "en": "Formwerk is an illustrative brand for the WebAssembler reference application. This shop does not offer goods for sale. Operator identity, postal address and contact information must be supplied before a commercial launch."
+    "de": "Dies ist der Demo-Shop von WebAssembler. Dieser Shop bietet keine Waren zum Verkauf an. Vor einem öffentlichen Verkaufsstart müssen Betreibername, ladungsfähige Anschrift und Kontaktangaben ergänzt werden.",
+    "en": "This is the WebAssembler demo shop. This shop does not offer goods for sale. Operator identity, postal address and contact information must be supplied before a commercial launch."
   },
   "termsBody": {
     "de": "Bestellungen dienen ausschließlich dem Test des Bestellablaufs. Es findet keine Zahlung oder Lieferung statt. Preise und Produktdaten sind Beispieldaten.",
