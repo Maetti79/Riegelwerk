@@ -21,5 +21,6 @@ Die [README des Projekts](../README.de.md) erklärt, wie du den Referenzshop sta
 | Syntax, Hostoperationen und Live-Nachrichten des Workers nachschlagen | [Worker-Referenz](reference.de.md) |
 | Browserübertragung und Serverdurchsatz vergleichen | [Messbericht zu Cache und Transport](performance.de.md) |
 | Den Test mit 250 Produkten und 2.000 Käufern wiederholen | [Testbericht](shop-scale.de.md) · [Test ausführen](../benchmarks/shop-scale/README.de.md) |
+| Rechte von Gästen, Kunden und Administratoren prüfen | [Testbericht zu Shop-Berechtigungen](role-tests.de.md) |
 | Mit einem KI-Agenten eine Aktion ändern | [Arbeitsregeln im Repository](../AGENTS.de.md) |
 | Ein Sicherheitsproblem vertraulich melden | [Meldeweg und Kontakt](../SECURITY.de.md) |

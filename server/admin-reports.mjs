@@ -46,7 +46,11 @@ const profileName = "json_extract(p.data, '$.name')";
 const profileEmail = "json_extract(p.data, '$.email')";
 const cents = "CAST(json_extract(o.data, '$.total') AS INTEGER)";
 
+const orderCurrency = "coalesce(json_extract(o.data,'$.currency'),'EUR')";
+
 async function dashboard(db, input) {
+  const currency = textField(input,"currency",3) || "EUR";
+  if (!["EUR","USD"].includes(currency)) fail("field.currency");
   const from = dateField(input, "from"), to = dateField(input, "to");
   const q = textField(input, "q", 120), status = textField(input, "status", 16);
   const customerId = textField(input, "customerId", 160), page = pageNumber(input);
@@ -55,7 +59,7 @@ async function dashboard(db, input) {
   const days = from && to ? (Date.parse(to) - Date.parse(from)) / dayMs + 1 : Infinity;
   const interval = days <= 93 ? "day" : "month";
   const bucket = interval === "day" ? "substr(created,1,10)" : "substr(created,1,7) || '-01'";
-  const clauses = [], values = [];
+  const clauses = [orderCurrency + " = ?"], values = [currency];
   if (from) { clauses.push("o.created >= ?"); values.push(from); }
   if (to && to !== "9999-12-31") {
     clauses.push("o.created < ?");
@@ -86,7 +90,7 @@ async function dashboard(db, input) {
   const {n, revenue, buyers} = result;
   const countsByStatus = new Map(JSON.parse(result.statuses).map(s => [s.status, s.count]));
   return {
-    filters:{from, to, status, q, page, customerId}, interval,
+    filters:{from, to, status, q, page, customerId, currency}, interval,
     kpis:{orders:n, revenue, buyers, average:n ? Math.round(revenue / n) : 0},
     trend:JSON.parse(result.trend),
     statuses:statuses.map(s => ({status:s, count:countsByStatus.get(s) || 0})),
@@ -100,7 +104,9 @@ function directory(single) {
   const owner = single ? "= (SELECT owner FROM target)" : "GLOB 'u:*'";
   return `WITH ${single ? "target AS (SELECT ? AS owner)," : ""}
     totals AS (
-      SELECT o.customer AS owner, count(*) AS orders, sum(${cents}) AS revenue
+      SELECT o.customer AS owner, count(*) AS orders,
+        sum(CASE WHEN ${orderCurrency}='EUR' THEN ${cents} ELSE 0 END) AS revenue,
+        sum(CASE WHEN ${orderCurrency}='USD' THEN ${cents} ELSE 0 END) AS usd
       FROM orders o WHERE o.customer ${owner} GROUP BY o.customer
     ), owners AS (
       SELECT id AS owner FROM profiles WHERE id ${owner} UNION SELECT owner FROM totals
@@ -108,41 +114,45 @@ function directory(single) {
       SELECT substr(k.owner,3) AS id,
              coalesce(nullif(${profileName},''), json_extract(last.data,'$.name'),'') AS name,
              coalesce(nullif(${profileEmail},''), json_extract(last.data,'$.email'),'') AS email,
-             coalesce(t.orders,0) AS orders, coalesce(t.revenue,0) AS revenue
+             coalesce(t.orders,0) AS orders, coalesce(t.revenue,0) AS revenue,coalesce(t.usd,0) AS usd
       FROM owners k LEFT JOIN totals t ON t.owner=k.owner LEFT JOIN profiles p ON p.id=k.owner
       LEFT JOIN orders last ON last.id=CASE WHEN coalesce(${profileName},'')='' OR coalesce(${profileEmail},'')=''
         THEN (SELECT o.id FROM orders o WHERE o.customer=k.owner ORDER BY o.created DESC, o.id DESC LIMIT 1) END
     )`;
 }
 
+function amountsByCurrency({usd,...row}) {
+  return {...row,revenueByCurrency:{EUR:row.revenue,USD:usd}};
+}
+
 async function customers(db, input) {
   const q = textField(input, "q", 120), page = pageNumber(input);
   const where = q ? "WHERE " + contains(["id","name","email"]) : "";
   const args = q ? [q.toLowerCase()] : [];
-  const rows = rowArray(["id","name","email","orders","revenue"],
+  const rows = rowArray(["id","name","email","orders","revenue","usd"],
     "SELECT * FROM matched ORDER BY id LIMIT ? OFFSET ?");
   const result = await db.prepare(`${directory(false)},
     matched AS (SELECT * FROM directory ${where})
     SELECT count(*) AS n, ${rows} AS rows FROM matched
   `).bind(...args, pageSize, (page - 1) * pageSize).first();
-  return {rows:JSON.parse(result.rows), count:result.n, page, pageSize, filters:{q, page}};
+  return {rows:JSON.parse(result.rows).map(amountsByCurrency), count:result.n, page, pageSize, filters:{q, page}};
 }
 
 async function customerDetail(db, id) {
-  const recent = rowArray(["id","created","status","total"],
-    `SELECT o.id, o.created, o.status, ${cents} AS total
+  const recent = rowArray(["id","created","status","total","currency"],
+    `SELECT o.id, o.created, o.status, ${orderCurrency} AS currency, ${cents} AS total
      FROM orders o WHERE o.customer=(SELECT owner FROM target)
      ORDER BY o.created DESC, o.id DESC LIMIT 10`);
   const row = await db.prepare(`${directory(true)}
-    SELECT id, name, email, orders, revenue, ${recent} AS recent FROM directory
+    SELECT id, name, email, orders, revenue, usd, ${recent} AS recent FROM directory
   `).bind("u:" + id).first();
   if (!row) fail("missing", 404);
-  return {...row, recent:JSON.parse(row.recent)};
+  return {...amountsByCurrency(row), recent:JSON.parse(row.recent)};
 }
 
 async function orderDetail(db, id) {
   const row = await db.prepare(`
-    SELECT id, created, status, ${cents} AS total,
+    SELECT id, created, status, ${cents} AS total, ${orderCurrency} AS currency,
            CASE WHEN customer GLOB 'u:*' THEN substr(customer,3) ELSE '' END AS customerId,
            ${saleName} AS name, ${saleEmail} AS email,
            json_extract(data,'$.street') AS street, json_extract(data,'$.postal') AS postal,

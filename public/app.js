@@ -4,7 +4,6 @@ import {installInspector} from "./inspector.js";
 import {checkoutMode, commerceText, internalReturn, quoteRows, validQuote} from "./shop/commerce.js";
 import {productInput} from "./shop/admin.js";
 import {installConsent, rememberLanguage} from "./shop/consent.js";
-import {passkeyClient} from "./passkeys.js";
 import { view, designVars } from "./views.js";
 import { router } from "../framework/router.mjs";
 import { channel, busyGuard, openWindow } from "../framework/client.js";
@@ -42,6 +41,7 @@ function message(e) {
   if (["shippingCountry","countryUnavailable"].includes(code)) return commerceText(ctx.route.lang,"checkoutCountry");
   if (code==="checkoutClosed" || code==="merchantIncomplete") return commerceText(ctx.route.lang,"setup");
   if (code==="quoteChanged") return commerceText(ctx.route.lang,"quoteChanged");
+  if (["passkeyDirect","passkeyHttps","passkeyPolicy","passkeyUnsupported","passkeyIncomplete","passkeyDuplicate"].includes(code)) return ui.t(code);
   if (code.startsWith("field.")) {
     const key = code.slice(6);
     return ui.t("errField", {
@@ -172,6 +172,12 @@ function mountDemo() {
     });
   }
 }
+const passkeyModule = () => import("./passkeys.js");
+function mountAccountKeys() {
+  if (ctx.route.name === "account") {
+    void passkeyModule().then(({mountPasskeyControls}) => mountPasskeyControls(root, ui.t)).catch(failure);
+  }
+}
 function render() {
   closeShopTour?.();
   unmountDemo();
@@ -182,6 +188,7 @@ function render() {
   variables(ctx.state.design);
   root.innerHTML = ui.header() + '<main id="main" tabindex="-1">' + ui.content() + '</main>' + ui.footer();
   installUI();
+  mountAccountKeys();
   mountDemo();
   void mountAdmin();
   installConsent(ctx.route.lang);
@@ -346,9 +353,12 @@ function run(task) {
 }
 let activeQuote, quoteVersion = 0;
 function quoteInput(form) {
-  return {currency:ui.currency, voucher:form.elements.voucher.value.trim(),country:form.elements.country.value};
+  const input = {currency:ui.currency, voucher:form.elements.voucher.value.trim()};
+  if (form.elements.country) input.country = form.elements.country.value;
+  return input;
 }
 function submitLabel(quote) {
+  if (!ctx.native) return ui.t("demoPay");
   if (quote?.discount > 0 && quote.total === 0) return commerceText(ctx.route.lang,"paidVoucher");
   return checkoutMode(ctx) === "live" ? commerceText(ctx.route.lang,"pay") : ui.t(ctx.state.stripeMode?"stripeContinue":"demoPay");
 }
@@ -383,9 +393,35 @@ async function requestQuote(form) {
     if (version === quoteVersion && form.isConnected) form.querySelector("[data-quote]").disabled = false;
   }
 }
+async function useDemoVoucher(button) {
+  const form = button.form;
+  const balance = form.querySelector("[data-demo-balance]");
+  const currency = ui.currency;
+  button.disabled = true;
+  balance.textContent = "";
+  invalidateQuote(form,true);
+  const version = quoteVersion;
+  try {
+    const voucher = await call("demo.voucher",{currency});
+    if (version !== quoteVersion || !form.isConnected) return;
+    if (voucher?.currency !== currency || typeof voucher.code !== "string" || !voucher.code.trim() || voucher.code.length > 80 ||
+        !Number.isSafeInteger(voucher.remaining) || voucher.remaining < 0) throw Error("voucherInvalid");
+    form.elements.voucher.value = voucher.remaining ? voucher.code : "";
+    balance.textContent = voucher.remaining ? commerceText(ctx.route.lang,"demoBalance") + " · " + ui.money(voucher.remaining,currency) :
+      commerceText(ctx.route.lang,"demoSpent");
+    await requestQuote(form);
+  } catch (error) {
+    if (version === quoteVersion && form.isConnected) {
+      invalidateQuote(form);
+      failure(error);
+    }
+  } finally {
+    button.disabled = false;
+  }
+}
 async function mountCheckout() {
   const form = root.querySelector("form[data-form=checkout]");
-  if (form && ctx.native) await requestQuote(form);
+  if (form) await requestQuote(form);
   else { ++quoteVersion; activeQuote = undefined; }
 }
 function addressValues(values,prefix) {
@@ -435,6 +471,7 @@ document.addEventListener("click", e => {
   if (b.hasAttribute("data-edit")) return modal("edit", ui.productForm(ctx.management.products.find(p => p.id === b.dataset.edit)), true);
   if (b.dataset.payOrder) return run(() => payOrder(b.dataset.payOrder));
   if (b.hasAttribute("data-payment-refresh")) return run(refresh);
+  if (b.hasAttribute("data-demo-voucher")) return void useDemoVoucher(b);
   if (b.hasAttribute("data-quote")) return void requestQuote(b.closest("form"));
   if(b.dataset.invoice)return run(async()=>{await call("invoice.email",{id:b.dataset.invoice});notify(ui.t("emailQueued"));});
   switch (b.dataset.act) {
@@ -450,6 +487,7 @@ document.addEventListener("click", e => {
       });
     case "confirmPasskey": return run(async () => {
       const ticket = location.hash.slice(1);
+      const {passkeyClient} = await passkeyModule();
       await passkeyClient().confirm(ticket);
       if ((passkeyTicket || sessionValue("rgl-passkey-ticket")) === ticket) {
         await passkeyClient().complete(ticket);
@@ -492,7 +530,11 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => {
   const checkout = e.target.closest("form[data-form=checkout]");
-  if (checkout && e.target.name === "voucher") invalidateQuote(checkout);
+  if (checkout && e.target.name === "voucher") {
+    const balance = checkout.querySelector("[data-demo-balance]");
+    if (balance) balance.textContent = "";
+    invalidateQuote(checkout);
+  }
   const f = e.target.closest('[data-form="design"]');
   if (f && f.checkValidity()) {
     const d = theme(f);
@@ -593,7 +635,10 @@ document.addEventListener("submit", e => {
     return;
   }
   return run(async () => {
-    if(mode==="passkey"){await passkeyClient().enroll(v.password);f.reset();notify(ui.t("saved"));return;}
+    if(mode==="passkey"){
+      const {passkeyClient} = await passkeyModule();
+      await passkeyClient().enroll(v.password);f.reset();notify(ui.t("saved"));return;
+    }
     if(ctx.native && (mode==="signup" || mode==="login")){
       const res=await fetch("/api/v1/actions/"+(mode==="signup"?"account.register":"account.login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(v)});
       if (!res.ok) {
@@ -623,13 +668,18 @@ document.addEventListener("submit", e => {
         await requestQuote(f);
         return;
       }
-      const shipping = addressValues(v,"");
-      const billing = f.elements.sameBilling.checked ? shipping : addressValues(v,"billing.");
-      const expectedTotal = activeQuote.quote.total;
+      const order = {currency:current.currency,lang:ctx.route.lang,voucher:current.voucher,
+        expectedTotal:activeQuote.quote.total,terms:f.elements.terms.checked,key:checkoutKey};
+      if (ctx.native) {
+        const shipping = addressValues(v,"");
+        const billing = f.elements.sameBilling.checked ? shipping : addressValues(v,"billing.");
+        Object.assign(order,shipping,{email:v.email,billing});
+      } else {
+        order.demo = true;
+      }
       let answer;
       try {
-        answer = await call("checkout", {...shipping,email:v.email,billing,terms:f.elements.terms.checked,
-          currency:current.currency,lang:ctx.route.lang,voucher:current.voucher,expectedTotal,key:checkoutKey});
+        answer = await call("checkout",order);
       } catch (error) {
         if (["cartChanged","quoteChanged","voucherInvalid"].includes(error.message)) await requestQuote(f);
         throw error;
@@ -637,7 +687,7 @@ document.addEventListener("submit", e => {
       checkoutKey = crypto.randomUUID();
       if (!ctx.scoped) await refresh();
       await navigate(ui.L("receipt", answer.id));
-      if (answer.paymentRequired) await payOrder(answer.id);
+      if (ctx.native && answer.paymentRequired) await payOrder(answer.id);
     } else if (mode === "addresses") {
       const shipping = addressValues(v,"shipping.");
       const billing = f.elements.sameBilling.checked ? shipping : addressValues(v,"billing.");
@@ -666,7 +716,14 @@ document.addEventListener("submit", e => {
 });
 addEventListener("popstate", () => navigate(location.href, false));
 syncLocation();
-if(ctx.native)render();else {mountDemo();void mountAdmin();installConsent(ctx.route.lang);}
+if (ctx.native) render();
+else {
+  mountAccountKeys();
+  mountDemo();
+  void mountAdmin();
+  installConsent(ctx.route.lang);
+  void mountCheckout();
+}
 wire.watch(ctx.state.revision);
 variables(ctx.state.design);
 watches();

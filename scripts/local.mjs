@@ -37,7 +37,7 @@ function allowDev(req, upgrade = false) {
 }
 env.RGL_ACCESS_ISSUER = (process.env.RGL_ACCESS_ISSUER ?? process.env.WA_ACCESS_ISSUER);
 env.RGL_ACCESS_AUD = (process.env.RGL_ACCESS_AUD ?? process.env.WA_ACCESS_AUD);
-for (const name of ["RGL_PUBLIC_ORIGIN","RGL_SEO_ORIGIN","RGL_SEO_INDEX","RGL_SEO_OFFERS"])
+for (const name of ["RGL_PROFILE_KEY","RGL_PUBLIC_ORIGIN","RGL_SEO_ORIGIN","RGL_SEO_INDEX","RGL_SEO_OFFERS"])
   if (process.env[name]) env[name] = process.env[name];
 const principal = req => devMail ? {id: "local-" + devMail, email: devMail} : accessIdentity(req, env);
 function requestFrom(req, body) {

@@ -141,6 +141,7 @@ std::string Storefront::executePage(const Json &ctx,
   // Legal and sign-in destinations remain reachable before the interactive shell loads.
   std::string footer = "<footer class=\"footer\"><nav class=\"wrap footer-links\">";
   for (const char *key : {"catalog","account","imprint","terms","privacy","cookies","developers","admin"}) {
+    if (name == "account" && std::string_view(key) == "admin") continue;
     const auto href = seo::pathFor(routes,key,lang);
     if (!href.empty()) footer += "<a href=\""+esc(href)+"\">"+esc(shopLocale::text(messages.at(key),lang,key))+"</a> ";
   }

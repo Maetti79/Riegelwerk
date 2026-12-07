@@ -41,6 +41,7 @@ Die einmalige Initialisierung erzeugt ein zufälliges 256-Bit-`appSecret`. Ergä
 | `appSecret` | Schützt den Index der Sitzungstoken per HMAC. Ein Wechsel meldet bestehende Sitzungen ab. |
 | `services` | Benannte externe API-Dienste mit `base` und optionalen festen `headers`, einschließlich vertraulicher Zugangsdaten |
 | `smtp` | `null` deaktiviert den Versand. Unterstützt `url`, `from`, `username`, `password` und optional `caFile`. Beispielschema unten. |
+| `stripe` | `null` für Demobestellungen. Für Kartenzahlungen setze `mode`, `secretKey` und `webhookSecret`. [Stripe einrichten und testen](payments.de.md) |
 | `invoice` | `issuer`, `address`, `taxId`. Betrag in der Bestellwährung, Verkäuferdaten und Positionen werden bei Bestellung festgehalten. |
 
 ```json

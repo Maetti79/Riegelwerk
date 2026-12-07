@@ -32,7 +32,10 @@ const adminActions = new Map([
   ["admin.dashboard","dashboard"],["admin.customers","customers"],["admin.customer","customerDetail"],
   ["admin.order","orderDetail"],["admin.products","adminProducts"]
 ]);
-const actions = new Set(["state", "cart", "checkout", "register", "admin", "product", "design", "orderStatus", "exportCatalog", "jobStatus", "dashboard", "customers", "orderDetail", "customerDetail", "adminProducts"]);
+const actions = new Set(["state", "cart", "checkout", "register", "admin", "product", "design", "orderStatus", "exportCatalog", "jobStatus", "dashboard", "customers", "orderDetail", "customerDetail", "adminProducts", "demo.voucher", "checkout.quote", "profile.addresses"]);
+export const hostedActionNames = () => [...actions];
+export const hostedApiAliases = () => [...adminActions.keys()];
+const commerceMethods = new Map([["demo.voucher","demoVoucher"],["checkout.quote","quote"],["profile.addresses","addresses"]]);
 const json = (value, status = 200) => Response.json(value, {
   status,
   headers: {
@@ -126,7 +129,8 @@ async function invokeAction(env, who, name, input, onJobs, listeners) {
       return job;
     }
   });
-  const value = await shop.call(name, ["state", "admin"].includes(name) ? [] : [input]);
+  const method = name === "checkout" && input?.demo === true ? "demoOrder" : (commerceMethods.get(name) ?? name);
+  const value = await shop.call(method, ["state", "admin"].includes(name) ? [] : [input]);
   if (jobsUsed) {
     const work = queue.drain();
     if (onJobs) onJobs(work);
@@ -301,7 +305,8 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
     }
     const who = ident(req, principal);
     if(who.id)who.deviceProof=await deviceProof(req);
-    const trustedKeys=keyOrigin(req,siteSeo?.origin || env.RGL_PUBLIC_ORIGIN || env.WA_PUBLIC_ORIGIN || env.RGL_SEO_ORIGIN);
+    const passkeyOrigin=keyOrigin(siteSeo?.origin || env.RGL_PUBLIC_ORIGIN || env.WA_PUBLIC_ORIGIN || env.RGL_SEO_ORIGIN);
+    const trustedKeys=passkeyOrigin===url.origin ? passkeyOrigin : "";
     if(path.startsWith("/api/account/keys/")) {
       if(req.method!=="POST")return json({error:"method"},405);
       const parts=path.split("/");
@@ -432,8 +437,9 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
       return new Response(null,{status:303,headers:{Location:routes.link("account",route.lang)+"?next="+route.name,"Cache-Control":"private, no-store"}});
     }
     const page = await shop.page(route,query,shopMessages);
-    if(route.name==="account" && who.id && trustedKeys){
-      page.state.hostedKeys=shop.keys;
+    if(route.name==="account" && passkeyOrigin){
+      page.state.passkeyOrigin=passkeyOrigin;
+      if(who.id && trustedKeys)page.state.hostedKeys=shop.keys;
     }
     const state = page.state;
     let status = page.status;

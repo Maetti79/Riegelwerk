@@ -218,9 +218,9 @@ function invoiceLink(order, v) {
   return `<a class="under" href="/api/invoices/${encodeURIComponent(order.id)}.pdf" download>${v.t("invoicePdf")}</a>`;
 }
 
-export function renderAdminOrders(model, lang, t, section = "overview", native = false) {
+export function renderAdminOrders(model, lang, t, section = "overview", showCurrency = false) {
   const v = labels(lang,t,model.filters?.currency || model.currency);
-  const filters = orderFilters(model.filters || {},v,native);
+  const filters = orderFilters(model.filters || {},v,showCurrency);
   const figures = kpis(model.kpis,v) + `<div class="rgl-dash-charts">${trendChart(model,v)}${statusChart(model.statuses,v)}</div>`;
   let report = "";
   if (section === "invoices") {

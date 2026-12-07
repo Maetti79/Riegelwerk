@@ -47,6 +47,7 @@ Initialization generates a random 256-bit `appSecret`. Complete the private JSON
 | `appSecret` | Keys the HMAC index for session tokens. Replacing it signs out existing sessions. |
 | `services` | Named external APIs with a `base` URL and optional fixed `headers`, including credentials |
 | `smtp` | Set to `null` to disable mail. Accepts `url`, `from`, `username`, `password` and an optional `caFile`. |
+| `stripe` | `null` for demo orders. For card payments set `mode`, `secretKey` and `webhookSecret`. [Configure and test Stripe](payments.md) |
 | `invoice` | `issuer`, `address` and `taxId`. The order captures the amount in the order currency, seller details and line items. |
 
 ```json

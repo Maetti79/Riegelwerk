@@ -21,5 +21,6 @@ Start with the [repository README](../README.md) to run the reference shop. Use 
 | Look up Worker syntax, host operations and live messages | [Worker reference](reference.md) |
 | Compare browser payloads and native server throughput | [Caching and transport benchmark](performance.md) |
 | Reproduce the 250-product, 2,000-buyer test | [Scale test report](shop-scale.md) · [Run the benchmark](../benchmarks/shop-scale/README.md) |
+| Check what guests, customers and administrators can do | [Action authorization test report](role-tests.md) |
 | Change an action with an AI coding agent | [Repository working rules](../AGENTS.md) |
 | Report a security issue privately | [Security policy and contact](../SECURITY.md) |
