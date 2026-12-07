@@ -356,6 +356,7 @@ function invalidateQuote(form, pending = false) {
   activeQuote = undefined;
   ++quoteVersion;
   form.querySelector("[data-place]").disabled = true;
+  form.querySelector("[data-quote]").disabled = pending;
   const summary = root.querySelector("[data-quote-summary]");
   if (summary) summary.textContent = commerceText(ctx.route.lang,pending ? "quotePending":"review");
 }
@@ -378,6 +379,8 @@ async function requestQuote(form) {
       invalidateQuote(form);
       failure(error);
     }
+  } finally {
+    if (version === quoteVersion && form.isConnected) form.querySelector("[data-quote]").disabled = false;
   }
 }
 async function mountCheckout() {
@@ -432,7 +435,7 @@ document.addEventListener("click", e => {
   if (b.hasAttribute("data-edit")) return modal("edit", ui.productForm(ctx.management.products.find(p => p.id === b.dataset.edit)), true);
   if (b.dataset.payOrder) return run(() => payOrder(b.dataset.payOrder));
   if (b.hasAttribute("data-payment-refresh")) return run(refresh);
-  if (b.hasAttribute("data-quote")) return run(()=>requestQuote(b.closest("form")));
+  if (b.hasAttribute("data-quote")) return void requestQuote(b.closest("form"));
   if(b.dataset.invoice)return run(async()=>{await call("invoice.email",{id:b.dataset.invoice});notify(ui.t("emailQueued"));});
   switch (b.dataset.act) {
     case "enrollHostedKey":

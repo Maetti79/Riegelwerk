@@ -53,6 +53,16 @@ def checkout_with_voucher(browser, server):
     expect(page.locator('.detail-price')).to_contain_text('$')
     page.locator('[data-form=add] button').click()
     expect(page.locator('[data-bind="cart.count"]')).to_have_text('1')
+    # On an HTTP fallback connection, deliver an earlier quote after its replacement.
+    delayed = []
+    page.add_init_script("window.WebSocket = class { constructor() { throw new Error('WebSocket unavailable'); } };")
+    def delay_quote(route):
+        body = route.request.post_data_json
+        if body.get("name") == "checkout.quote" and body["input"].get("voucher") == "DELAYED-EXAMPLE":
+            delayed.append(route)
+        else:
+            route.continue_()
+    page.route("**/api/action", delay_quote)
     page.goto(server.origin+'/fr/paiement')
     checkout=page.locator('form[data-form=checkout]')
     expect(checkout.locator('[name=street]')).to_have_value(addr['street'])
@@ -61,11 +71,20 @@ def checkout_with_voucher(browser, server):
     code=checkout.locator('[name=voucher]')
     code.fill('INVALID-EXAMPLE')
     checkout.locator('[data-quote]').click()
+    expect(checkout.locator('[data-error]')).to_be_visible()
     expect(checkout.locator('[data-place]')).to_be_disabled()
+    code.fill('DELAYED-EXAMPLE')
+    checkout.locator('[data-quote]').click()
+    expect(checkout.locator('[data-quote]')).to_be_disabled()
     code.fill(gift)
     checkout.locator('[data-quote]').click()
     expect(page.locator('[data-quote-summary] .total b').last).to_contain_text('0,00')
     expect(checkout.locator('[data-place]')).to_be_enabled()
+    assert len(delayed) == 1
+    with page.expect_response(lambda response: response.request == delayed[0].request):
+        delayed[0].continue_()
+    expect(checkout.locator('[data-place]')).to_be_enabled()
+    expect(checkout.locator('[data-error]')).to_have_count(0)
     checkout.locator('[name=terms]').check()
     checkout.locator('[data-place]').click()
     page.wait_for_url('**/fr/commande/*')
