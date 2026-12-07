@@ -1,6 +1,6 @@
 <h1><a href="public/riegelwerk-logo.svg"><img src="public/riegelwerk-logo.svg" width="292" alt="Riegelwerk"></a></h1>
 
-**English** · [Deutsch](README.de.md) · [All guides](docs/README.md) · [Migration guide](docs/upgrade.md)
+**English** · [Deutsch](README.de.md) · [All guides](docs/README.md) · [Migration guide](docs/upgrade.md) · [Contribute](CONTRIBUTER.md)
 
 Riegelwerk is an **AI-first web framework** with its own `.rgl` language and native C++20 server. Developers decide which operations an application may perform. An AI coding agent can locate and edit one action that the browser, HTTP clients and MCP agents all use.
 

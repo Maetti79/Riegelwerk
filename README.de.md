@@ -1,6 +1,6 @@
 <h1><a href="public/riegelwerk-logo.svg"><img src="public/riegelwerk-logo.svg" width="292" alt="Riegelwerk"></a></h1>
 
-[English](README.md) · **Deutsch** · [Alle Handbücher](docs/README.de.md) · [Migrationsanleitung](docs/upgrade.de.md)
+[English](README.md) · **Deutsch** · [Alle Handbücher](docs/README.de.md) · [Migrationsanleitung](docs/upgrade.de.md) · [Mitwirken](CONTRIBUTER.md#deutsch)
 
 Riegelwerk ist ein **KI-first-Webframework** mit eigener Sprache (`.rgl`) und nativem C++20-Server. Entwickler legen fest, welche Operationen eine Anwendung ausführen darf. Ein KI-Coding-Agent kann gezielt eine Aktion finden und ändern, die Browser, HTTP-Clients und MCP-Agenten gemeinsam nutzen.
 
