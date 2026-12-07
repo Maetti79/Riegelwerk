@@ -1,27 +1,35 @@
-# Lasttest mit 250 Produkten und 2.000 Käufern
+# Load test with 250 products and 2,000 buyers
 
-Die Skripte erstellen isolierte Testdaten und starten den nativen C++-Server auf Loopback mit TLS 1.3. Als Ausgangscode dient der [gemessene Stand mit Asset-Caching](https://github.com/Maetti79/WebAssembler/commit/3988d58c838ec239a0790fd440f156b8c60c1459). Die Serverlaufzeit braucht kein Node.
+**English** · [Deutsch](README.de.md) · [All guides](../../docs/README.md)
 
-## Reproduzieren
+<a name="lasttest-mit-250-produkten-und-2000-käufern"></a>
 
-Linux mit den im Projekt dokumentierten nativen Entwicklungsbibliotheken, einem C++20-Compiler, Python 3, OpenSSL 3.5 oder neuer und dem gebauten Server verwenden. Die Skripte importieren die mit dem Projekt gelieferten Testclients aus `native/`. Für die Messung im Browser werden Python-Playwright und Chromium gebraucht. Alle folgenden Pfade sind Beispiele. `prepare_scale.py` verlangt ein neues Ausgabeverzeichnis.
+These scripts generate isolated test data and start the native C++ server on loopback with TLS 1.3. The baseline is the [release with asset caching](https://github.com/Maetti79/WebAssembler/commit/3988d58c838ec239a0790fd440f156b8c60c1459). The server runs without Node.js.
 
-```sh
-cd /pfad/zu/WebAssembler/benchmarks/shop-scale
-make -C /pfad/zu/WebAssembler -j2
-python3 prepare_scale.py /pfad/zu/WebAssembler /tmp/webassembler-skalentest
-python3 verify_scale.py /tmp/webassembler-skalentest/fixture
-CHROMIUM_BIN=/usr/bin/chromium python3 measure_scale.py /pfad/zu/WebAssembler \
-    --fixture-root /tmp/webassembler-skalentest --output messwerte.json --mobile --checkout
-python3 sustained.py /pfad/zu/WebAssembler /tmp/webassembler-skalentest/fixture
-python3 dashboard_scale.py /pfad/zu/WebAssembler /tmp/webassembler-skalentest/fixture --output dashboard.json
-python3 scaled_catalog.py /pfad/zu/WebAssembler /tmp/webassembler-skalentest/fixture
-```
+<a name="reproduzieren"></a>
 
-Für einen Vorher-nachher-Vergleich beide Checkouts mit denselben Compileroptionen bauen und denselben Testbestand verwenden. Für die sechs Vergleichsläufe wurde bei `measure_scale.py` jeweils `--datasets fixture --mobile` gewählt. Die Reihenfolge war alt, neu, neu, alt, alt, neu. Der [Testbericht](../../docs/shop-scale.md) beschreibt die Bedingungen. [results.json](results.json) enthält die aggregierten und einzelnen Messwerte.
+## Reproduce the test
 
-Der Aufbau leitet aus den sechs Beispielprodukten verkäufliche Varianten mit eigenen IDs, Namen und Preisen ab. Die Varianten verwenden die sechs vorhandenen Produktfotos. Jedes Konto erhält einen eigenen zufälligen Salt, einen echten Argon2id-Verifier sowie einen mit dem nativen Schlüsseltresor verschlüsselten Kontakt. Die Kennwörter für die ausschließlich lokalen Testkonten werden aus einem zufälligen Wert pro Durchlauf erzeugt. Personen und Adressen sind synthetisch.
+Use Linux with the [native development libraries](../../docs/operations.md), a C++20 compiler, Python 3, OpenSSL 3.5 or later, and a built server. The scripts import the test clients from `native/`. Browser measurements also require Python Playwright and Chromium. Run the following from the repository root. Choose a new output directory for `prepare_scale.py`.
 
-Die Bestellungen entstehen über die echten nativen Warenkorb- und Checkout-Methoden. Jede Bestellung enthält eine bis drei Positionen mit jeweils ein bis drei Stück. Der Test vergleicht jeden erzeugten Datensatz mit der unabhängig berechneten Summe. Um die Berichtsfilter zu prüfen, verteilt er die 2.000 Bestellungen auf 90 UTC-Kalendertage und alle drei Statuswerte. Der erste der 2.000 Käufer erhält über die reguläre native Freischaltung die Adminrolle. Die übrigen Käufer verwenden gewöhnliche Kundenkonten.
+~~~sh
+repo=$(pwd)
+fixture=/tmp/webassembler-scale-test
+make -C "$repo" -j2
+cd "$repo/benchmarks/shop-scale"
+python3 prepare_scale.py "$repo" "$fixture"
+python3 verify_scale.py "$fixture/fixture"
+CHROMIUM_BIN=/usr/bin/chromium python3 measure_scale.py "$repo" \
+    --fixture-root "$fixture" --output measurements.json --mobile --checkout
+python3 sustained.py "$repo" "$fixture/fixture"
+python3 dashboard_scale.py "$repo" "$fixture/fixture" --output dashboard.json
+python3 scaled_catalog.py "$repo" "$fixture/fixture"
+~~~
 
-Jede Messreihe arbeitet auf einer SQLite-Backupkopie. Der Hauptbestand bleibt bei 2.000 Bestellungen, auch wenn ein separater Test dort weitere Checkouts auf einer Kopie durchspielt. Die zum Test gehörenden Zugangsdaten, Datenbanken, Zertifikate und Schlüssel bleiben beim jeweiligen Lauf im privaten temporären Verzeichnis.
+For a before-and-after comparison, build both checkouts with the same compiler options and reuse the dataset. The six comparison runs used `measure_scale.py --datasets fixture --mobile`, alternating the builds in the order old, new, new, old, old, new. The [test report](../../docs/shop-scale.md) describes the conditions. [results.json](results.json) contains individual and aggregate measurements.
+
+The fixture derives distinct product IDs, names and prices from the six demo products. The variants share the six product photos. Each account receives its own random salt, an Argon2id password verifier and a contact record encrypted by the native key vault. A fresh random value per fixture is used to generate local test passwords. All people and addresses are synthetic.
+
+Orders go through the native cart and checkout methods. Each order has one to three lines with one to three units per line. The test compares every stored total with an independent calculation. It distributes the 2,000 orders across 90 UTC dates and all three order statuses. The first buyer receives the admin role through the regular native grant mechanism. The remaining buyers use customer accounts.
+
+Each measurement runs against a SQLite backup. The source fixture retains its 2,000 orders when a checkout test places additional orders on its own copy. Credentials, databases, certificates and keys stay in the private temporary directory for that run.

@@ -1,43 +1,53 @@
-# Ladezeit, Datenvolumen und Serverlast
+# Page load time, transfer size and server throughput
 
-Messung vom 7. Dezember 2026 am nativen C++-Shop. Der Vergleichsstand war `f41a523` mit Element-Inspektor und TCP_NODELAY. Beide Release-Binaries wurden mit GCC 14.2, C++20 und `-O2` auf demselben Linux-x86-64-System gebaut. Client und Server liefen auf derselben Maschine mit TLS 1.3 und OpenSSL 3.5.9. Alle Tests verwendeten eine eigene temporäre Datenbank.
+**English** · [Deutsch](performance.de.md) · [All guides](README.md)
 
-## Was ein Besucher lädt
+<a name="ladezeit-datenvolumen-und-serverlast"></a>
 
-Chromium 156 öffnete die deutsche Startseite bei 1280 × 800 CSS-Pixeln und Pixeldichte 1. Der Browser simulierte 40 ms Netzwerklatenz, 10 Mbit/s Download und 2 Mbit/s Upload. Jeder Durchlauf begann mit einem leeren Browserprofil. Für den zweiten Besuch navigierte derselbe Tab nach `about:blank` und zurück zur Adresse. Der Browser durfte seinen Cache normal verwenden.
+Measured on December 7, 2026 using the native C++ shop. The baseline was `f41a523`, which includes the element inspector and TCP_NODELAY. Both release binaries were built with GCC 14.2, C++20 and `-O2` on the same x86-64 Linux system. Client and server ran on the same machine using TLS 1.3 and OpenSSL 3.5.9. Each test used a separate temporary database.
 
-| Messwert | Vorher | Mit Cache und neuem Transport |
+<a name="was-ein-besucher-lädt"></a>
+
+## What a visitor downloads
+
+Chromium 156 opened the German homepage at 1280 × 800 CSS pixels and a device pixel ratio of 1. It simulated 40 ms of network latency, 10 Mbit/s downstream and 2 Mbit/s upstream. Each run started with an empty browser profile. For the repeat visit, the same tab navigated to `about:blank` and back to the shop with its browser cache enabled.
+
+| Metric | Baseline | With caching and updated transport |
 | --- | ---: | ---: |
-| Erster Besuch, übertragene Bytes | 565.830 | 287.661 |
-| Zweiter Besuch, übertragene Bytes | 261.174 | 6.768 |
-| Erster Besuch, HTTP-Anfragen mit Übertragung | 35 | 32 |
-| Zweiter Besuch, HTTP-Anfragen mit Übertragung | 9 | 1 |
-| HTML-Antwortkörper der Startseite | 38.471 B | 6.468 B |
-| Größtes sichtbares Inhaltselement (LCP), erster Besuch | 900 ms | 460 ms |
-| LCP, zweiter Besuch | 388 ms | 168 ms |
+| First visit, bytes transferred | 565,830 | 287,661 |
+| Repeat visit, bytes transferred | 261,174 | 6,768 |
+| First visit, HTTP requests with a transfer | 35 | 32 |
+| Repeat visit, HTTP requests with a transfer | 9 | 1 |
+| Homepage HTML response body | 38,471 B | 6,468 B |
+| Largest Contentful Paint (LCP), first visit | 900 ms | 460 ms |
+| LCP, repeat visit | 388 ms | 168 ms |
 
-Die Tabelle zeigt den Median von je drei Durchläufen. Die Bytes sind die Summe von `transferSize` aus Navigation Timing und Resource Timing für die eigene Herkunft, einschließlich der vom Browser angesetzten Headergröße. WebSocket-Nachrichten und TLS-Handshake-Bytes werden dabei nicht gezählt. LCP stammt aus einem `PerformanceObserver` in Chromium. Das Titelbild wurde in dieser Fenstergröße mit 960 statt 1.672 Pixeln Breite geladen.
+The table shows medians across three runs per build. Bytes are the sum of same-origin `transferSize` from Navigation Timing and Resource Timing, including the browser's header allowance. These measurements exclude WebSocket messages and TLS handshake bytes. A Chromium `PerformanceObserver` recorded LCP. At this viewport size the browser loaded a 960-pixel-wide hero image, down from 1,672 pixels in the baseline.
 
-## Wie viele Anfragen der Server beantwortet
+<a name="wie-viele-anfragen-der-server-beantwortet"></a>
 
-Je Durchlauf stellten 16 parallele HTTPS-Clients insgesamt 1.000 GET-Anfragen. Je vier Clients nutzten eine Loopback-Adresse. Jeweils ein Fünftel der Zugriffe betraf die Startseite, ein Produkt, JavaScript, CSS und eine 1.024-Byte-Range eines Videos. Jeder Client verwendete seine eigene Gast-Sitzung, bot gzip an und nutzte angebotene Keep-Alives. Für jede Antwort prüfte der Test Status und Inhalt. Die Anfragen zum Anlegen der Testsitzungen zählen außerhalb der Messung.
+## How many requests the server handles
 
-| Messwert, Median aus drei Durchläufen | Vorher | Mit Cache und neuem Transport |
+In each run 16 parallel HTTPS clients made 1,000 GET requests in total, with four clients per loopback address. The mix was evenly split between the homepage, a product page, JavaScript, CSS and a 1,024-byte range of a video. Each client had its own guest session, offered gzip and reused keep-alive connections when available. The test checked the status and contents of every response. Requests that established test sessions were excluded from the measurement.
+
+| Metric, median of three runs | Baseline | With caching and updated transport |
 | --- | ---: | ---: |
-| Erfolgreiche Anfragen je Durchlauf | 1.000 | 1.000 |
-| Anfragen pro Sekunde | 990,1 | 2.163,5 |
-| Antwortzeit, Median | 13,94 ms | 3,67 ms |
-| Antwortzeit, 95. Perzentil | 31,23 ms | 19,44 ms |
-| Neue TLS-Verbindungen je Durchlauf | 1.000 | 16 |
-| Übertragene Antwortkörper je Durchlauf | 21.486.000 B | 4.490.800 B |
+| Successful requests per run | 1,000 | 1,000 |
+| Requests per second | 990.1 | 2,163.5 |
+| Median response time | 13.94 ms | 3.67 ms |
+| 95th-percentile response time | 31.23 ms | 19.44 ms |
+| New TLS connections per run | 1,000 | 16 |
+| Response body bytes per run | 21,486,000 B | 4,490,800 B |
 
-Zusatzlauf mit 32 parallelen Clients über acht direkte Client-Adressen. Alle **10.000** Antworten bestanden die Inhaltsprüfung. Gemessen wurden 1.957,6 Anfragen/s, 9,53 ms Median und 43,70 ms am 95. Perzentil. Für diesen Lauf öffneten die Clients 160 TLS-Verbindungen.
+In an additional run, 32 parallel clients used eight direct client addresses. All **10,000** responses passed content validation. The server delivered 1,957.6 requests/s with 9.53 ms median and 43.70 ms p95 latency. The clients opened 160 TLS connections.
 
-Diese Messungen beschreiben den Leseverkehr im Sechs-Produkte-Demoshop. Die Kapazität für parallele Checkouts, große Kataloge und Lastspitzen im öffentlichen Internet muss mit dem jeweiligen Datenbestand und der Zielhardware gemessen werden.
+These measurements cover reads in the six-product demo. Concurrent checkout, larger catalogs and public internet traffic need separate measurements on representative data and hardware. See the [subsequent scale test](shop-scale.md) for a larger dataset.
 
-## Reproduzieren
+<a name="reproduzieren"></a>
 
-Aus dem jeweiligen Checkout mit den [nativen Abhängigkeiten](operations.md) ausführen. Für die Vergleichsmessung auf dem älteren Commit dieselben zwei Benchmarkskripte in dessen Verzeichnis `native/` kopieren. Der Browsertest verwendet Python Playwright, Chromium und OpenSSL. `CHROMIUM_BIN` kann auf die lokale Chromium-Binärdatei zeigen.
+## Reproduce the benchmark
+
+Run these commands in each checkout with the [native dependencies](operations.md). For the older baseline commit, copy the same two benchmark scripts into its `native/` directory. The browser test requires Python Playwright, Chromium and OpenSSL. Set `CHROMIUM_BIN` to select your local Chromium binary.
 
 ```sh
 make -j2
@@ -46,4 +56,4 @@ python3 native/bench_http.py --requests 10000 --clients 32
 python3 native/bench_browser.py --wan
 ```
 
-Die Reihenfolge der beiden Hauptmessungen war jeweils A, B, B, A, A, B. Die Skripte geben die Messwerte als JSON aus. `make test` prüft zusätzlich getrennte Warenkörbe auf derselben TLS-Verbindung, neue Kontext-URLs nach Textänderungen, aktuelle Preise, Design und Bestellschutz sowie ETags, HEAD und Byte-Ranges. Die bestehenden Browsertests führen Anmeldung, Bestellung, Inspektor und Komponenten aus.
+The two main measurements each ran in the order A, B, B, A, A, B. The scripts print JSON results. `make test` also checks cart isolation on a reused TLS connection, new context URLs after text edits, current prices and design, checkout protection, ETags, HEAD and byte ranges. The browser tests exercise sign-in, ordering, the inspector and UI components.

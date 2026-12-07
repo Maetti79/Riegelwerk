@@ -1,14 +1,20 @@
-# WebAssembler 0.2 · Integrationen und Hintergrundjobs
+# WebAssembler 0.2 integrations and background jobs
 
-## Externe Dienste
+**English** · [Deutsch](extensions.de.md) · [All guides](README.md)
 
-Die Anwendung benennt ihre Dienste in der Serverkonfiguration `WA_SERVICES`. Lokal ist das eine Umgebungsvariable mit JSON-Inhalt. Im Worker kann dieselbe Konfiguration als Secret hinterlegt werden. Zugangsdaten gehören ausschließlich in die Serverkonfiguration.
+<a name="webassembler-02--integrationen-und-hintergrundjobs"></a>
+
+<a name="externe-dienste"></a>
+
+## External services
+
+Name the application's services in the server configuration, `WA_SERVICES`. For local development, set it to a JSON string in the environment. The Worker can store the same configuration as a secret. Keep credentials on the server.
 
 ```sh
 export WA_SERVICES='{"github":{"base":"https://api.github.com/repos/Maetti79/","methods":["GET"],"headers":{"User-Agent":"WebAssembler-example","Accept":"application/vnd.github+json"}}}'
 ```
 
-Speichere das Beispiel als `repo.wa` und starte `node scripts/wa.mjs run repo.wa Repository.stars '[]'`.
+Save this example as `repo.wa` and run `node scripts/wa.mjs run repo.wa Repository.stars '[]'`.
 
 ```text
 class Repository
@@ -19,27 +25,27 @@ class Repository
 end
 ```
 
-| Befehl | Ergebnis |
+| Operation | Result |
 | --- | --- |
-| `api.get(service, path)` | GET mit als JSON gelesener Antwort |
-| `api.post(service, path, value)` | Sendet JSON per POST und liest die JSON-Antwort |
-| `api.request(service, path, method, value)` | Liefert `status`, `ok`, `type` und `text`. Standardmethode ist GET. Der optionale Wert wird als JSON gesendet. |
-| `api.download(service, path, destination)` | Speichert die Antwort einschließlich Inhaltstyp und gibt den logischen Dateipfad zurück |
-| `json.parse(text)`, `json.stringify(value, pretty)` | Wandelt zwischen JSON-Text und Daten um. `pretty` ist optional. |
-| `soap.call(service, path, namespace, operation, fields, action, version)` | Sendet ein SOAP-Envelope und liefert das geprüfte Antwort-XML. Ein SOAP Fault löst einen Fehler aus. |
-| `shell.curl(service, path)` | Liest den Antworttext per GET |
-| `shell.wget(service, path, destination)` | Speichert den Antwortinhalt als Datei |
-| `shell.run(profile, input)` | Startet ein konfiguriertes Programm unter Node, schreibt Text nach stdin und liefert stdout |
-| `image.resize(source, dest, maxWidth, maxHeight)` | Schreibt ein proportional verkleinertes PNG und liefert `path`, `width` und `height` |
-| `zip.create(destination, paths)` | Packt Dateien und Ordner und liefert `path`, `entries` und `bytes` |
-| `job.enqueue(name, payload, delaySeconds, key)` | Persistiert den Auftrag und liefert seine ID. Verzögerung und Schlüssel sind optional. |
-| `job.status(id)` | Liefert Zustand, Versuchszahl und Ergebnis oder Fehler. Unbekannte IDs ergeben `null`. |
+| `api.get(service, path)` | Sends a GET request and parses the response as JSON |
+| `api.post(service, path, value)` | Posts JSON and parses the JSON response |
+| `api.request(service, path, method, value)` | Returns `status`, `ok`, `type` and `text`. The method defaults to GET. An optional value is sent as JSON. |
+| `api.download(service, path, destination)` | Saves the response with its content type and returns the logical file path |
+| `json.parse(text)`, `json.stringify(value, pretty)` | Converts between JSON text and data. `pretty` is optional. |
+| `soap.call(service, path, namespace, operation, fields, action, version)` | Sends a SOAP envelope and returns validated response XML. A SOAP Fault raises an error. |
+| `shell.curl(service, path)` | Fetches the response text with GET |
+| `shell.wget(service, path, destination)` | Saves the response body to a file |
+| `shell.run(profile, input)` | Runs a configured local program, writes input to stdin and returns stdout |
+| `image.resize(source, dest, maxWidth, maxHeight)` | Writes a proportionally scaled PNG and returns `path`, `width` and `height` |
+| `zip.create(destination, paths)` | Archives files and folders and returns `path`, `entries` and `bytes` |
+| `job.enqueue(name, payload, delaySeconds, key)` | Persists a job and returns its ID. The delay and key are optional. |
+| `job.status(id)` | Returns the state, attempt count and result or error. Unknown IDs return `null`. |
 
-Pfade beziehen sich auf die konfigurierte Basis-URL. Standardmäßig ist GET freigegeben. Weitere Methoden müssen beim Dienst eingetragen sein. Für den lokalen Testserver wird HTTP auf Loopback unterstützt. Alle übrigen Dienste verwenden HTTPS. Anfragen folgen keinen Weiterleitungen und sind auf 15 Sekunden, 2 MiB Anfrageinhalt und 8 MiB Antwortinhalt begrenzt.
+Paths are relative to the configured base URL. GET is allowed by default. Register other methods on the service before using them. The local test server accepts HTTP on loopback. Other services require HTTPS. Requests do not follow redirects. They have a 15-second deadline, a 2 MiB request body limit and an 8 MiB response body limit.
 
 ### SOAP
 
-Registriere den SOAP-Dienst mit POST. `fields` verwendet Objekte für verschachtelte Elemente und Listen für wiederholte Elemente. Standard ist SOAP 1.1. Für SOAP 1.2 gib `"1.2"` als letztes Argument an. Der Aufrufer kennt Operation, Namespace und Action aus dem Vertrag des Anbieters.
+Register the service with POST enabled. Use objects for nested elements and lists for repeated elements in `fields`. SOAP 1.1 is the default. Pass `"1.2"` as the last argument to use SOAP 1.2. Take the operation name, namespace and action from the provider's contract.
 
 ```text
 class Delivery
@@ -49,9 +55,11 @@ class Delivery
 end
 ```
 
-### AJAX im Browser
+<a name="ajax-im-browser"></a>
 
-Das Browser-Modul sendet JSON an Pfade der eigenen Anwendung. Für externe Anbieter ruft eine serverseitige WA-Aktion den registrierten Dienst auf. Ein optionales `AbortSignal` bricht das Warten im Browser ab.
+### AJAX in the browser
+
+The browser module sends JSON to same-origin application paths. To call an external provider, have a server-side WA action invoke a registered service. An optional `AbortSignal` cancels the browser's wait.
 
 ```js
 import { ajaxClient } from "/framework/ajax.js";
@@ -61,40 +69,46 @@ const revision = await ajax.get("/api/revision");
 const response = await ajax.post("/api/action", { name: "state" });
 ```
 
-### Shell unter Node
+<a name="shell-unter-node"></a>
 
-Für die nativen Befehle müssen `curl` und GNU `wget` im Suchpfad verfügbar sein. Für Dienste mit konfigurierten Headern verwende `api.request` oder `api.download`. Der Worker führt `shell.curl` und `shell.wget` über Fetch aus. Native Prozesse benötigen den Node-Adapter.
+### Shell profiles in the Node.js adapter
+
+For local shell commands, make `curl` and GNU `wget` available on the search path. For services with configured headers, use `api.request` or `api.download`. The Worker implements `shell.curl` and `shell.wget` with Fetch. Local processes on this development path use the Node.js adapter. The [native C++ server](native.md) supports its own manifest-defined shell profiles.
 
 ```sh
 export WA_SHELL_PROFILES='{"wordCount":{"program":"/usr/bin/wc","args":["-w"]}}'
 ```
 
-`shell.run("wordCount", "eins zwei drei")` startet das festgelegte Programm mit seinen festgelegten Argumenten. Variabler Text gelangt über stdin zum Programm. Ein Aufruf hat 15 Sekunden Laufzeit, 64 KiB Eingabe und 1 MiB Prozessausgabe. Der Pfad im Profil muss zum installierten Programm passen.
+`shell.run("wordCount", "one two three")` starts the configured executable with its fixed arguments and sends the variable text over stdin. The limits are 15 seconds, 64 KiB of input and 1 MiB of process output. The configured path must match the installed executable.
 
-## Bilder und Archive
+<a name="bilder-und-archive"></a>
 
-```text
+## Images and archives
+
+~~~text
 class Assets
   method package()
-    image.resize("originals/lampe.webp", "preview/lampe.png", 640, 480)
-    return zip.create("downloads/kollektion.zip", ["preview/", "katalog.json"])
+    image.resize("originals/lamp.webp", "preview/lamp.png", 640, 480)
+    return zip.create("downloads/collection.zip", ["preview/", "catalog.json"])
   end
 end
-```
+~~~
 
-Bilder werden anhand ihres Inhalts als JPEG, PNG oder statisches WebP erkannt. Das Ziel ist ein PNG, das in die angegebene Box passt. Kleine Bilder behalten ihre Größe. Die Grenzen sind 4 Megapixel und 8 MiB Eingabedaten pro Bild.
+The runtime identifies JPEG, PNG and static WebP images by their contents. The output is a PNG that fits within the requested dimensions and preserves the aspect ratio. Smaller images keep their size. Each input image is limited to 4 megapixels and 8 MiB.
 
-Ein Ordnerpfad endet mit `/`. ZIP übernimmt seine Unterordner, Dateinamen und Binärdaten. Das Archiv enthält die angegebenen relativen Pfade. Überschneidungen werden einmal aufgenommen und die Zieldatei wird beim erneuten Packen ausgelassen. Ein Archiv darf bis zu 256 Einträge mit insgesamt 8 MiB Quelldaten enthalten. `file.list("preview/")` liefert die gespeicherten Dateien unterhalb dieses Ordners.
+A folder path ends in `/`. ZIP creation includes subfolders, filenames and binary data at their specified relative paths. Overlapping inputs are included once and the destination file is skipped when repacking. Each archive can contain up to 256 entries and 8 MiB of input data in total. `file.list("preview/")` returns the files stored under that folder.
 
-## Hintergrundjobs
+<a name="hintergrundjobs"></a>
 
-Ein Handler ist eine WA-Methode mit `payload` und `context`. Der Kontext enthält die stabile Job-ID und die laufende Versuchszahl. Lege die Klasse in `shop/jobs.wa` an und trage sie in `shop/jobs.json` ein. Der Katalogexport im Shop verwendet diese Registrierung:
+## Background jobs
+
+A job handler is a WA method with `payload` and `context`. The context contains the stable job ID and current attempt number. Place the class in `shop/jobs.wa` and register it in `shop/jobs.json`. The shop uses this entry for a catalog export.
 
 ```json
 {"catalog.export":{"class":"CatalogExport","method":"run"}}
 ```
 
-Eine WA-Aktion kann den Export mit `job.enqueue("catalog.export", null, 0, request.key)` starten. Ein wiederverwendeter Schlüssel liefert für denselben Jobnamen dieselbe ID. Verwende für einen neuen Export einen neuen Schlüssel.
+A WA action can start the export with `job.enqueue("catalog.export", null, 0, request.key)`. Reusing the key for the same job name returns the same ID. Use a new key for a new export.
 
 ```sh
 node scripts/wa.mjs jobs enqueue catalog.export null 0 example-001
@@ -102,8 +116,8 @@ node scripts/wa.mjs jobs run
 node scripts/wa.mjs jobs status JOB_ID
 ```
 
-SQLite bzw. D1 speichert `queued`, `running`, `done` und `failed`. Es gibt bis zu drei Versuche mit wachsendem Abstand. Nach einem Prozessabbruch kann ein anderer Runner den Job nach Ablauf seiner Lease übernehmen. Ein später Abschluss eines überholten Versuchs überschreibt das neue Ergebnis nicht. Externe Seiteneffekte können erneut ausgeführt werden. Verwende dafür die stabile Job-ID als Idempotenzschlüssel beim Anbieter.
+SQLite or D1 stores the states `queued`, `running`, `done` and `failed`. The queue allows up to three attempts with increasing delays. If a runner stops, another runner can claim the job after the lease expires. A late completion from an old attempt cannot overwrite the new result. External side effects can run more than once. Use the stable job ID as an idempotency key with the provider.
 
-Der laufende Node-Server prüft die Queue alle zwei Sekunden. Im Worker stößt jede Shopaktion, die Jobs einreiht oder einen offenen Job abfragt, die Verarbeitung an. Für verzögerte Jobs und Wiederholungen ohne Webzugriff muss das Hosting den exportierten `scheduled`-Handler regelmäßig aufrufen, etwa mit einem minütlichen Cron Trigger. Ein Durchlauf bearbeitet bis zu vier fällige Jobs. In der privaten Shop-Demo funktioniert der sofortige Katalogexport über die Verwaltungsseite.
+The local Node.js server polls the queue every two seconds. In the Worker, a shop action that enqueues a job or checks a pending job triggers processing. For delayed jobs and retries without incoming requests, configure the host to invoke the exported `scheduled` handler regularly, for example once a minute with a Cron Trigger. Each pass handles up to four due jobs. The private shop demo can start an immediate catalog export from its admin page.
 
-Im Shop können Administratoren unter **Verwaltung → Katalog als ZIP exportieren** ein Archiv mit `products.json` herunterladen. Die Downloadroute prüft die Administratorrolle und den Abschluss des Jobs.
+In the admin area, choose **Export catalogue as ZIP** to download an archive containing `products.json`. The download route verifies the admin role and checks that the job has finished.

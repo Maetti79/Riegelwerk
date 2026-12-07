@@ -1,0 +1,21 @@
+# WebAssembler documentation
+
+**English** · [Deutsch](README.de.md)
+
+Start with the [repository README](../README.md) to run the reference shop. Use the guides below to work on the language, host a shop or reproduce a measurement.
+
+| I want to… | Read |
+| --- | --- |
+| Build the native C++ server and write a WA application | [Native server](native.md) |
+| Write `.wa` files or configure an editor | [Language, grammar and editor support](language.md) |
+| Call an action from the browser, HTTP or MCP | [Actions, events and tasks](actions.md) |
+| Build a form, window or interactive component | [UI components](components.md) |
+| Call an external service or run a background job | [Integrations and jobs](extensions.md) |
+| Deploy the native shop and configure TLS, keys, passkeys, invoices or SMTP | [Operations guide](operations.md) |
+| Find customers and manage orders | [Shop administration](management.md) |
+| Publish product metadata and a multilingual sitemap | [Shop SEO](shop-seo.md) |
+| Look up Worker syntax, host operations and live messages | [Worker reference](reference.md) |
+| Compare browser payloads and native server throughput | [Caching and transport benchmark](performance.md) |
+| Reproduce the 250-product, 2,000-buyer test | [Scale test report](shop-scale.md) · [Run the benchmark](../benchmarks/shop-scale/README.md) |
+| Change an action with an AI coding agent | [Repository working rules](../AGENTS.md) |
+| Report a security issue privately | [Security policy and contact](../SECURITY.md) |
