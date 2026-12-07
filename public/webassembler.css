@@ -364,6 +364,10 @@
 dialog.wa-modal { padding:0; max-width:min(460px,calc(100vw - 32px)); max-height:85dvh; overflow:auto; color:var(--wa-foreground); transform:none; }
 dialog.wa-modal[open] { animation:wa-dialog-in var(--wa-dur) var(--wa-ease); }
 dialog.wa-modal::backdrop,.wa-drawer::backdrop { background:var(--wa-scrim); }
+.kit-tour::backdrop {
+  background: var(--wa-scrim);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--wa-tour-hole, 0 0));
+}
 @keyframes wa-dialog-in { from { opacity:0; transform:translateY(8px); } }
 html:has(dialog[open]) { overflow:hidden; }
 .wa-skeleton-title { width:42%;height:14px; }
