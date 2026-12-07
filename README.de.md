@@ -93,7 +93,7 @@ SOAP, Medienaufnahme und -konvertierung, PDF-Rechnungen, SMTP und der Katalogexp
 
 ## Shop bedienen
 
-Die Produktliste lässt sich nach Kategorie, Suchbegriff, Name und Preis filtern bzw. sortieren. Im Checkout entsteht eine persistente Testbestellung mit Preis-Snapshot und Bestellnummer. Mehrfache Übermittlung derselben Anforderung liefert dieselbe Bestellung. Es gibt keine Zahlungsabwicklung, Steuerberechnung, Bestandsreservierung oder Versandbuchung. Impressum, Bedingungen und Datenschutz beschreiben den privaten Demoshop und benötigen vor einem kommerziellen Einsatz Betreiberangaben und angepasste Texte.
+Die Produktliste lässt sich nach Kategorie, Suchbegriff, Name und Preis filtern bzw. sortieren. Im Checkout entsteht eine persistente Testbestellung mit Preis-Snapshot und Bestellnummer. Mehrfache Übermittlung derselben Anforderung liefert dieselbe Bestellung. Der native Shop unterstützt einmalige Kartenzahlungen in Euro über [Stripe Checkout](docs/payments.de.md). Steuerberechnung, Bestandsreservierung und Versandbuchung erfordern eigene Integrationen. Impressum, Bedingungen und Datenschutz beschreiben den privaten Demoshop und benötigen vor einem kommerziellen Einsatz Betreiberangaben und angepasste Texte.
 
 Gäste können ihren Warenkorb vor der Anmeldung füllen. Beim Anmelden wird der Gastwarenkorb mit dem Kundenkonto zusammengeführt. Bei der privat veröffentlichten Demo erfolgt die Zugangskontrolle durch die Plattform bereits vor dem Aufruf des Shops.
 

@@ -19,6 +19,7 @@ Json loadInvoice(App &app, const std::string &id, const std::string &owner,
           {id, owner, admin ? "yes" : "no"});
   if (!q.row())
     throw RequestError(404, "missing");
+  stripe::requireSettled(db.db, id);
   auto out = app.vault->open("formwerk/order/" + id + "/detail/v1",
                              Json::parse(q.text(0)));
   out["date"] = q.text(1).substr(0, 10);

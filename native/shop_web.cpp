@@ -294,6 +294,22 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
     }
     return r;
   }
+  constexpr std::string_view paymentReturn = "/api/payments/return/";
+  if (method == "GET" && path.starts_with(paymentReturn)) {
+    const auto id = path.substr(paymentReturn.size());
+    if (!std::regex_match(id, std::regex("FW-[a-f0-9]{16}"))) throw RequestError(404, "missing");
+    const std::string locale = langHint == "en" ? "en" : "de";
+    for (const auto &route : routes) {
+      if (route.at("name") != "receipt") continue;
+      auto receipt = route.at("paths").at(locale).get<std::string>();
+      receipt.replace(receipt.find(":id"), 3, id);
+      r.status = 303;
+      r.headers["Location"] = "/" + locale + "/" + receipt +
+          (query.value("result", "") == "success" ? "?payment=return" : "");
+      return r;
+    }
+    throw RequestError(404, "missing");
+  }
   if (method == "GET" && path == "/") {
     r.status = 302;
     r.headers["Location"] = langHint == "en" ? "/en" : "/de";

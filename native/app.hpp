@@ -72,6 +72,9 @@ Reply mcpRequest(App &, const std::string &, const Json &,
                  const OperationCall &);
 std::string transcodeRecording(const std::string &, const std::string &);
 Json documentCapability(App &, const std::string &, const Json &);
+Json stripeSessionRequest(const std::string &api, const std::string &secret,
+                          const std::string &session, const std::string &body,
+                          const std::string &idempotency);
 Json integration(App &, const std::string &, const Json &);
 void serve(App &, const std::string &host, unsigned short port,
            const std::string &cert = "", const std::string &key = "",

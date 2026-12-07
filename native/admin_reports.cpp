@@ -108,8 +108,11 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
     auto id = field(in,"id",160,true);
     Query q(db,"SELECT substr(owner,3),status,created,detail FROM purchases WHERE id=?",{id});
     if (!q.row()) throw RequestError(404,"missing");
-    return publicDetail(vault.open("formwerk/order/"+id+"/detail/v1", Json::parse(q.text(3))),
-                        id,q.text(0),q.text(1),q.text(2));
+    auto detail = publicDetail(vault.open("formwerk/order/"+id+"/detail/v1", Json::parse(q.text(3))),
+                               id,q.text(0),q.text(1),q.text(2));
+    Query payment(db,"SELECT state FROM stripe_payments WHERE purchase=?",{id});
+    if (payment.row()) detail["paymentStatus"] = payment.text(0);
+    return detail;
   }
   if (action == "customerDetail") {
     auto id = field(in,"id",160,true);

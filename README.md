@@ -101,7 +101,7 @@ SOAP, media recording and conversion, PDF invoices, SMTP and catalog export demo
 
 ## Use the shop
 
-Filter products by category or search term and sort them by name or price. Checkout saves a demo order with a price snapshot and an order number. Retrying the same checkout returns the same order. Payment processing, tax calculation, stock reservation and shipment booking require separate integrations. The legal notice, terms and privacy pages describe the private demo. A commercial deployment needs operator details and terms appropriate to the business.
+Filter products by category or search term and sort them by name or price. Checkout saves a demo order with a price snapshot and an order number. Retrying the same checkout returns the same order. The native shop can collect one-time EUR card payments through [Stripe Checkout](docs/payments.md). Tax calculation, stock reservation and shipment booking require separate integrations. The legal notice, terms and privacy pages describe the private demo. A commercial deployment needs operator details and terms appropriate to the business.
 
 Guests can fill a cart before signing in. The shop merges the guest cart into the customer's account on sign-in. On the private hosted demo, visitors encounter the platform's access gate first.
 

@@ -12,6 +12,7 @@ Die [README des Projekts](../README.de.md) erklärt, wie du den Referenzshop sta
 | Formulare, Fenster und interaktive Komponenten bauen | [UI-Komponenten](components.de.md) |
 | Einen externen Dienst aufrufen oder einen Hintergrundjob ausführen | [Integrationen und Jobs](extensions.de.md) |
 | Den nativen Shop betreiben und TLS, Schlüssel, Passkeys, Rechnungen oder SMTP einrichten | [Betriebshandbuch](operations.de.md) |
+| Einmalzahlungen mit Stripe einrichten | [Stripe Checkout](payments.de.md) |
 | Kunden finden und Bestellungen verwalten | [Shopverwaltung](management.de.md) |
 | Produktdaten und eine mehrsprachige Sitemap veröffentlichen | [Shop-SEO](shop-seo.de.md) |
 | Syntax, Hostoperationen und Live-Nachrichten des Workers nachschlagen | [Worker-Referenz](reference.de.md) |

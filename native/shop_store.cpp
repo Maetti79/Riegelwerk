@@ -98,12 +98,11 @@ Json basket(sqlite3 *db, const std::string &owner) {
 }
 Json orders(sqlite3 *db, const Vault &vault, const std::string &owner,
             bool all) {
-  Query q(db,
-          all ? "SELECT id,detail,status,created FROM purchases ORDER BY "
-                "created DESC,id DESC LIMIT 200"
-              : "SELECT id,detail,status,created FROM purchases WHERE owner=? "
-                "ORDER BY created DESC,id DESC LIMIT 200",
-          all ? std::vector<std::string>{} : std::vector<std::string>{owner});
+  const std::string sql = "SELECT p.id,p.detail,p.status,p.created,s.state FROM purchases p "
+                          "LEFT JOIN stripe_payments s ON s.purchase=p.id ";
+  const auto condition = all ? "" : "WHERE p.owner=? ";
+  const auto query = sql + condition + "ORDER BY p.created DESC,p.id DESC LIMIT 200";
+  Query q(db, query.c_str(), all ? std::vector<std::string>{} : std::vector<std::string>{owner});
   Json rows = Json::array();
   while (q.row()) {
     auto id = q.text(0);
@@ -112,6 +111,7 @@ Json orders(sqlite3 *db, const Vault &vault, const std::string &owner,
     o["id"] = id;
     o["status"] = q.text(2);
     o["created"] = q.text(3);
+    if (!q.text(4).empty()) o["paymentStatus"] = q.text(4);
     rows.push_back(std::move(o));
   }
   return rows;
@@ -135,6 +135,7 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
   auto origin = env("WA_SEO_ORIGIN");
   if (origin.empty()) origin = app.settings.value("publicOrigin", env("WA_PUBLIC_ORIGIN"));
   searchSeo = seo::config(origin, env("WA_SEO_INDEX"), env("WA_SEO_OFFERS"));
+  payments = stripe::configuration(app.settings);
   routes = load("routes");
   messages = load("messages");
   design = load("design");
@@ -200,6 +201,7 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
   c.exec("CREATE INDEX IF NOT EXISTS sale_created ON purchases(created DESC,id DESC);"
          "CREATE INDEX IF NOT EXISTS sale_status_time ON purchases(status,created DESC,id DESC);"
          "CREATE INDEX IF NOT EXISTS sale_customer_time ON purchases(owner,created DESC,id DESC);");
+  stripe::initialize(c);
   initPasskeys();
   initRecordings();
   content = renderContent();
@@ -218,19 +220,21 @@ Json Formwerk::pageState(const CustomerSession &me, const Json &route, const Jso
   auto db=connection.db;
   const auto name=route.at("name").get<std::string>();
   auto state=sessionState(db,me,design,name=="account" || name=="login" || name=="register" || name=="checkout");
+  if (name == "checkout" && payments.enabled) state["stripeMode"] = payments.live ? "live" : "test";
   pageProducts(db,route,query,messages,me.owner,state);
   auto &history=state["orders"]=Json::array();
   if (!me.user.empty() && (name=="receipt" || name=="account")) {
     std::vector<std::string> args{me.owner};
-    std::string sql="SELECT id,detail,status,created FROM purchases WHERE owner=?";
-    if (name=="receipt") { sql+=" AND id=?"; args.push_back(route.at("params").at("id")); }
-    else sql+=" ORDER BY created DESC,id DESC LIMIT 200";
+    std::string sql="SELECT p.id,p.detail,p.status,p.created,sp.state FROM purchases p LEFT JOIN stripe_payments sp ON sp.purchase=p.id WHERE p.owner=?";
+    if (name=="receipt") { sql+=" AND p.id=?"; args.push_back(route.at("params").at("id")); }
+    else sql+=" ORDER BY p.created DESC,p.id DESC LIMIT 200";
     Query rows(db,sql.c_str(),args);
     while (rows.row()) {
       const auto id=rows.text(0);
       auto detail=app.vault->open("formwerk/order/"+id+"/detail/v1",Json::parse(rows.text(1)));
       Json order = name=="receipt" ? std::move(detail) : Json{{"total",detail.at("total")}};
       order["id"]=id; order["status"]=rows.text(2); order["created"]=rows.text(3);
+      if (!rows.text(4).empty()) order["paymentStatus"] = rows.text(4);
       history.push_back(std::move(order));
     }
   }
@@ -246,6 +250,7 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
   static const std::set<std::string> actions = {
       "products", "basket",      "add",           "events",    "state",
       "dashboard", "customers", "orderDetail", "customerDetail", "adminProducts",
+      "pay", "paymentStatus",
       "cart",     "checkout",    "register",      "admin",     "product",
       "design",   "orderStatus", "exportCatalog", "jobStatus", "upload"};
   if (!actions.contains(name))
@@ -283,6 +288,12 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
       if (me.user.empty())
         throw RequestError(401, "login");
       return true;
+    }
+    if (op == "shop.paymentCheckout" || op == "shop.paymentStatus") {
+      if (me.user.empty()) throw RequestError(401, "login");
+      const auto id = clean.at("id").get<std::string>();
+      if (op == "shop.paymentStatus") return stripe::status(db, me.owner, id);
+      return stripe::checkout(c, payments, *app.vault, me.owner, id);
     }
     if (op == "shop.products")
       return listProducts(db, false);
@@ -396,8 +407,11 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
     }
     if (op == "shop.order") {
       auto existing = previous();
-      if (!existing.empty())
+      if (!existing.empty()) {
+        auto payment = stripe::status(db, me.owner, existing);
+        if (payment.at("status") != "demo") return {{"id", existing}, {"paymentRequired", payment.at("status") != "paid"}};
         return {{"id", existing}};
+      }
       if (a.at(1).empty())
         throw RequestError(409, "emptyCart");
       std::string id = "FW-" + randomHex(8);
@@ -405,7 +419,7 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
       detail.erase("key");
       detail["items"] = a.at(1);
       detail["total"] = a.at(2);
-      detail["mode"] = "demo";
+      detail["mode"] = payments.enabled ? "stripe" : "demo";
       detail["issuer"] = app.settings.value("invoice", Json::object());
       auto enc = app.vault->seal("formwerk/order/" + id + "/detail/v1", detail);
       Query(db,
@@ -413,9 +427,11 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
             "VALUES(?,?,?,?,'new')",
             {id, me.owner, clean.at("key"), enc.dump()})
           .row();
+      if (payments.enabled) stripe::record(db, payments, id, detail.at("total"));
       Query(db, "INSERT INTO invoice_numbers(purchase) VALUES(?)", {id}).row();
       Query(db, "DELETE FROM basket WHERE owner=?", {me.owner}).row();
       emit(me.owner, "order.placed", {{"id", id}});
+      if (payments.enabled) return {{"id", id}, {"paymentRequired", true}};
       return {{"id", id}};
     }
     if (op == "shop.register") {
@@ -451,6 +467,7 @@ Json Formwerk::action(const CustomerSession &me, const std::string &name,
     if (op == "shop.status") {
       if (!a.at(0).contains("id") || !a[0]["id"].is_string())
         throw RequestError(400, "form");
+      if (a.at(0).at("status") != "new") stripe::requireSettled(db, a.at(0).at("id"));
       Query(db, "UPDATE purchases SET status=? WHERE id=?",
             {a.at(0).at("status"), a.at(0).at("id")})
           .row();

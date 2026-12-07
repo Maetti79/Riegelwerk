@@ -2,6 +2,7 @@
 #include "app.hpp"
 #include "admin_reports.hpp"
 #include "seo.hpp"
+#include "stripe.hpp"
 
 namespace wa {
 bool mcpVersion(const std::string &);
@@ -17,6 +18,7 @@ class Formwerk {
   Json inlineUi;
   AdminReports adminReports;
   seo::Config searchSeo;
+  stripe::Configuration payments;
   void loadElements(const Json &definitions);
   Json inspectElement(const std::string &name, const Json &args) const;
   Json renderContent() const;
@@ -41,6 +43,7 @@ public:
             const std::string &peer, const std::string &authorization);
   void preserveGuest(const CustomerSession &, const std::string &peer) const;
   void reapSessions() const;
+  void stripeWebhook(const std::string &body, const std::string &signature);
   void initPasskeys();
   Json newChallenge(sqlite3 *, const CustomerSession &, const std::string &,
                     bool);

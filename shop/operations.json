@@ -62,8 +62,22 @@
     "handler": "checkout",
     "access": "customer",
     "kind": "action",
-    "description": "Place a demo order for the signed-in customer. Reuse the key when retrying.",
+    "description": "Place an order using server prices. Reuse the key on retries. When payment is required, use order.pay.",
     "form": "checkout"
+  },
+  "order.pay": {
+    "handler": "pay",
+    "access": "customer",
+    "kind": "action",
+    "form": "orderRef",
+    "description": "Open or resume Stripe Checkout for your order. Return the URL to the customer to authorize payment."
+  },
+  "payment.status": {
+    "handler": "paymentStatus",
+    "access": "customer",
+    "kind": "query",
+    "form": "orderRef",
+    "description": "Read the stored payment status of your order."
   },
   "events.list": {
     "handler": "events",
