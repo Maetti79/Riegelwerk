@@ -7,7 +7,7 @@ import { httpContext } from "../framework/http.mjs";
 import { router, pageHeaders } from "../framework/router.mjs";
 import { resolveWatch } from "../framework/watch.mjs";
 import { files, fail } from "../framework/storage.mjs";
-import { makeShop } from "./shop.mjs";
+import { makeShop, reapGuestCarts } from "./shop.mjs";
 import { view, esc, designVars } from "../public/views.js";
 import { icon } from "../public/icons.js";
 import { assets, assetVersion, shopSource, jobSource, jobRegistry, viewSource, httpSource, catalogSeed, designDefault, shopRoutes, shopMessages } from "./assets.generated.mjs";
@@ -53,6 +53,33 @@ function safely(error) {
     status: error.status || 500
   };
 }
+async function actionBody(req) {
+  const maxBytes = 65536;
+  if (Number(req.headers.get("content-length")) > maxBytes) fail("form", 413);
+  const reader = req.body?.getReader();
+  if (!reader) fail("form", 400);
+  const bytes = new Uint8Array(maxBytes);
+  let length = 0;
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (value.byteLength > maxBytes - length) {
+        void reader.cancel().catch(() => {});
+        fail("form", 413);
+      }
+      bytes.set(value, length);
+      length += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  try {
+    const msg = JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(bytes.subarray(0, length)));
+    if (msg && typeof msg === "object" && !Array.isArray(msg)) return msg;
+  } catch {}
+  fail("form", 400);
+}
 function ident(req, principal) {
   const cookie = req.headers.get("cookie") || "";
   const match = /(?:^|; *)wa_guest=([a-f0-9-]{36})(?:;|$)/.exec(cookie);
@@ -61,6 +88,7 @@ function ident(req, principal) {
     email: principal?.email || "",
     expires: principal?.expires || null,
     guest: match?.[1] || crypto.randomUUID(),
+    source: req.headers.get("CF-Connecting-IP") || "local",
     fresh: !match
   };
 }
@@ -117,14 +145,36 @@ async function invokeAction(env, who, name, input, onJobs, listeners) {
     commands: shop.commands
   };
 }
+function checkLiveCapacity(who, listeners) {
+  const source = who.source || "local";
+  if (listeners.size >= 256 || [...listeners].filter(item => item.source === source).length >= 12)
+    fail("busy", 429);
+}
 export function attachLive(env, who, send, subscribe, close, onJobs, listeners = peers) {
   let field = null,
     lastValue;
-  function expired() {
-    if (!who.expires || who.expires > Date.now()) return false;
+  const source = who.source || "local";
+  let timer, closed = false;
+  function cleanup() {
+    closed = true;
+    clearTimeout(timer);
     listeners.delete(broadcast);
-    close();
-    return true;
+  }
+  function stop() {
+    if (!closed) {
+      cleanup();
+      close();
+    }
+  }
+  function armTimer() {
+    clearTimeout(timer);
+    const ttl = who.expires ? Math.max(0, who.expires - Date.now()) : Infinity;
+    timer = setTimeout(stop, Math.min(120000, ttl));
+    timer.unref?.();
+  }
+  function expired() {
+    if (who.expires && who.expires <= Date.now()) stop();
+    return closed;
   }
   async function push(revision) {
     if (expired()) return;
@@ -143,15 +193,19 @@ export function attachLive(env, who, send, subscribe, close, onJobs, listeners =
       revision
     });
   }
-  const broadcast = m => push(m.revision).catch(() => listeners.delete(broadcast));
+  const broadcast = m => push(m.revision).catch(stop);
+  broadcast.source = source;
   listeners.add(broadcast);
+  armTimer();
   let chain = Promise.resolve(),
     backlog = 0;
   subscribe(raw => {
+    if (expired()) return;
     if (typeof raw !== "string" || raw.length > 65536 || backlog >= 24) {
-      close();
+      stop();
       return;
     }
+    armTimer();
     backlog++;
     chain = chain.then(async () => {
       if (expired()) return;
@@ -180,13 +234,15 @@ export function attachLive(env, who, send, subscribe, close, onJobs, listeners =
           error: safely(e).error
         });
       }
-    }).catch(() => listeners.delete(broadcast)).finally(() => backlog--);
+    }).catch(stop).finally(() => backlog--);
   });
-  return () => listeners.delete(broadcast);
+  return cleanup;
 }
 export function localLive(env, req, send, subscribe, close, principal = null) {
   checkOrigin(req);
-  return attachLive(env, ident(req, principal), send, subscribe, close);
+  const who = ident(req, principal);
+  checkLiveCapacity(who, peers);
+  return attachLive(env, who, send, subscribe, close);
 }
 function html(context) {
   const v = view(context),
@@ -196,17 +252,21 @@ function html(context) {
   return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '"><title>' + esc(title) + '</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/framework.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/shop.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/blocksign.css"><script src="/v/' + assetVersion + '/ui/theme.js"></script></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script type="module" src="/v/' + assetVersion + '/ui/app.js?v=' + assetVersion + '"></script></body></html>';
 }
 export function upgradeLive(env, who, ctx, listeners = peers) {
-      const pair = new WebSocketPair(),
-        client = pair[0],
-        server = pair[1];
-      server.accept();
-      const cleanup = attachLive(env, who, m => server.send(JSON.stringify(m)), cb => server.addEventListener("message", e => cb(e.data)), () => server.close(1008), ctx?.waitUntil?.bind(ctx), listeners);
-      server.addEventListener("close", cleanup);
-      server.addEventListener("error", cleanup);
-      return new Response(null, {
-        status: 101,
-        webSocket: client
-      });
+  try {
+    checkLiveCapacity(who, listeners);
+  } catch (error) {
+    return json({error: safely(error).error}, safely(error).status);
+  }
+  const pair = new WebSocketPair();
+  const server = pair[1];
+  server.accept();
+  const cleanup = attachLive(env, who,
+    message => server.send(JSON.stringify(message)),
+    handler => server.addEventListener("message", event => handler(event.data)),
+    () => server.close(1008), ctx?.waitUntil?.bind(ctx), listeners);
+  server.addEventListener("close", cleanup);
+  server.addEventListener("error", cleanup);
+  return new Response(null, {status:101, webSocket:pair[0]});
 }
 export async function workerFetch(req, env, ctx) {
   try {
@@ -291,12 +351,7 @@ export async function serveRequest(req, env, ctx, principal) {
       }, 405);
       checkOrigin(req);
       if (path === "/api/action") {
-        const raw = await req.text();
-        if (raw.length > 65536) fail("form", 413);
-        const {
-          name,
-          input
-        } = JSON.parse(raw);
+        const {name, input} = await actionBody(req);
         const result = await invokeAction(env, who, name, input, ctx?.waitUntil?.bind(ctx));
         const res=json({result});
         cookies(res.headers, who, null, req);
@@ -365,5 +420,5 @@ export async function serveRequest(req, env, ctx, principal) {
 }
 export default {
   fetch: workerFetch,
-  scheduled(event,env,ctx){ctx.waitUntil(shopJobs(env).drain());}
+  scheduled(event,env,ctx){ctx.waitUntil(Promise.all([shopJobs(env).drain(), reapGuestCarts(env.DB)]));}
 };

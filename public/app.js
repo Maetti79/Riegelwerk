@@ -27,7 +27,7 @@ function message(e) {
   return ui.t({
     image: "errImage",
     login: "errLogin",
-    mailUnavailable:"mailUnavailable",passkeyFailed:"securityFailure",passkeyPending:"securityFailure",passkeyUnavailable:"featureUnavailable",mediaFormat:"mediaFormat",recordingLimit:"recordingLimit",
+    mailUnavailable:"mailUnavailable",mailUnverified:"mailUnverified",passkeyFailed:"securityFailure",passkeyPending:"securityFailure",passkeyUnavailable:"featureUnavailable",mediaFormat:"mediaFormat",recordingLimit:"recordingLimit",
     credentials:"badCredentials",accountExists:"accountExists",busy:"tryLater",
     adminOnly: "noAccess",
     emptyCart: "errEmpty",

@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "input_json.hpp"
 #include <curl/curl.h>
 #include <iostream>
 #include <regex>
@@ -48,7 +49,7 @@ void mcpClient(const std::string &origin) {
   while (std::getline(std::cin, line)) {
     if (line.size() > 2 * 1024 * 1024)
       throw std::runtime_error("MCP message too large");
-    Json msg = Json::parse(line, nullptr, false);
+    Json msg = inputJson(line);
     auto id = msg.is_object() ? msg.value("id", Json(nullptr)) : Json(nullptr);
     Json p =
         msg.is_object() ? msg.value("params", Json(nullptr)) : Json(nullptr);
@@ -71,7 +72,7 @@ void mcpClient(const std::string &origin) {
     curl_easy_getinfo(http, CURLINFO_RESPONSE_CODE, &status);
     if (msg.is_object() && !msg.contains("id"))
       continue;
-    auto parsed = Json::parse(response, nullptr, false);
+    auto parsed = inputJson(response);
     if (code != CURLE_OK || !parsed.is_object() ||
         parsed.value("jsonrpc", Json(nullptr)) != "2.0")
       parsed = {

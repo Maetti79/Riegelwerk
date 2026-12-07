@@ -6,6 +6,7 @@
 #include <vector>
 
 namespace wa {
+void throttle(sqlite3 *, const std::string &, int);
 class Connection {
 public:
   sqlite3 *db = nullptr;

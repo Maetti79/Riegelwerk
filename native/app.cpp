@@ -1,5 +1,6 @@
 #include "app.hpp"
 #include "formwerk.hpp"
+#include "input_json.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
 #include <fstream>
@@ -323,15 +324,21 @@ Json App::jobs(const std::string &op, const Json &a) {
   }
   Query(raw,
         "INSERT INTO jobs(id,name,payload,dedupe,state,due) "
-        "VALUES(?,?,?,nullif(?,''),'queued',unixepoch()+?) ON "
-        "CONFLICT(name,dedupe) DO NOTHING",
-        {id, name, payload, key, std::to_string(delay)})
+        "SELECT ?,?,?,nullif(?,''),'queued',unixepoch()+? WHERE ? <> "
+        "'invoice.email' "
+        "OR (SELECT count(*) FROM jobs WHERE name='invoice.email' AND state IN "
+        "('queued','running')) < 100 "
+        "ON CONFLICT(name,dedupe) DO NOTHING",
+        {id, name, payload, key, std::to_string(delay), name})
       .row();
   if (!key.empty()) {
     Query q(raw, "SELECT id FROM jobs WHERE name=? AND dedupe=?", {name, key});
     if (q.row())
       id = q.text(0);
-  }
+    else
+      throw RequestError(429, "busy");
+  } else if (sqlite3_changes(raw) == 0)
+    throw RequestError(429, "busy");
   wake.notify_one();
   return id;
 }
@@ -389,8 +396,13 @@ bool App::runNext() {
   return true;
 }
 void App::jobLoop(std::stop_token stop) {
+  auto nextSweep = std::chrono::steady_clock::now() + std::chrono::minutes(5);
   while (!stop.stop_requested()) {
     try {
+      if (shop && std::chrono::steady_clock::now() >= nextSweep) {
+        nextSweep = std::chrono::steady_clock::now() + std::chrono::minutes(5);
+        shop->reapSessions();
+      }
       if (runNext())
         continue;
     } catch (const std::exception &e) {
@@ -475,7 +487,7 @@ Reply App::execute(const std::string &target, const Json &args, bool admin,
     if (op.starts_with("job."))
       return jobs(op, a);
     if (op == "json.parse")
-      return Json::parse(a.at(0).get<std::string>());
+      return inputJson(a.at(0).get<std::string>(), true);
     if (op == "json.stringify")
       return a.at(0).dump(a.size() > 1 && a[1] == true ? 2 : -1);
     if (op == "http.fail") {

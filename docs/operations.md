@@ -57,7 +57,7 @@ Auch eigene WA-Anwendungen verlangen für einen Listener außerhalb von Loopback
 * Fehler erhalten einen stabilen öffentlichen Code und eine zufällige Referenznummer. Das private JSON-Zeilenlog `error.log` verwendet Modus 0600 und rotiert bei 4 MiB nach `error.log.1`. Der Browser zeigt verständliche DE/EN-Meldungen als Toast. Der Server protokolliert Transportschicht, Zeit, Fehlercode, Status und Referenz. Passwörter, HTTP-Header, Formulardaten und Medieninhalte gehören nicht ins Fehlerlog.
 * Eine Rechnung lässt sich aus den gespeicherten Bestelldaten reproduzieren. Der SMTP-Job verwendet TLS mit Zertifikatsprüfung, einen festen Absender und die Kontoadresse als Empfänger. Er hat einen Deduplizierungsschlüssel und eine stabile Message-ID. Bei einem Verbindungsabbruch nach Annahme durch den Mailserver ist eine Mehrfachzustellung möglich. Der Referenzshop erzeugt Demobestellungen. Zahlungsanbieter und steuerliche Berechnung sind gesonderte Integrationen.
 * Die native Aufnahme speichert für jedes angemeldete Konto bis zu acht private Aufnahmen. Die Oberfläche zeigt Kameravorschau und Mikrofonpegel erst nach Freigabe. Start, Stopp und Löschen sind explizit. Bei der Aufnahme gehen Teile an den Server. FFmpeg liest den Datenstrom über eine Pipe und schreibt MP4/H.264 oder MP3 zurück. Die Aufnahme ist auf 60 Sekunden, 12 MiB Eingabe und zwei gleichzeitige Konvertierungen beschränkt. Die Download-Route prüft die Eigentümerschaft.
-* `shop/assets.json` steuert die Asset-Version. Beim Release erhöhen und den Prozess neu starten bzw. den Worker neu bauen. Der HTML-Einstieg und die Modulbasis wechseln gemeinsam, etwa zu `/v/7/ui/app.js?v=7`. Auch relative Imports erhalten dadurch neue Cache-Schlüssel.
+* `shop/assets.json` steuert die Asset-Version. Beim Release erhöhen und den Prozess neu starten bzw. den Worker neu bauen. Der HTML-Einstieg und die Modulbasis wechseln gemeinsam, etwa zu `/v/8/ui/app.js?v=8`. Auch relative Imports erhalten dadurch neue Cache-Schlüssel.
 
 [WebAuthn](https://www.w3.org/TR/webauthn-3/) · [ML-KEM / FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) · [Argon2 / RFC 9106](https://www.rfc-editor.org/rfc/rfc9106) · [Linux Landlock](https://docs.kernel.org/userspace-api/landlock.html)
 
@@ -66,3 +66,25 @@ Auch eigene WA-Anwendungen verlangen für einen Listener außerhalb von Loopback
 `pdf.invoice(path, invoice)` schreibt eine PDF-Datei in den privaten Dateispeicher. Die Rechnungsdaten enthalten `number`, `date`, `order`, `name`, `street`, `postal`, `city`, `country`, `items` und `total`. Jede Position hat `name`, `qty` und den Einzelpreis `price` in Cent. Der Aussteller kommt aus der privaten Konfiguration. Die Funktion berechnet die Summe in Cent und lehnt eine abweichende übermittelte Gesamtsumme ab.
 
 `mail.send("office", subject, text)` versendet eine Textnachricht. Der Betreiber ordnet dem Alias in `smtp.recipients` eine feste Mailadresse zu. Die gesonderte Shop-Aktion für Kundenrechnungen verwendet ausschließlich die gespeicherte Kontoadresse und hängt das PDF an. SMTP-Aktionen mit externen Seiteneffekten lassen sich in registrierten WA-Jobs ausführen.
+
+## Gastdaten, Live-Verbindungen und lokale Identität
+
+Der native Server akzeptiert JSON mit bis zu 48 verschachtelten Objekten oder Arrays. Im Worker dürfen Action-Nachrichten höchstens 65.536 UTF-8-Bytes umfassen. Für native Live-Verbindungen stehen acht der 32 Anfrageplätze zur Verfügung, höchstens vier pro Quelladresse. Im Worker-Hub gelten 256 Verbindungen insgesamt und zwölf pro Quelle. Beide Laufzeiten schließen inaktive Live-Verbindungen nach zwei Minuten. Die Herkunft wird vom direkten Socket beziehungsweise vom vertrauenswürdigen Cloudflare-Eingang bestimmt. Hinter einem gemeinsamen Proxy können mehrere Kunden dasselbe Kontingent nutzen.
+
+Ein öffentlicher Katalogaufruf legt keine Gastzeile an. Ein nativer Gastbeleg für Lesezugriffe gilt eine Stunde. Nach der ersten Warenkorbänderung oder dem Beginn der Anmeldung gilt eine gespeicherte Sitzung sieben Tage. Abgelaufene Gastsitzungen und ihre Warenkörbe, Wiederholungsschlüssel und Ereignisse werden beim Start und alle fünf Minuten gelöscht. Pro Quelle sind 60 neue gespeicherte Gastsitzungen in fünf Minuten möglich, insgesamt 10.000 gleichzeitig. Ein Gast kann 512 unterschiedliche Warenkorb-Additionsschlüssel speichern. Der Ereignisabruf ist ein Änderungsfeed mit begrenzter Historie. Die Bestellungen bleiben unabhängig davon abrufbar.
+
+Vor dem Worker-Update die D1-Migration `0002_guest_carts.sql` anwenden. Bestehende Gastwarenkörbe erhalten ab der Migration 30 Tage Laufzeit. Gastwarenkörbe verfallen 30 Tage nach der letzten Änderung. Früher angelegte Kundenwarenkörbe und Bestellungen bleiben erhalten. Die Bereinigung erfolgt bei Gaständerungen und durch den konfigurierten Cron-Trigger. Die Obergrenzen gelten für 128 aktive Gastwarenkörbe pro Quelle und 10.000 insgesamt.
+
+Mit `WA_DEV_EMAIL` zuerst die Startseite über den exakt konfigurierten Loopback-Host und Port öffnen. Das lokale Werkzeug gibt dort ein HttpOnly-Cookie für diesen Prozess aus. Änderungen und WebSocket-Verbindungen benötigen dieses Cookie. Bei einem Neustart die Seite neu laden.
+
+## Rechnungsversand und Passkeys
+
+Der PDF-Download funktioniert direkt nach einer Bestellung. Für SMTP muss der Betreiber den Besitz der registrierten Adresse außerhalb des Shops bestätigen und danach folgenden lokalen Befehl ausführen. Für bestehende Konten gilt dieselbe Regel. Schlüsselverzeichnis und private Konfiguration müssen mit denen des laufenden Shops übereinstimmen.
+
+```sh
+wa confirm-mailbox shop/app.json --data /pfad/zum/shopzustand kunde@example.org
+```
+
+Der Dienst prüft die Bestätigung beim Anfordern und beim Zustellen. Pro Rechnung entsteht ein Versandjob. Wiederholte Anforderungen geben denselben Job zurück. Je fünf Minuten sind fünf neue Rechnungen pro Konto und Zieladresse, 15 pro Quelle und 40 insgesamt möglich. Bis zu 100 Rechnungsjobs dürfen gleichzeitig auf Zustellung warten oder laufen.
+
+Der erste Passkey benötigt das Kontopasswort. Bei weiteren Passkeys gibt `passkey.enroll` zunächst ein Ticket für eine bestehende Anmeldeinformation zurück. Nach der erfolgreichen WebAuthn-Bestätigung akzeptiert dieselbe Sitzung das einmalige Ticket im Feld `proof` von `passkey.enroll`. Die Oberfläche führt durch beide Schritte.

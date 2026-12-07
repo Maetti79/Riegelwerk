@@ -1,5 +1,6 @@
 #include "app.hpp"
 #include "formwerk.hpp"
+#include "input_json.hpp"
 #include <boost/asio.hpp>
 #include <boost/asio/ssl.hpp>
 #include <boost/beast/core.hpp>
@@ -293,7 +294,7 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
   if (!app.shop && method == "POST" && path.starts_with("/api/v1/actions/")) {
     if (!value(req[http::field::content_type]).starts_with("application/json"))
       throw RequestError(415, "form");
-    auto args = Json::parse(req.body(), nullptr, false);
+    auto args = inputJson(req.body());
     if (!args.is_object())
       throw RequestError(400, "form");
     return response(200, "application/json",
@@ -304,7 +305,7 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
                         .dump());
   }
   if (method == "POST" && path == "/api/action") {
-    auto body = Json::parse(req.body(), nullptr, false);
+    auto body = inputJson(req.body());
     return response(
         200, "application/json",
         Json{{"result", action(app, body, authorized(req))}}.dump());
@@ -334,7 +335,7 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
                              typeName.starts_with("image/")))
       upload = uploaded(req);
     else if (!req.body().empty()) {
-      body = Json::parse(req.body(), nullptr, false);
+      body = inputJson(req.body());
       if (body.is_discarded())
         throw RequestError(400, "Invalid JSON");
     }
@@ -361,9 +362,36 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
   }
   throw RequestError(404, "Not found");
 }
+// Live sessions may use at most eight of the 32 request workers.
+class LiveAdmission {
+  static inline std::mutex mutex;
+  static inline std::map<std::string, unsigned> perPeer;
+  static inline unsigned total = 0;
+  std::string peer;
+
+public:
+  explicit LiveAdmission(std::string source) : peer(std::move(source)) {
+    std::lock_guard lock(mutex);
+    auto it = perPeer.find(peer);
+    if (total >= 8 || (it != perPeer.end() && it->second >= 4))
+      throw RequestError(429, "busy");
+    ++perPeer[peer];
+    ++total;
+  }
+  ~LiveAdmission() {
+    std::lock_guard lock(mutex);
+    if (--perPeer.at(peer) == 0)
+      perPeer.erase(peer);
+    --total;
+  }
+  LiveAdmission(const LiveAdmission &) = delete;
+};
 template <class Stream>
 void socketLoop(App &app, Stream &socket, asio::io_context &liveIO,
                 const Req &request) {
+  const auto peer =
+      beast::get_lowest_layer(socket).remote_endpoint().address().to_string();
+  LiveAdmission admission(peer);
   bool admin = authorized(request);
   const auto token =
       Formwerk::tokenFromCookie(value(request[http::field::cookie]));
@@ -371,6 +399,10 @@ void socketLoop(App &app, Stream &socket, asio::io_context &liveIO,
     app.shop->session(token, false);
   Json watched = nullptr;
   ws::stream<Stream &> stream(socket);
+  auto timeouts = ws::stream_base::timeout::suggested(beast::role_type::server);
+  timeouts.idle_timeout = std::chrono::seconds(120);
+  timeouts.keep_alive_pings = false;
+  stream.set_option(timeouts);
   stream.read_message_max(65536);
   stream.accept(request);
   auto send = [&](const Json &j) {
@@ -383,6 +415,7 @@ void socketLoop(App &app, Stream &socket, asio::io_context &liveIO,
   beast::flat_buffer buffer;
   bool pending = false, complete = false;
   boost::system::error_code readError;
+  try {
   for (;;) {
     for (auto &event : app.updates(cursor)) {
       if (app.shop) {
@@ -410,8 +443,7 @@ void socketLoop(App &app, Stream &socket, asio::io_context &liveIO,
     pending = false;
     if (!stream.got_text())
       return;
-    auto msg =
-        Json::parse(beast::buffers_to_string(buffer.data()), nullptr, false);
+    auto msg = inputJson(beast::buffers_to_string(buffer.data()));
     Json seq = nullptr;
     try {
       if (!msg.is_object())
@@ -436,7 +468,7 @@ void socketLoop(App &app, Stream &socket, asio::io_context &liveIO,
                 {"result",
                  app.shop
                      ->perform(me, name, msg.value("input", Json(nullptr)),
-                               false, "")
+                               false, peer)
                      .value}});
         } else
           throw RequestError(400, "form");
@@ -454,6 +486,16 @@ void socketLoop(App &app, Stream &socket, asio::io_context &liveIO,
       body["seq"] = seq;
       send(body);
     }
+  }
+  } catch (...) {
+    // An event write may fail while an async read still references this stack.
+    boost::system::error_code ignored;
+    beast::get_lowest_layer(socket).close(ignored);
+    if (pending && !complete) {
+      liveIO.restart();
+      liveIO.run();
+    }
+    throw;
   }
 }
 template <class Stream>

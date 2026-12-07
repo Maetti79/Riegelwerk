@@ -1,4 +1,5 @@
 #include "formwerk.hpp"
+#include "input_json.hpp"
 #include <algorithm>
 
 namespace wa {
@@ -21,7 +22,7 @@ bool mcpVersion(const std::string &v) {
 }
 Reply mcpRequest(App &app, const std::string &body, const Json &catalog,
                  const OperationCall &call) {
-  const auto msg = Json::parse(body, nullptr, false);
+  const auto msg = inputJson(body);
   if (msg.is_discarded())
     return error(nullptr, -32700, "Parse error", 400);
   if (!msg.is_object() || msg.value("jsonrpc", Json(nullptr)) != "2.0" ||

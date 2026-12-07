@@ -1,4 +1,5 @@
 #include "formwerk.hpp"
+#include "input_json.hpp"
 #include <algorithm>
 #include <regex>
 
@@ -24,7 +25,7 @@ std::string scriptJson(const Json &value) {
 Json input(const std::string &s) {
   if (s.size() > 65536)
     throw RequestError(413, "form");
-  auto v = Json::parse(s, nullptr, false);
+  auto v = inputJson(s);
   if (!v.is_object())
     throw RequestError(400, "form");
   return v;
@@ -248,8 +249,12 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
       r.headers["Set-Cookie"] = cookie(me.token, secure);
     return r;
   }
-  if (method == "POST" && path.starts_with("/api/auth/"))
-    return perform(me, canonical(path.substr(10)), input(body), secure, peer);
+  if (method == "POST" && path.starts_with("/api/auth/")) {
+    r = perform(me, canonical(path.substr(10)), input(body), secure, peer);
+    if (me.fresh && !r.headers.contains("Set-Cookie"))
+      r.headers["Set-Cookie"] = cookie(me.token, secure);
+    return r;
+  }
   if (method == "POST" && path == "/api/action") {
     auto m = input(body);
     if (!m.contains("name") || !m.at("name").is_string() ||

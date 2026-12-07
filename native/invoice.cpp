@@ -131,7 +131,7 @@ Reply Formwerk::invoiceFile(const CustomerSession &me, const std::string &id) {
   return r;
 }
 Json Formwerk::invoiceAction(const CustomerSession &me, const std::string &op,
-                             const Json &args) {
+                             const Json &args, const std::string &peer) {
   if (!args.contains("id") || !args.at("id").is_string())
     throw RequestError(400, "form");
   auto id = args.at("id").get<std::string>();
@@ -149,6 +149,30 @@ Json Formwerk::invoiceAction(const CustomerSession &me, const std::string &op,
             {"url", "/api/invoices/" + id + ".pdf"}};
   if (!app.settings.value("smtp", Json(nullptr)).is_object())
     throw RequestError(503, "mailUnavailable");
+  {
+    Transaction tx(c);
+    Query recipient(
+        c.db,
+        "SELECT u.id,u.email_index FROM purchases p JOIN customer_accounts u "
+        "ON p.owner='u:'||u.id JOIN confirmed_mailboxes v ON v.account=u.id "
+        "AND v.email_index=u.email_index WHERE p.id=?",
+        {id});
+    if (!recipient.row())
+      throw RequestError(403, "mailUnverified");
+    // Reserve capacity once per invoice. The WA job's permanent dedupe key
+    // also covers a retry after the reservation transaction commits.
+    Query reserve(
+        c.db, "INSERT OR IGNORE INTO invoice_admissions VALUES(?,unixepoch())",
+        {id});
+    reserve.row();
+    if (sqlite3_changes(c.db)) {
+      throttle(c.db, "mail.global", 40);
+      throttle(c.db, app.vault->index("mail.peer", peer), 15);
+      throttle(c.db, "mail.account." + recipient.text(0), 5);
+      throttle(c.db, "mail.recipient." + recipient.text(1), 5);
+    }
+    tx.commit();
+  }
   auto task = app.execute("InvoiceDelivery.queue", Json::array({id}))
                   .value.get<std::string>();
   Query(c.db,
@@ -269,7 +293,8 @@ Json Formwerk::deliverInvoice(const std::string &id) {
     Connection c(app.data / "wa.sqlite");
     Query q(c.db,
             "SELECT u.id,u.contact FROM purchases p JOIN customer_accounts u "
-            "ON p.owner='u:'||u.id WHERE p.id=?",
+            "ON p.owner='u:'||u.id JOIN confirmed_mailboxes v ON "
+            "v.account=u.id AND v.email_index=u.email_index WHERE p.id=?",
             {id});
     if (!q.row())
       throw std::runtime_error("Recipient missing");

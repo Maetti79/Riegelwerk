@@ -55,6 +55,7 @@ Json App::failure(const std::exception &e, const char *channel) {
                                               "chunkOrder",
                                               "recordingLimit",
                                               "mailUnavailable",
+                                              "mailUnverified",
                                               "passkeyFailed",
                                               "passkeyPending",
                                               "passkeyUnavailable"};

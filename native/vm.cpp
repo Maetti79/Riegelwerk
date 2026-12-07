@@ -49,12 +49,16 @@ class Machine {
     return objects.at(size_t(b[0]) * 256 + b[1]);
   }
   static bool containsHandle(const Json &v) {
-    if (v.is_binary())
-      return true;
-    if (v.is_structured())
-      for (const auto &item : v)
-        if (containsHandle(item))
-          return true;
+    std::vector<const Json *> pending{&v};
+    while (!pending.empty()) {
+      const auto *node = pending.back();
+      pending.pop_back();
+      if (node->is_binary())
+        return true;
+      if (node->is_structured())
+        for (const auto &child : *node)
+          pending.push_back(&child);
+    }
     return false;
   }
   Json make(const std::string &name, const Json &args, Position at) {

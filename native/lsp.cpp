@@ -1,3 +1,4 @@
+#include "input_json.hpp"
 #include "language.hpp"
 #include <iostream>
 
@@ -56,7 +57,7 @@ void languageServer() {
     std::string data(length, '\0');
     if (!std::cin.read(data.data(), length))
       return;
-    auto msg = Json::parse(data);
+    auto msg = inputJson(data, true);
     auto method = msg.value("method", "");
     auto args = msg.value("params", Json::object());
     Json result = nullptr;

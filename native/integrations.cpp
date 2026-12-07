@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "input_json.hpp"
 #include <algorithm>
 #include <archive.h>
 #include <archive_entry.h>
@@ -538,7 +539,7 @@ Json integration(App &app, const std::string &op, const Json &a) {
       writeFile(app.storagePath(a.at(2)), r.body);
       return a[2];
     }
-    return r.body.empty() ? Json(nullptr) : Json::parse(r.body);
+    return r.body.empty() ? Json(nullptr) : inputJson(r.body, true);
   }
   throw std::runtime_error("Unknown operation " + op);
 }

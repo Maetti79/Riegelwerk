@@ -42,6 +42,30 @@ class ActionTests(unittest.TestCase):
             res=conn.getresponse();data=res.read();return res.status,json.loads(data) if data else None,res.getheader("Set-Cookie","").split(";")[0]
         finally:conn.close()
 
+    def test_json_budget_for_cli_values(self):
+        # A small boundary fixture exercises the shared decoder used at ingress.
+        with tempfile.TemporaryDirectory() as directory:
+            source=Path(directory)/"bounds.wa"
+            source.write_text("class Bounds\n  method read(value)\n    return true\n  end\nend\n")
+            for depth, success in ((48,True),(49,False)):
+                value=None
+                for _ in range(depth): value=[value]
+                result=subprocess.run([BIN,"run",source,"Bounds.read",json.dumps(value)],capture_output=True)
+                self.assertEqual(result.returncode == 0,success)
+
+    def test_public_read_and_guest_data_lifecycle(self):
+        self.assertEqual(self.api("products.list")[0],200)
+        with sqlite3.connect(self.server.data/"wa.sqlite") as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM customer_sessions").fetchone()[0],0)
+            self.assertEqual(self.api("basket.add",{"id":"arc","qty":1,"key":str(uuid.uuid4())})[0],200)
+            db.execute("UPDATE customer_sessions SET expires=0 WHERE owner GLOB 'g:*'")
+            db.commit()
+            self.server.close()
+            self.server=Server(self.path)
+            self.addCleanup(self.server.close)
+            for table in ("customer_sessions","basket","basket_requests","shop_events"):
+                self.assertEqual(db.execute("SELECT count(*) FROM "+table).fetchone()[0],0,table)
+
     def test_api_guest_register_login_and_events(self):
         listing=self.client.request("/api/v1/actions")[1]["actions"]
         self.assertEqual(next(x for x in listing if x["name"]=="order.place")["access"],"customer")

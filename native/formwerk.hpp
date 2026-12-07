@@ -29,20 +29,23 @@ public:
                 const std::string *upload = nullptr);
   Reply mcp(const std::string &body, const std::string &token, bool secure,
             const std::string &peer, const std::string &authorization);
+  void preserveGuest(const CustomerSession &, const std::string &peer) const;
+  void reapSessions() const;
   void initPasskeys();
   Json newChallenge(sqlite3 *, const CustomerSession &, const std::string &,
                     bool);
-  Json passkeyAction(const CustomerSession &, const std::string &,
-                     const Json &);
+  Json passkeyAction(const CustomerSession &, const std::string &, const Json &,
+                     const std::string &peer);
   void initRecordings();
   Reply recordingFile(const CustomerSession &, const std::string &);
   Json recordingAction(const CustomerSession &, const std::string &,
                        const Json &);
   Reply invoiceFile(const CustomerSession &, const std::string &);
-  Json invoiceAction(const CustomerSession &, const std::string &,
-                     const Json &);
+  Json invoiceAction(const CustomerSession &, const std::string &, const Json &,
+                     const std::string &peer);
   Json deliverInvoice(const std::string &);
   void grant(const std::string &email);
+  void confirmMailbox(const std::string &email);
   Json generation() const;
   std::optional<Json> watch(const Json &spec) const;
   static std::string tokenFromCookie(const std::string &cookie);
