@@ -73,7 +73,7 @@ export function installUI() {
     if (b.hasAttribute("data-wa-theme")) {
       const theme = root.dataset.theme === "dark" ? "light" : "dark";
       root.dataset.theme = theme;
-      try { localStorage.setItem("blocksign-theme",theme); } catch {}
+      try { localStorage.setItem("webassembler-theme",theme); } catch {}
     }
     if (b.matches('[role="tab"]') && b.closest("[data-wa-tabs]")) selectTab(b);
     const group = b.closest("[data-wa-segmented]");

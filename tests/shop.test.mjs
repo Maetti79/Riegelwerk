@@ -67,9 +67,11 @@ test("HTTP render, route headers, product filters, source archive and 404", asyn
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("content-language"), "de");
   const html = await r.text();
+  assert.match(html, /<title>[^<]* · WebAssembler<\/title>/);
+  assert.match(html, /class="brand-mark" src="\/ui\/weba-mark\.svg"/);
   assert.match(html, /Objekte mit/);
   assert.match(html, /1 Objekt</);
-  for (const path of ["/en/object/ripple", "/en/faq", "/de/impressum", "/de/datenschutz", "/de/bedingungen", "/de/registrieren", "/en/login", "/en/search?q=steel", "/download/webassembler.zip", "/ui/app.js", "/img/arc.webp"]) {
+  for (const path of ["/en/object/ripple", "/en/faq", "/de/impressum", "/de/datenschutz", "/de/bedingungen", "/de/registrieren", "/en/login", "/en/search?q=steel", "/download/webassembler.zip", "/ui/app.js", "/ui/webassembler.css", "/ui/webassembler.js", "/ui/weba-mark.svg", "/img/arc.webp"]) {
     assert.equal((await workerFetch(new Request(origin + path), env)).status, 200, path);
   }
   assert.equal((await workerFetch(new Request(origin + "/de/objekt/absent"), env)).status, 404);

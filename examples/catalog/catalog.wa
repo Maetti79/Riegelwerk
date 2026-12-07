@@ -80,7 +80,7 @@ class Catalog
     if not job or job.state != "done" then
       return http.fail(404, "Export unavailable")
     end
-    http.setHeader("Content-Disposition", "attachment; filename=formwerk-catalog.zip")
+    http.setHeader("Content-Disposition", "attachment; filename=webassembler-catalog.zip")
     return http.file(job.result.path, "application/zip")
   end
 

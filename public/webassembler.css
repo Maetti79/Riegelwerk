@@ -1,6 +1,6 @@
 @font-face { font-family: Inter; src: url("./fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("./fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; }
-/* WebAssembler components based on BlockSign Design System 1.0. */
+/* WebAssembler design tokens and components. */
 :root {
   color-scheme: light;
 

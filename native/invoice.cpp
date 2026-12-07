@@ -78,7 +78,7 @@ std::string pdf(const Json &d) {
     draw();
   };
   auto issuer = d.value("issuer", Json::object());
-  line(issuer.value("issuer", "Formwerk Demo"), 22);
+  line(issuer.value("issuer", "WebAssembler Demo"), 22);
   line(issuer.value("address", ""));
   if (!issuer.value("taxId", "").empty())
     line(issuer.at("taxId"));

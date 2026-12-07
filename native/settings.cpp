@@ -45,7 +45,7 @@ void initSettings(const fs::path &path) {
       {"publicOrigin", ""},
       {"services", Json::object()},
       {"invoice",
-       {{"issuer", "Formwerk Demo"},
+       {{"issuer", "WebAssembler Demo"},
         {"address", ""},
         {"taxId", ""},
         {"currency", "EUR"}}},

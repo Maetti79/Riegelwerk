@@ -42,7 +42,7 @@
     "/img/ripple.webp": "../../public/img/ripple.webp",
     "/assets/catalog.css": "assets/catalog.css",
     "/assets/catalog.js": "assets/catalog.js",
-    "/assets/blocksign.css": "../../public/blocksign.css",
+    "/assets/webassembler.css": "../../public/webassembler.css",
     "/assets/theme.js": "../../public/theme.js",
     "/assets/fonts/inter.woff2": "../../public/fonts/inter.woff2",
     "/assets/fonts/jetbrains-mono.woff2": "../../public/fonts/jetbrains-mono.woff2"

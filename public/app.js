@@ -1,4 +1,4 @@
-import {installUI, startTour, toast} from "./blocksign.js";
+import {installUI, startTour, toast} from "./webassembler.js";
 import {passkeyClient} from "./passkeys.js";
 import {mountComponents} from "./components.js";
 import { view, designVars } from "./views.js";
@@ -84,7 +84,7 @@ let exportJob=sessionStorage.getItem("wa-catalog-export")||"", exportBusy=false;
 function exportNotice(text,ready=false){
   const node=document.querySelector("[data-export-status]");if(!node)return;
   if(!ready){node.textContent=ui.t(text);return;}
-  const link=document.createElement("a");link.className="under";link.href="/api/exports/"+encodeURIComponent(exportJob);link.download="formwerk-catalog.zip";link.textContent=ui.t("archiveReady");node.replaceChildren(link);
+  const link=document.createElement("a");link.className="under";link.href="/api/exports/"+encodeURIComponent(exportJob);link.download="webassembler-catalog.zip";link.textContent=ui.t("archiveReady");node.replaceChildren(link);
 }
 async function exportCatalog(start=true){
   if(exportBusy)return;exportBusy=true;

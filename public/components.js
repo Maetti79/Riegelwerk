@@ -1,6 +1,6 @@
 import {showBusy} from "../framework/busy.js";
 import {collection} from "./collection.js";
-import {startTour} from "./blocksign.js";
+import {startTour} from "./webassembler.js";
 import {patternExamples,mountPatterns} from "./design-demo.js";
 import QRCode from "./qr.js";
 import {controls,mountCapture} from "./capture.js";
@@ -18,7 +18,7 @@ export function componentPage(lang,signed=false) {
   return `<div class="wrap kit" data-kit data-lang="${lang}"><aside class="kit-side">${navigation()}</aside>
   <dialog class="wa-drawer" id="kit-drawer" aria-label="${l("Seitennavigation","Section navigation")}" data-wa-dialog><button class="wa-btn wa-btn--outline" data-wa-close>${l("Schließen","Close")} ×</button>${navigation(true)}</dialog>
   <article class="kit-body"><button class="kit-mobile-nav wa-btn wa-btn--outline" data-wa-open="kit-drawer">${icon("menu")}${l("Bibliothek","Library")}</button>
-  <header class="kit-title"><div><div class="wa-t-eyebrow">WebAssembler</div><h1>${l("Komponenten","Components")}</h1><p>${l("Formulare, Navigation und Rückmeldungen für deine Webanwendung.","Forms, navigation and feedback for your web application.")}</p></div><div class="kit-brand-art" aria-hidden="true"><img src="/ui/mark-inverse.svg" alt=""></div></header>
+  <header class="kit-title"><div><div class="wa-t-eyebrow">WebAssembler</div><h1>${l("Komponenten","Components")}</h1><p>${l("Formulare, Navigation und Rückmeldungen für deine Webanwendung.","Forms, navigation and feedback for your web application.")}</p></div><div class="kit-brand-art" aria-hidden="true"><img src="/ui/weba-mark.svg" alt=""></div></header>
   ${section("patterns",patternExamples(lang))}
   ${section("controls",`<form class="kit-form"><div class="kit-fields"><label class="field">${l("Bezeichnung","Label")}<input name="label" required maxlength="60" placeholder="${l("Neue Kollektion","New collection")}"></label><label class="field">${l("Kategorie","Category")}<select name="category"><option>Studio</option><option>Design</option><option>Print</option></select></label></div>
   <div class="kit-fields"><fieldset><legend>${l("Ausgabe","Output")}</legend>${check("radio","layout",l("Karten","Cards"),"checked")}${check("radio","layout",l("Tabelle","Table"))}</fieldset><fieldset><legend>${l("Optionen","Options")}</legend>${check("checkbox","caption",l("Bildtitel","Captions"),"checked")}${check("checkbox","export",l("Export gesperrt","Export locked"),"disabled")}</fieldset></div>

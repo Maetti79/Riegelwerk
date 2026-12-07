@@ -92,13 +92,13 @@ std::string Formwerk::executePage(const Json &ctx,
          "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" "
          "content=\"width=device-width,initial-scale=1\"><title>" +
          title +
-         "</title><link rel=\"icon\" href=\"/ui/icon.svg\"><link "
+         "</title><link rel=\"icon\" href=\"/ui/weba-mark.svg\"><link "
          "rel=\"stylesheet\" href=\"" +
          app.assetPrefix + "/ui/framework.css?v=" + app.assetPrefix.substr(3) +
          "\"><link rel=\"stylesheet\" href=\"" + app.assetPrefix +
          "/ui/shop.css?v=" + app.assetPrefix.substr(3) +
          "\"><link rel=\"stylesheet\" href=\"" + app.assetPrefix +
-         "/ui/blocksign.css\"><script src=\"" + app.assetPrefix + "/ui/theme.js\"></script>"
+         "/ui/webassembler.css\"><script src=\"" + app.assetPrefix + "/ui/theme.js\"></script>"
          "</head><body><a class=\"skip\" href=\"#main\">" +
          esc(messages.at("skip").at(lang)) +
          "</a><div id=\"shop\"><main id=\"main\" tabindex=\"-1\" class=\"wrap "
@@ -279,7 +279,7 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
     r.bytes = readPublicFile(app.data / "files", file, 9 * 1024 * 1024);
     r.headers["Content-Type"] = "application/zip";
     r.headers["Content-Disposition"] =
-        "attachment; filename=formwerk-catalog.zip";
+        "attachment; filename=webassembler-catalog.zip";
   } else if (method == "GET" && !path.starts_with("/api/"))
     r = page(me, path, query);
   else

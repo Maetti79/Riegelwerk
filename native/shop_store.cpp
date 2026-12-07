@@ -168,6 +168,11 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
                table + ".owner)";
     c.exec(sql.c_str());
   }
+  // Match the exact bytes of the retired built-in label, preserving custom designs.
+  Query(c.db, "UPDATE records SET data=json_set(data,'$.brand',?) "
+              "WHERE collection='settings' AND id='design' "
+              "AND hex(json_extract(data, '$.brand')) = '426C6F636B5369676E'",
+        {design.at("brand").get<std::string>()}).row();
   reapSessions();
   c.exec("CREATE TABLE IF NOT EXISTS confirmed_mailboxes(account TEXT PRIMARY "
          "KEY,email_index TEXT NOT NULL);"

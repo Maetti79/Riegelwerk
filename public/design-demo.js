@@ -1,4 +1,4 @@
-import {withBusy} from "./blocksign.js";
+import {withBusy} from "./webassembler.js";
 
 export function patternExamples(lang) {
   const de = lang === "de";

@@ -74,11 +74,11 @@ for (const file of tree("public")) {
       ".svg": "image/svg+xml",
       ".webp": "image/webp", ".webm":"video/webm", ".ogg":"audio/ogg", ".woff2":"font/woff2"
     }[ext];
-  if (type) asset(name.startsWith("img/") || name === "icon.svg" ? "/" + name : "/ui/" + name, type, fs.readFileSync(file));
+  if (type) asset(name.startsWith("img/") ? "/" + name : "/ui/" + name, type, fs.readFileSync(file));
 }
 for (const f of ["router.mjs", "i18n.mjs", "client.js", "busy.js", "ajax.js"]) asset("/framework/" + f, "text/javascript; charset=utf-8", read("framework/" + f));
 asset("/download/webassembler.zip", "application/zip", archive);
-assets["/ui/icon.svg"] = assets["/icon.svg"];
+assets["/icon.svg"] = assets["/ui/icon.svg"] = assets["/ui/weba-mark.svg"];
 const vars = {
   assets,
   assetVersion: jsonFile("shop/assets.json").version,

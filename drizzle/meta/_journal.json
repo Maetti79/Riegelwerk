@@ -22,6 +22,13 @@
       "when": 1796659200000,
       "tag": "0002_guest_carts",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796662800000,
+      "tag": "0003_shop_wordmark",
+      "breakpoints": true
     }
   ]
 }

@@ -1,10 +1,18 @@
 import {escapeHtml as esc} from "../collection.js";
-import {icon, brandMark} from "../icons.js";
-import {themeButton} from "../blocksign.js";
+import {icon} from "../icons.js";
+import {themeButton} from "../webassembler.js";
 
 export function shopLayout({r, s, d, query, lang, url, A, T, L, t, bag}) {
   const ico = (name, label, act) => '<button type="button" class="icon-button" aria-label="' + esc(t(label)) + '" title="' + esc(t(label)) + '" data-act="' + act + '">' + icon(name) + '</button>';
-  const wordmark = () => '<span class="wordmark">' + (d.logo ? '<img class="custom-logo" src="' + esc(d.logo) + '" alt="">' : d.brand === "BlockSign" ? '<img class="brand-mark" src="/ui/icon.svg" alt="">' : brandMark()) + '<span>' + esc(d.brand) + (d.brand === 'BlockSign' ? '<small class="brand-product">Formwerk</small>' : '') + '</span></span>';
+  function wordmark() {
+    const mark = d.logo
+      ? '<img class="custom-logo" src="' + esc(d.logo) + '" alt="">'
+      : '<img class="brand-mark" src="/ui/weba-mark.svg" width="32" height="32" alt="">';
+    const label = d.brand === "WebAssembler"
+      ? '<span class="wordmark-full">WebAssembler</span><span class="wordmark-short" aria-hidden="true">WebA#</span>'
+      : '<span>' + esc(d.brand) + '</span>';
+    return '<span class="wordmark">' + mark + label + '</span>';
+  }
   const linksNav = () => T("catalog") + T("categories");
   function switchLang() {
     const other = lang === "de" ? "en" : "de",

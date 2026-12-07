@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="name">
+  <title id="name">WebA#</title>
+  <rect x="1" y="1" width="46" height="46" rx="10" fill="#19243a" stroke="#718297" stroke-width="2"/>
+  <g fill="none" stroke-linecap="square" stroke-linejoin="round">
+    <path d="m7 33 8-20 8 20m-13-6h10" stroke="#f4f8ff" stroke-width="3.5"/>
+    <path d="m31 15-3 17m10-17-3 17m-9-12h14m-15 7h14" stroke="#66e5c4" stroke-width="3"/>
+  </g>
+</svg>
