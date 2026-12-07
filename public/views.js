@@ -65,13 +65,14 @@ export function view(context) {
     return '<section class="wrap page narrow"><h1>' + esc(t(r.name)) + '</h1>' + context.views[lang][r.name] + '</section>';
   }
   function frameworkStory() {
-    const source = sourceRepository + "/blob/main/shop/";
+    // These permalinks show the exact example presented in this release.
+    const source = sourceRepository + "/blob/f84f7f5dc9b327e01ff8bc015a766aae90ceb74c/shop/";
     const product = items.find(item => item.active);
     const tryProduct = product ? A("product", esc(t("tryItem")), "under", product.id) : "";
     return '<section class="wrap framework-story" id="webassembler">' + context.views[lang].frameworkStory +
       '<div class="kit-actions">' + tryProduct + T("developers", "under") +
-      '<a class="under" href="' + source + 'shop.wa">' + esc(t("sourceShop")) + '</a><a class="under" href="' +
-      source + 'views.wa">' + esc(t("sourceViews")) + '</a></div></section>';
+      '<a class="under" href="' + source + 'shop.wa#L22-L38">' + esc(t("sourceShop")) + '</a><a class="under" href="' +
+      source + 'views.wa#L46-L56">' + esc(t("sourceViews")) + '</a></div></section>';
   }
   function missing() {
     return '<section class="wrap page narrow"><h1>' + t("missing") + '</h1>' + T("catalog", "btn primary") + '</section>';
