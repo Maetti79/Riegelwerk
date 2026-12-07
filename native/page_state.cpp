@@ -19,6 +19,13 @@ std::string forCurrency(const Json &state) {
     : std::string(active);
 }
 
+// Listings walk the product_rank index (app.cpp) in display order. Without
+// statistics the planner picks the primary key and sorts every product.
+std::string ranked(std::string where) {
+  const std::string from = " FROM records WHERE";
+  return where.replace(where.find(from), from.size(), " FROM records INDEXED BY product_rank WHERE");
+}
+
 // SQLite's built-in lower() only handles ASCII. Shop descriptions use UTF-8.
 std::string fold(std::string text) {
   static const std::locale locale = [] {
@@ -70,7 +77,7 @@ void listing(sqlite3 *db, const Json &route, const Json &q,
   auto category = name=="category" ? route.at("params").at("id").get<std::string>() : q.value("category","");
   const auto sort = q.value("sort","");
   const auto &categories = state.at("commerce").at("categories");
-  std::string where = forCurrency(state);
+  std::string where = ranked(forCurrency(state));
   std::vector<std::string> args;
   if (shopLocale::category(categories,category)) {
     where += " AND json_extract(data,'$.category')=?";
@@ -143,7 +150,7 @@ void pageProducts(sqlite3 *db, const Json &route, const Json &q, const Json &,
     for (const auto *key : {"kind","description","material"})
       detail[key] = {{lang,shopLocale::text(detail.at(key),lang)}};
     items.push_back(std::move(detail));
-    Query related(db,("SELECT data"+forCurrency(state)+" AND id<>? ORDER BY "+rank+" LIMIT 3").c_str(),{id});
+    Query related(db,("SELECT data"+ranked(forCurrency(state))+" AND id<>? ORDER BY "+rank+" LIMIT 3").c_str(),{id});
     while (related.row()) items.push_back(card(Json::parse(related.text(0)),lang));
     return;
   }
@@ -160,7 +167,7 @@ void pageProducts(sqlite3 *db, const Json &route, const Json &q, const Json &,
     return;
   }
   if (name=="developers") {
-    Query row(db,("SELECT data"+forCurrency(state)+" ORDER BY "+rank+" LIMIT 1").c_str());
+    Query row(db,("SELECT data"+ranked(forCurrency(state))+" ORDER BY "+rank+" LIMIT 1").c_str());
     if (row.row()) items.push_back(card(Json::parse(row.text(0)),lang));
   }
 }

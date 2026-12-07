@@ -1,3 +1,4 @@
+#include <mutex>
 #include "storefront.hpp"
 #include "shop_locale.hpp"
 #include "commerce.hpp"
@@ -74,7 +75,7 @@ Json validate(const Json &schemas, const std::string &form, const Json &input) {
   }
   return clean;
 }
-Json listProducts(sqlite3 *db, bool all) {
+Json loadProducts(sqlite3 *db, bool all) {
   Query q(db, "SELECT data FROM records WHERE collection='products' ORDER BY "
               "json_extract(data,'$.rank'),json_extract(data,'$.name')");
   Json rows = Json::array();
@@ -86,7 +87,30 @@ Json listProducts(sqlite3 *db, bool all) {
   return rows;
 }
 Json get(sqlite3 *db, const std::string &table, const std::string &id,
-         const Json &fallback = nullptr) {
+         const Json &fallback = nullptr);
+// Every product write also writes a new settings revision in the same
+// transaction. The revision is read first, so a cached list is never older
+// than the revision it is stored under.
+Json listProducts(sqlite3 *db, bool all) {
+  if (all)
+    return loadProducts(db, true);
+  static std::mutex mutex;
+  static std::string cachedRevision;
+  static Json cached;
+  const auto revision = get(db, "settings", "revision", 0).dump();
+  {
+    std::lock_guard lock(mutex);
+    if (!cachedRevision.empty() && cachedRevision == revision)
+      return cached;
+  }
+  auto rows = loadProducts(db, false);
+  std::lock_guard lock(mutex);
+  cachedRevision = revision;
+  cached = rows;
+  return rows;
+}
+Json get(sqlite3 *db, const std::string &table, const std::string &id,
+         const Json &fallback) {
   Query q(db, "SELECT data FROM records WHERE collection=? AND id=?",
           {table, id});
   return q.row() ? Json::parse(q.text(0)) : fallback;

@@ -161,7 +161,12 @@ App::App(const fs::path &manifest, const fs::path &directory) {
       "CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,name TEXT,payload "
       "TEXT,dedupe TEXT,state TEXT,due INTEGER,attempt INTEGER DEFAULT 0,token "
       "TEXT,lease INTEGER,result TEXT,error TEXT,UNIQUE(name,dedupe));"
-      "CREATE INDEX IF NOT EXISTS runnable ON jobs(state,due);";
+      "CREATE INDEX IF NOT EXISTS runnable ON jobs(state,due);"
+      // Storefront listings read active products in rank order. Without this
+      // index every page view parsed and sorted the JSON of every product.
+      "CREATE INDEX IF NOT EXISTS product_rank ON records("
+      "json_extract(data,'$.rank'),json_extract(data,'$.name'),id) "
+      "WHERE collection='products' AND json_extract(data,'$.active')=1;";
   if (sqlite3_exec(raw, ddl, nullptr, nullptr, nullptr) != SQLITE_OK)
     throw std::runtime_error(sqlite3_errmsg(raw));
   if (vault) {
