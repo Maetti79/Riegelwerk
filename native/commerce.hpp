@@ -19,7 +19,7 @@ Json listVouchers(sqlite3 *, bool live);
 Json disable(sqlite3 *, const Json &, bool live);
 Json lines(sqlite3 *, const std::string &owner, const std::string &iso);
 struct Quote { Json amounts; std::string voucherId; };
-Quote quote(sqlite3 *, const Vault &, const Json &settings, const Json &input, const Json &lines, const std::string &iso, bool live);
+Quote quote(sqlite3 *, const Vault &, const Json &settings, const Json &input, const Json &lines, const std::string &iso, bool live, const std::string &account);
 void reserve(sqlite3 *, const Quote &, const std::string &id, bool settled);
 void release(sqlite3 *, const std::string &id);
 void capture(sqlite3 *, const std::string &id);

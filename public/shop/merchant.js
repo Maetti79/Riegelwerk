@@ -51,6 +51,7 @@ const copy = {
   unavailable: ["Keine Angabe", "Not reported", "Non renseigné", "Non disponibile", "Sin datos"],
   test: ["Testmodus", "Test mode", "Mode test", "Modalità test", "Modo de prueba"],
   live: ["Live-Modus", "Live mode", "Mode production", "Modalità produzione", "Modo real"],
+  stripeSetup: ["Stripe-Testmodus einrichten", "Set up Stripe test mode", "Configurer le mode test Stripe", "Configurare la modalità di prova Stripe", "Configurar el modo de prueba de Stripe"],
   ops: ["SMTP, Stripe-Schlüssel und Datenbankverzeichnis werden in der privaten Serverkonfiguration RGL_CONFIG gesetzt. Das Datenverzeichnis lässt sich auch mit --data auswählen.", "Set SMTP, Stripe keys and the database directory in the private RGL_CONFIG server file. The --data flag also selects the data directory.", "Configurez SMTP, les clés Stripe et le répertoire de la base dans le fichier serveur privé RGL_CONFIG. L’option --data permet aussi de définir le répertoire de données.", "Configura SMTP, le chiavi Stripe e la directory del database nel file privato RGL_CONFIG del server. Puoi anche scegliere la directory dati con --data.", "Configura SMTP, las claves de Stripe y el directorio de la base de datos en el archivo privado RGL_CONFIG del servidor. También puedes indicar el directorio de datos con --data."],
   docs: ["Betriebshandbuch", "Operations guide", "Guide d’exploitation", "Guida operativa", "Guía de operaciones"],
   tooLong: ["Höchstens 8.000 UTF-8-Bytes pro Text.", "Use at most 8,000 UTF-8 bytes per text.", "Maximum 8 000 octets UTF-8 par texte.", "Massimo 8.000 byte UTF-8 per testo.", "Máximo de 8.000 bytes UTF-8 por texto."],
@@ -154,6 +155,7 @@ function runtimePanel(runtime, text, lang) {
     <h2>${esc(text("runtime"))}</h2><dl class="rgl-merchant-status">
       ${["stripe","smtp","database","storage","imageNormalization"].map(key => `<div><dt>${esc(name(key))}</dt><dd>${esc(runtimeValue(runtime?.[key],text,key))}</dd></div>`).join("")}</dl>
     <p>${esc(text("ops"))}</p>
+    <p><a class="under" href="https://github.com/Maetti79/Riegelwerk/blob/main/docs/payments${lang === "de" ? ".de" : ""}.md">${esc(text("stripeSetup"))}</a></p>
     <p class="muted small">${esc(text("docs"))} · <code>docs/operations${lang === "de" ? ".de" : ""}.md</code></p>
   </section>`;
 }

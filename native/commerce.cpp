@@ -163,7 +163,7 @@ Json lines(sqlite3 *db,const std::string &owner,const std::string &iso) {
   }
   return out;
 }
-Quote quote(sqlite3 *db,const Vault &vault,const Json &s,const Json &v,const Json &rows,const std::string &iso,bool live) {
+Quote quote(sqlite3 *db,const Vault &vault,const Json &s,const Json &v,const Json &rows,const std::string &iso,bool live,const std::string &account) {
   if(rows.empty()) throw RequestError(409,"emptyCart");
   int64_t subtotal=0;for(const auto &p:rows){subtotal+=int64_t(cents(p.at("price"),10000000))*cents(p.at("qty"),99);if(subtotal>99999999)throw RequestError(400,"paymentAmount");}
   auto shipping=cents(s.at("shippingCents").at(iso));const auto gross=subtotal+shipping;
@@ -172,8 +172,8 @@ Quote quote(sqlite3 *db,const Vault &vault,const Json &s,const Json &v,const Jso
   auto code=v.value("voucher","");int64_t applied=0;std::string vid;
   if(!code.empty()){
     const auto digest=vault.index("riegelwerk.voucher.lookup.v1",canonicalCode(code));
-    Query balance(db,"SELECT id,remaining FROM merchant_vouchers WHERE digest=? AND currency=? AND live=? AND active=1 AND remaining>0",{digest,iso,live?"1":"0"});
-    if(!balance.row())throw RequestError(409,"voucherInvalid");
+    Query balance(db,"SELECT id,remaining,issuer FROM merchant_vouchers WHERE digest=? AND currency=? AND live=? AND active=1 AND remaining>0",{digest,iso,live?"1":"0"});
+    if(!balance.row() || (balance.text(2).starts_with("demo:") && balance.text(2)!="demo:"+account+":"+iso)) throw RequestError(409,"voucherInvalid");
     vid=balance.text(0);applied=std::min<int64_t>(gross,sqlite3_column_int64(balance.s,1));
     if(gross>applied && gross-applied<50) applied=std::max<int64_t>(0,gross-50);
   }

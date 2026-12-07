@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { sqliteTable, text, integer, uniqueIndex, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, uniqueIndex, index, primaryKey, check } from "drizzle-orm/sqlite-core";
 const records = (name: string) => sqliteTable(name, {id: text("id").primaryKey(), data: text("data").notNull()});
 export const products=records("products");
 export const settings=records("settings");
@@ -18,3 +18,7 @@ export const shopRoles=sqliteTable("shop_roles",{account:text("account").primary
 export const shopAuthenticators=sqliteTable("shop_authenticators",{id:text("id").primaryKey(),account:text("account").notNull(),publicKey:text("public_key").notNull(),counter:integer("counter").notNull()},t=>[index("shop_authenticators_account").on(t.account)]);
 export const shopKeyChallenges=sqliteTable("shop_key_challenges",{ticket:text("ticket").primaryKey(),account:text("account").notNull(),kind:text("kind").notNull(),challenge:text("challenge").notNull(),expires:integer("expires").notNull()},t=>[index("shop_key_challenges_account").on(t.account,t.expires)]);
 export const shopKeySessions=sqliteTable("shop_key_sessions",{token:text("token").primaryKey(),account:text("account").notNull(),expires:integer("expires").notNull()},t=>[index("shop_key_sessions_expire").on(t.expires)]);
+export const demoVouchers=sqliteTable("shop_demo_vouchers",{account:text("account").notNull(),currency:text("currency").notNull(),remaining:integer("remaining").notNull()},t=>[
+  primaryKey({columns:[t.account,t.currency]}),check("demo_currency",sql.raw("currency IN ('EUR','USD')")),check("demo_balance",sql.raw("remaining BETWEEN 0 AND 10000"))
+]);
+export const shopAddresses=sqliteTable("shop_addresses",{account:text("account").primaryKey(),sealed:text("sealed").notNull()});

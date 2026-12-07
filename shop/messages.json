@@ -1525,6 +1525,55 @@
     "it": "Aggiungi una passkey",
     "es": "Añadir una clave de acceso"
   },
+  "passkeyOpenAccount": {
+    "de": "Konto in neuem Tab öffnen",
+    "en": "Open account in a new tab",
+    "fr": "Ouvrir le compte dans un nouvel onglet",
+    "it": "Apri l’account in una nuova scheda",
+    "es": "Abrir la cuenta en una pestaña nueva"
+  },
+  "passkeyDirect": {
+    "de": "Öffne die direkte Shop-Adresse in einem eigenen Browser-Tab, um deinen Passkey zu verwenden.",
+    "en": "Open the shop at its own address in a separate browser tab to use your passkey.",
+    "fr": "Pour utiliser votre clé d’accès, ouvrez l’adresse de la boutique dans un onglet séparé.",
+    "it": "Per usare la tua passkey, apri l’indirizzo del negozio in una scheda separata del browser.",
+    "es": "Para usar tu clave de acceso, abre la dirección de la tienda en otra pestaña del navegador."
+  },
+  "passkeyHttps": {
+    "de": "Passkeys brauchen eine sichere Verbindung. Öffne die HTTPS-Adresse des Shops.",
+    "en": "Passkeys need a secure connection. Open the HTTPS address of the shop.",
+    "fr": "Les clés d’accès nécessitent une connexion sécurisée. Ouvrez l’adresse HTTPS de la boutique.",
+    "it": "Le passkey richiedono una connessione sicura. Apri l’indirizzo HTTPS del negozio.",
+    "es": "Las claves de acceso necesitan una conexión segura. Abre la dirección HTTPS de la tienda."
+  },
+  "passkeyPolicy": {
+    "de": "Dein Browser erlaubt Passkeys auf dieser Seite nicht. Öffne die Shop-Adresse in einem Browser, der Passkeys zulässt.",
+    "en": "Your browser blocks passkeys on this page. Open the shop address in a browser that allows passkeys.",
+    "fr": "Votre navigateur bloque les clés d’accès sur cette page. Ouvrez la boutique dans un navigateur qui les autorise.",
+    "it": "Il browser blocca le passkey su questa pagina. Apri il negozio in un browser che le consenta.",
+    "es": "Tu navegador bloquea las claves de acceso en esta página. Abre la tienda en un navegador que las permita."
+  },
+  "passkeyUnsupported": {
+    "de": "Verwende einen aktuellen Browser und ein Gerät oder einen Sicherheitsschlüssel mit Passkey-Unterstützung.",
+    "en": "Use an up-to-date browser and a device or security key that supports passkeys.",
+    "fr": "Utilisez un navigateur à jour et un appareil ou une clé de sécurité compatible avec les clés d’accès.",
+    "it": "Usa un browser aggiornato e un dispositivo o una chiave di sicurezza che supporti le passkey.",
+    "es": "Usa un navegador actualizado y un dispositivo o una llave de seguridad compatible con las claves de acceso."
+  },
+  "passkeyIncomplete": {
+    "de": "Die Passkey-Abfrage wurde nicht abgeschlossen. Versuche es erneut und bestätige die Anfrage auf deinem Gerät.",
+    "en": "The passkey request was not completed. Try again and confirm the prompt on your device.",
+    "fr": "La demande de clé d’accès n’a pas abouti. Réessayez et confirmez la demande sur votre appareil.",
+    "it": "La richiesta della passkey non è stata completata. Riprova e conferma la richiesta sul dispositivo.",
+    "es": "La solicitud de la clave de acceso no se completó. Inténtalo de nuevo y confírmala en tu dispositivo."
+  },
+  "passkeyDuplicate": {
+    "de": "Dieser Passkey ist bereits für dein Konto registriert. Für einen weiteren Passkey wähle ein anderes Gerät oder einen anderen Sicherheitsschlüssel.",
+    "en": "This passkey is already registered to your account. To add another one, choose a different device or security key.",
+    "fr": "Cette clé d’accès est déjà enregistrée sur votre compte. Pour en ajouter une autre, choisissez un autre appareil ou une autre clé de sécurité.",
+    "it": "Questa passkey è già registrata sul tuo account. Per aggiungerne un’altra, scegli un altro dispositivo o un’altra chiave di sicurezza.",
+    "es": "Esta clave de acceso ya está registrada en tu cuenta. Para añadir otra, elige otro dispositivo u otra llave de seguridad."
+  },
   "passkeyConfirm": {
     "de": "Bestätige die Anmeldung mit deinem Passkey.",
     "en": "Confirm sign-in with your passkey.",
@@ -2203,6 +2252,27 @@
     "fr": "Paramètres de la boutique",
     "it": "Impostazioni del negozio",
     "es": "Configuración de la tienda"
+  },
+  "addressEmpty": {
+    "de": "Noch keine Adresse hinterlegt.",
+    "en": "No address saved yet.",
+    "fr": "Aucune adresse enregistrée.",
+    "it": "Non hai ancora salvato un indirizzo.",
+    "es": "Todavía no hay ninguna dirección guardada."
+  },
+  "addressAdd": {
+    "de": "Adressen hinzufügen",
+    "en": "Add addresses",
+    "fr": "Ajouter des adresses",
+    "it": "Aggiungi indirizzi",
+    "es": "Añadir direcciones"
+  },
+  "addressEdit": {
+    "de": "Adressen bearbeiten",
+    "en": "Edit addresses",
+    "fr": "Modifier les adresses",
+    "it": "Modifica indirizzi",
+    "es": "Editar direcciones"
   },
   "addresses": {
     "de": "Meine Adressen",

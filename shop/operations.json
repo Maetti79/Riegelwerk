@@ -681,5 +681,27 @@
       ],
       "additionalProperties": false
     }
+  },
+  "demo.voucher": {
+    "handler": "demoVoucher",
+    "access": "customer",
+    "kind": "action",
+    "description": "Claim the personal 100 EUR or USD practice voucher once per currency in a local demonstration without Stripe.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": "string",
+          "enum": [
+            "EUR",
+            "USD"
+          ]
+        }
+      },
+      "required": [
+        "currency"
+      ],
+      "additionalProperties": false
+    }
   }
 }

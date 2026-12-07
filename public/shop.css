@@ -860,7 +860,7 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 .kit .kit-drop input { min-width:0;width:100%; }
 .kit input,.kit select,.kit textarea { min-width:0;max-width:100%; }
 
-/* Account details, actions and management each have their own reading space. */
+/* Customer account */
 .wrap.account-page {
   max-width: 58rem;
 }
@@ -876,7 +876,7 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 }
 .account-identity h2 { margin: 0; }
 .account-email { overflow-wrap: anywhere; }
-.account-actions, .account-management {
+.account-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -884,13 +884,26 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 }
 .account-actions .btn, .account-panel form .btn { min-height: 2.75rem; }
 .account-panel form .btn { align-self: flex-start; }
-.account-management, .account-security {
+.account-security {
   border-top: 1px solid var(--line);
   padding-top: 1.25rem;
 }
-.account-management { column-gap: 1.5rem; }
-.account-management a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .account-security .field { max-width: 30rem; }
+.account-addresses {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  padding: clamp(1.25rem, var(--pad, 1rem) * 2, 2.5rem);
+}
+.account-addresses :is(h2, p, dl, dd) { margin: 0; }
+.account-addresses dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.account-addresses dt { font-weight: 600; margin-bottom: .375rem; }
+.account-addresses .btn { justify-self: start; min-height: 2.75rem; }
 .account-orders {
   display: grid;
   gap: 1.25rem;

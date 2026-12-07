@@ -2,7 +2,7 @@ import {escapeHtml as esc} from "../collection.js";
 import {icon} from "../icons.js";
 import {checkoutMode, commerceText, currencySelect, internalReturn, productPrice, quoteRows, validQuote} from "./commerce.js";
 
-export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t, money, i18n, formInput, missing, currency, matchRoute}) {
+export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t, money, i18n, formInput, missing, currency, priceLink, matchRoute}) {
   const c = key => commerceText(lang,key);
   const rows = Object.entries(s.cart || {}).map(([id,qty]) => {
     const p = items.find(product => product.id === id);
@@ -15,7 +15,7 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
     const lines = rows.map(row => '<div class="receipt-line"><span>' + esc(row.p?.name || t("unavailable")) +
       ' × ' + row.qty + '</span><b>' + formatRow(row) + '</b></div>').join("");
     const subtotal = rows.reduce((sum,row) => sum + (row.cents ?? 0)*row.qty,0);
-    const total = atCheckout && context.native ?
+    const total = atCheckout ?
       '<div class="commerce-totals" data-quote-summary aria-live="polite">' + esc(c("quotePending")) + '</div>' :
       '<div class="total"><b>' + esc(c("subtotal")) + '</b><b>' + (available ? price(subtotal) : "—") + '</b></div>';
     return '<aside class="panel summary"><h2>' + esc(t("checkoutSummary")) + '</h2>' + lines + total + '</aside>';
@@ -67,16 +67,40 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
       esc(c("same")) + '</label><fieldset class="commerce-address stack" data-billing-fields' + (same?" hidden disabled":"") +
         '><legend>' + esc(c("billing")) + '</legend>' + addressFields("billing.",billing || shipping,true) + '</fieldset>';
   }
+  const addressBookEnabled = context.native || s.commerce?.addressBook === true;
+  const addressBookLocked = !context.native && s.hostedKeys?.count > 0 && !s.hostedKeys.verified;
+  function accountAddresses() {
+    const {shipping, billing} = s.profile || {};
+    const saved = shipping?.street || billing?.street;
+    const empty = esc(t("addressEmpty"));
+    function details(label, address) {
+      let lines = empty;
+      if (address?.street) {
+        const country = /^[A-Z]{2}$/.test(address.country) ?
+          new Intl.DisplayNames([lang], {type:"region"}).of(address.country) : address.country;
+        const city = [address.postal, address.city].filter(Boolean).join(" ");
+        lines = [address.name, address.street, city, country].filter(Boolean).map(esc).join("<br>");
+      }
+      return '<div><dt>' + esc(c(label)) + '</dt><dd>' + lines + '</dd></div>';
+    }
+    return '<section class="panel account-addresses"><h2>' + esc(t("addresses")) + '</h2>' +
+      (saved ? '<dl>' + details("shippingAddress", shipping) + details("billing", billing) + '</dl>' : '<p>' + empty + '</p>') +
+      A("addresses", esc(t(saved ? "addressEdit" : "addressAdd")), "btn") + '</section>';
+  }
   function addresses() {
-    if (!s.identity.signed || !context.native) return account("addresses");
+    if (!s.identity.signed) return account("addresses");
+    if (!addressBookEnabled) return missing();
+    if (addressBookLocked) return '<section class="wrap page narrow account-page"><h1>' + esc(t("addresses")) +
+      '</h1>' + A("account",esc(c("verifyKey")),"btn primary") + '</section>';
     return '<section class="wrap page narrow account-page"><h1>' + esc(c("addresses")) +
       '</h1><form data-form="addresses" class="stack panel">' + addressBlocks(false) +
-      '<div class="kit-actions"><button class="btn primary" type="submit">' + esc(t("saveProfile")) + '</button>' +
+      '<div class="kit-actions"><button class="btn primary" type="submit">' + esc(t("save")) + '</button>' +
       T("account","btn") + '</div></form></section>';
   }
+  const checkoutReturn = "?next=checkout" + (!context.native && currency === "USD" ? "&amp;currency=USD" : "");
   const customerGate = () => '<section class="wrap page narrow"><h1>' + esc(t("checkout")) +
-    '</h1><p>' + esc(t("checkoutLogin")) + '</p><div class="kit-actions"><a class="btn primary" href="' + L("login") +
-    '?next=checkout">' + esc(t("login")) + '</a><a class="btn" href="' + L("register") + '?next=checkout">' +
+    '</h1><p>' + esc(t("checkoutLogin")) + '</p><div class="kit-actions"><a class="btn primary" href="' + L("login") + checkoutReturn +
+    '">' + esc(t("login")) + '</a><a class="btn" href="' + L("register") + checkoutReturn + '">' +
     esc(t("register")) + '</a></div></section>';
   function checkout() {
     if (!rows.length || !available) return cart();
@@ -86,16 +110,21 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
       '<div class="split"><div class="panel stack"><p>' + esc(c(mode==="closed"?"setup":"previewCheckout")) + '</p>' +
       T("cart","btn") + '</div>' + summary() + '</div></section>';
     if (!s.identity.signed) return customerGate();
-    const info = s.stripeMode ? t(s.stripeMode === "test" ? "stripeTestNote" : "stripeNote") : t("demoNote");
-    const button = mode === "live" ? c("pay") : t(s.stripeMode ? "stripeContinue":"demoPay");
+    const hostedDemo = mode === "demo";
+    const stripe = !hostedDemo && s.stripeMode;
+    const info = stripe ? t(stripe === "test" ? "stripeTestNote" : "stripeNote") : t("demoNote");
+    const button = mode === "live" ? c("pay") : t(stripe ? "stripeContinue" : "demoPay");
+    const address = hostedDemo ? '<p>' + esc(c("demoAddress")) + '</p>' :
+      formInput("email","email","email",s.identity.email || "",'required autocomplete="email"') + addressBlocks(true);
+    const demoVoucher = stripe ? "" : '<div class="kit-actions"><button class="btn" type="button" data-demo-voucher>' +
+      esc(c("useDemoVoucher")) + '</button><output data-demo-balance aria-live="polite"></output></div>';
     return '<section class="wrap page">' + heading + '<div class="split"><form class="stack" data-form="checkout">' +
-      formInput("email","email","email",s.identity.email || "",'required autocomplete="email"') +
-      addressBlocks(true) + '<div class="commerce-voucher"><label class="field"><span>' + esc(c("voucher")) +
+      address + '<div class="commerce-voucher"><label class="field"><span>' + esc(c("voucher")) +
       '</span><input name="voucher" maxlength="80" autocomplete="off" spellcheck="false"></label>' +
-      '<button class="btn" type="button" data-quote>' + esc(c("apply")) + '</button></div>' +
-      '<div class="panel commerce-payment"><b>' + esc(t("payment")) + '</b><p>' + esc(s.stripeMode ? t("stripeMethod") : t("demoMethod")) +
+      '<button class="btn" type="button" data-quote>' + esc(c("apply")) + '</button></div>' + demoVoucher +
+      '<div class="panel commerce-payment"><b>' + esc(t("payment")) + '</b><p>' + esc(t(stripe ? "stripeMethod" : "demoMethod")) +
       '</p><small>' + esc(info) + '</small></div><label class="checkbox"><input type="checkbox" name="terms" required>' +
-      esc(t("accept")) + '</label>' + T("terms","under") + '<button type="submit" class="btn primary" data-rgl-element="checkout.place" data-place disabled>' +
+      esc(hostedDemo ? c("demoConsent") : t("accept")) + '</label>' + T("terms","under") + '<button type="submit" class="btn primary" data-rgl-element="checkout.place" data-place disabled>' +
       esc(button) + '</button></form>' + summary(true) + '</div></section>';
   }
   function paymentLabel(order) {
@@ -107,8 +136,10 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
   function receipt() {
     const order = s.orders.find(x=>x.id===r.params.id);
     if (!order) return missing();
-    const code = order.currency || "EUR", unsettled = Boolean(order.paymentStatus && order.paymentStatus !== "paid");
-    const status = order.paymentStatus ? paymentLabel(order) : t("demoNote");
+    const code = order.currency || "EUR";
+    const demo = !context.native || !order.paymentStatus || order.paymentStatus === "demo";
+    const unsettled = !demo && order.paymentStatus !== "paid";
+    const status = demo ? t("demoNote") : paymentLabel(order);
     const pay = unsettled && order.paymentStatus !== "canceled" ? '<div class="kit-actions"><button class="btn primary" data-pay-order="' + esc(order.id) + '">' +
       esc(t("stripeContinue")) + '</button><button class="btn" data-payment-refresh>' + esc(t("stripeRefresh")) + '</button></div>' : "";
     const invoice = context.native && !unsettled ? '<div class="kit-actions"><a class="btn" download href="/api/invoices/' +
@@ -124,11 +155,19 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
       totals + '<p role="status">' + esc(status) + '</p>' + pay + invoice + A("account",esc(t("goAccount")),"btn") + '</section></section>';
   }
   function account(protectedRoute) {
-    const {signed, admin, email} = s.identity;
+    const {signed, email} = s.identity;
     const signup = r.name === "register";
     const next = internalReturn(protectedRoute || query.next,matchRoute,lang);
     const suffix = next !== "account" ? "?next=" + next : "";
     const adminLogin = ["admin","merchant","editor"].includes(next);
+    const accountURL = esc((s.passkeyOrigin || "") + L("account") + suffix);
+    const directLink = (attribute, visible) => '<a class="btn" ' + attribute + ' target="_blank" rel="noopener noreferrer" href="' +
+      accountURL + '"' + (visible ? "" : " hidden") + '>' + esc(t("passkeyOpenAccount")) + '</a>';
+    function keyPanel(title,mode,controls) {
+      return '<section class="account-security stack" data-passkey-panel="' + mode + '"><h3>' + esc(title) +
+        '</h3><div data-passkey-actions' + (controls ? "" : " hidden") + '>' + controls + '</div><p data-passkey-note' +
+        (controls ? ' hidden></p>' : '>' + esc(t("passkeyDirect")) + '</p>') + directLink("data-passkey-direct",!controls) + '</section>';
+    }
     const actions = content => '<div class="account-actions">' + content + '</div>';
     let body;
     if (signed && signup) {
@@ -142,18 +181,20 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
       const signout = context.native ? '<button class="btn" data-act="logout">' + t("signout") + '</button>' :
         '<a class="btn" target="_top" href="/signout-with-chatgpt?return_to=' + encodeURIComponent(L("home")) + '">' + t("signout") + '</a>';
       body = '<div class="account-identity">' + profile + '<p>' + t("signed") +
-        ' <strong class="account-email">' + esc(email) + '</strong></p></div>' + actions(edit + (context.native ? A("addresses",c("addresses"),"btn") : "") + signout);
+        ' <strong class="account-email">' + esc(email) + '</strong></p></div>' + actions(edit + signout);
       if (context.native && r.name === "account") {
-        body += '<form class="stack account-security" data-form="passkey"><h3>' + t("addPasskey") + '</h3>' +
+        const controls = '<form class="stack" data-form="passkey">' +
           formInput("password", "password", "password", "", "required autocomplete=current-password") +
           '<button class="btn">' + t("addPasskey") + '</button></form>';
+        body += keyPanel(t("addPasskey"),"register",controls);
       }
-      if (!context.native && s.hostedKeys && r.name === "account") {
-        const needsKey = s.hostedKeys.count > 0 && !s.hostedKeys.verified;
-        body += '<section class="account-security stack"><h3>' + esc(c("keySettings")) + '</h3><div class="kit-actions">' +
+      if (!context.native && (s.hostedKeys || s.passkeyOrigin) && r.name === "account") {
+        const needsKey = s.hostedKeys?.count > 0 && !s.hostedKeys.verified;
+        const controls = s.hostedKeys ? '<div class="kit-actions">' +
           (needsKey ? '<button type="button" class="btn primary" data-act="verifyHostedKey">' + esc(c("verifyKey")) + '</button>' : "") +
           '<button type="button" class="btn" data-act="enrollHostedKey"' + (needsKey ? " disabled" : "") + '>' +
-          esc(c("addKey")) + '</button></div></section>';
+          esc(c("addKey")) + '</button></div>' : "";
+        body += keyPanel(c("keySettings"),needsKey ? "verify" : "register",controls);
       }
     } else if (context.native) {
       body = '<form data-form="' + (signup ? "signup" : "login") + '" class="stack">' +
@@ -165,16 +206,19 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
         '">' + t(signup ? "login" : "register") + '</a></p>');
     } else {
       const signin = '<a class="btn primary" target="_top" href="/signin-with-chatgpt?return_to=' +
-        encodeURIComponent(L(next)) + '">' + t("authGo") + '</a>';
-      body = '<p>' + t("authInfo") + '</p>' + actions(signin + (adminLogin ? "" : T(signup ? "login" : "register", "btn")));
+        encodeURIComponent(priceLink(next)) + '">' + t("authGo") + '</a>';
+      const other = signup ? "login" : "register";
+      const returnQuery = next === "account" ? "" : (currency === "USD" ? "&amp;" : "?") + "next=" + next;
+      const switchForm = '<a class="btn" href="' + esc(priceLink(other)) + returnQuery + '">' + esc(t(other)) + '</a>';
+      const direct = r.name === "account" && s.passkeyOrigin ? directLink("data-account-direct",false) : "";
+      body = '<p>' + t("authInfo") + '</p>' + actions(signin + (adminLogin ? "" : switchForm) + direct);
     }
-    const management = admin ? '<nav class="account-management" aria-label="' + esc(t("admin")) + '">' +
-      T("admin", "under") + T("editor", "under") + '</nav>' : "";
+    const savedAddresses = r.name === "account" && signed && addressBookEnabled && !addressBookLocked ? accountAddresses() : "";
     const orders = r.name === "account" ? '<section class="account-orders"><h2>' + t("orders") + '</h2>' +
       (s.orders.length ? '<div>' + s.orders.map(orderCard).join("") + '</div>' :
         '<div class="account-orders-empty">' + icon("bag") + '<p>' + t("noOrders") + '</p></div>') + '</section>' : "";
     return '<section class="wrap page narrow account-page"><h1>' + t(protectedRoute ? "login" : r.name) + '</h1><div class="panel account-panel">' +
-      body + management + '</div>' + orders + '</section>';
+      body + '</div>' + savedAddresses + orders + '</section>';
   }
   return {cart, checkout, receipt, account, addresses};
 }

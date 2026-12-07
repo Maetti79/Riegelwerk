@@ -2,16 +2,17 @@ import {generateAuthenticationOptions, generateRegistrationOptions, verifyAuthen
 import {fail} from "../framework/storage.mjs";
 
 const codec = new TextEncoder();
+const keyAlgorithms = [-7, -257]; // ES256 and RS256, for both registration options and verification.
 const temporary = bytes => Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
 const random = () => temporary(crypto.getRandomValues(new Uint8Array(32)));
 const digest = async s => temporary(new Uint8Array(await crypto.subtle.digest("SHA-256",codec.encode(s))));
 const base64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/g,"");
 const bytes = s => Uint8Array.from(atob(s.replaceAll("-","+").replaceAll("_","/")), c=>c.charCodeAt(0));
 const safeToken = s => typeof s === "string" && /^[A-Za-z0-9_-]{1,2048}$/.test(s);
-export function keyOrigin(req,expected) {
+export function keyOrigin(expected) {
   try {
-    const origin=new URL(expected).origin;
-    return origin.startsWith("https://") && origin===new URL(req.url).origin ? origin : "";
+    const url=new URL(expected);
+    return url.protocol==="https:" && !url.username && !url.password ? url.origin : "";
   } catch {return "";}
 }
 export async function accountRole(env,who) {
@@ -49,7 +50,7 @@ export async function hostedKeyAction(env,who,req,origin,kind,step,body) {
     const ids=rows.map(({id})=>({id}));
     const handle=new Uint8Array(await crypto.subtle.digest("SHA-256",codec.encode("riegelwerk/passkey/"+who.id)));
     const publicKey= kind==="register" ? await generateRegistrationOptions({rpName:"Riegelwerk",rpID,userID:handle,userName:who.email||"Shop account",
-      attestationType:"none",excludeCredentials:ids,supportedAlgorithmIDs:[-7,-257],authenticatorSelection:{residentKey:"preferred",userVerification:"required"}})
+      attestationType:"none",excludeCredentials:ids,supportedAlgorithmIDs:keyAlgorithms,authenticatorSelection:{residentKey:"preferred",userVerification:"required"}})
       : await generateAuthenticationOptions({rpID,allowCredentials:ids,userVerification:"required"});
     const ticket=random();
     const batch=await db.batch([
@@ -66,7 +67,7 @@ export async function hostedKeyAction(env,who,req,origin,kind,step,body) {
   if(!q)fail("passkeyFailed",401);
   const common={response:body.credential,expectedChallenge:q.challenge,expectedOrigin:origin,expectedRPID:rpID,requireUserVerification:true};
   if(kind==="register"){
-    const r=await verifyRegistrationResponse(common).catch(()=>null);
+    const r=await verifyRegistrationResponse({...common,supportedAlgorithmIDs:keyAlgorithms}).catch(()=>null);
     if(!r?.verified || !r.registrationInfo)fail("passkeyFailed",401);
     const k=r.registrationInfo.credential;
     const add=await db.prepare("INSERT OR IGNORE INTO shop_authenticators SELECT ?,?,?,? WHERE (SELECT count(*) FROM shop_authenticators WHERE account=?) < ?")

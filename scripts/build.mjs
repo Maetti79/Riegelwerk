@@ -63,7 +63,7 @@ const benchmarkFiles = [
   "hashes.cpp", "measure_scale.py", "prepare_scale.py", "scale_fixture.py", "scaled_catalog.py",
   "seed.cpp", "sustained.py", "verify_scale.py"
 ].map(name => "benchmarks/shop-scale/" + name);
-const projectGuides = ["README.md", "README.de.md", "AGENTS.md", "AGENTS.de.md", "SECURITY.md", "SECURITY.de.md"];
+const projectGuides = ["CONTRIBUTER.md", "README.md", "README.de.md", "AGENTS.md", "AGENTS.de.md", "SECURITY.md", "SECURITY.de.md"];
 const files = ["Makefile", "LICENSE", ".gitignore", ...projectGuides, "package.json", "package-lock.json", ...benchmarkFiles, ...folders.filter(f => fs.existsSync(f)).flatMap(tree)].filter(n => fs.existsSync(n) && !n.endsWith("assets.generated.mjs"));
 const archive = zip(files);
 const assets = {};

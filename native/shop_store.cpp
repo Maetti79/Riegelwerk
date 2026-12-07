@@ -296,7 +296,7 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
   static const std::set<std::string> actions = {
       "products", "basket",      "add",           "events",    "state",
       "dashboard", "customers", "orderDetail", "customerDetail", "adminProducts",
-      "pay", "paymentStatus","setCurrency","addresses","quote","merchantSettings","merchantSave","issueVoucher","disableVoucher",
+      "pay", "paymentStatus","setCurrency","addresses","quote","merchantSettings","merchantSave","issueVoucher","disableVoucher","demoVoucher",
       "cart",     "checkout",    "register",      "admin",     "product",
       "design",   "orderStatus", "exportCatalog", "jobStatus", "upload"};
   if (!actions.contains(name))
@@ -305,7 +305,7 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
   auto db = c.db;
   bool write = name == "add" || name == "cart" || name == "checkout" ||
                name == "register" || name == "product" || name == "design" ||
-               name == "orderStatus" || name=="setCurrency" || name=="addresses" || name=="merchantSave" || name=="issueVoucher" || name=="disableVoucher";
+               name == "orderStatus" || name=="setCurrency" || name=="addresses" || name=="merchantSave" || name=="issueVoucher" || name=="disableVoucher" || name=="demoVoucher";
   // Avoid a nested write on the job runner's independent SQLite connection.
   std::optional<Transaction> tx;
   const bool report = name == "dashboard" || name == "customers" || name == "orderDetail" ||
@@ -351,6 +351,14 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
       if (op == "shop.paymentStatus") return stripe::status(db, me.owner, id);
       return stripe::checkout(c, payments, *app.vault, me.owner, id);
     }
+    if (op=="shop.demoVoucher") {
+      if (me.user.empty()) throw RequestError(401,"login");
+      if (payments.enabled) throw RequestError(409,"paymentUnavailable");
+      const auto iso=commerce::currency(a.at(0).value("currency",""));
+      // A permanent per-account grant prevents refilling credit through retries.
+      return commerce::issue(db,*app.vault,"demo:"+me.user+":"+iso,
+        {{"currency",iso},{"value",10000},{"key","00000000-0000-4000-8000-000000000000"}},false);
+    }
     if (op=="shop.merchantSettings" || op=="shop.merchantSave" || op=="shop.issueVoucher" || op=="shop.disableVoucher") {
       if(!me.admin || me.user.empty())throw RequestError(403,"adminOnly");
       if(op=="shop.issueVoucher") return commerce::issue(db,*app.vault,me.user,a.at(0),payments.live);
@@ -374,7 +382,7 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
       const auto &v=a.at(0);
       if(v.contains("voucher") && v["voucher"]!="" && me.user.empty())throw RequestError(401,"login");
       auto cfg=commerce::settings(db,payments);auto iso=orderCurrency(v,cfg);
-      return commerce::quote(db,*app.vault,cfg,v,commerce::lines(db,me.owner,iso),iso,payments.live).amounts;
+      return commerce::quote(db,*app.vault,cfg,v,commerce::lines(db,me.owner,iso),iso,payments.live,me.user).amounts;
     }
     if (op == "shop.products")
       return listProducts(db, false);
@@ -494,7 +502,7 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
       auto cfg=commerce::settings(db,payments);
       if(payments.live && !cfg.at("checkoutEnabled").get<bool>()) throw RequestError(409,"merchantIncomplete");
       auto iso=orderCurrency(clean,cfg);
-      auto quote=commerce::quote(db,*app.vault,cfg,clean,a.at(1),iso,payments.live);
+      auto quote=commerce::quote(db,*app.vault,cfg,clean,a.at(1),iso,payments.live,me.user);
       if(quote.amounts.at("subtotal")!=a.at(2))throw RequestError(409,"cartChanged");
       if((payments.live && !clean.contains("expectedTotal")) || (clean.contains("expectedTotal")&&clean.at("expectedTotal")!=quote.amounts.at("total")))throw RequestError(409,"cartChanged");
       auto shipping=commerce::address(clean);

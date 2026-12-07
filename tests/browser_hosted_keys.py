@@ -64,6 +64,82 @@ def account_flow(browser, origin, account):
         ctx.close()
 
 
+def browser_contexts(browser, origin):
+    account = origin + "/de/konto"
+    preview = origin.replace("localhost", "127.0.0.1") + "/preview-frame"
+    for signed in (True, False):
+        headers = {"x-fixture-account": "customer"} if signed else {}
+        ctx = browser.new_context(ignore_https_errors=True, extra_http_headers=headers)
+        try:
+            page = ctx.new_page()
+            page.goto(preview)
+            frame = page.frame_locator("iframe")
+            direct = frame.get_by_role("link", name="Konto in neuem Tab öffnen")
+            expect(direct).to_be_visible()
+            expect(direct).to_have_attribute("href", account + "?next=checkout")
+            expect(direct).to_have_attribute("rel", "noopener noreferrer")
+            expect(frame.locator('[data-act="enrollHostedKey"]')).to_be_hidden()
+            with ctx.expect_page() as opened:
+                direct.click()
+            opened.value.wait_for_load_state()
+            expect(opened.value).to_have_url(account + "?next=checkout")
+            if signed:
+                expect(opened.value.locator('[data-act="enrollHostedKey"]')).to_be_enabled()
+            alias = account.replace("localhost", "127.0.0.1")
+            page.goto(alias)
+            direct = page.get_by_role("link", name="Konto in neuem Tab öffnen")
+            expect(direct).to_be_visible()
+            expect(direct).to_have_attribute("href", account)
+            expect(page.locator('[data-act="enrollHostedKey"]')).to_have_count(0)
+            if signed:
+                response = ctx.request.post(alias.split("/de/")[0] + "/api/account/keys/register/options",
+                                            headers={"Origin": alias.split("/de/")[0]}, data={})
+                assert response.status == 403
+        finally:
+            ctx.close()
+
+
+def browser_errors(browser, origin):
+    ctx = browser.new_context(ignore_https_errors=True, extra_http_headers={"x-fixture-account": "customer"})
+    try:
+        page = ctx.new_page()
+        account = origin + "/fr/compte"
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        # Refusal by a top-level permissions policy needs its own explanation.
+        def block_creation(route):
+            response = route.fetch()
+            route.fulfill(response=response, headers={
+                **response.headers, "Permissions-Policy": "publickey-credentials-create=()"})
+        page.route(account, block_creation)
+        page.goto(account)
+        expect(page.locator("[data-passkey-note]")).to_contain_text("Votre navigateur bloque")
+        expect(page.locator('[data-act="enrollHostedKey"]')).to_be_hidden()
+        expect(page.locator("[data-passkey-direct]")).to_be_hidden()
+        page.unroute(account, block_creation)
+        page.goto(account)
+        enroll = page.locator('[data-act="enrollHostedKey"]')
+        expect(enroll).to_be_enabled()
+        requests = []
+        page.on("request", lambda req: requests.append(req.url) if "/api/account/keys/" in req.url else None)
+        for error, hint in (("NotAllowedError", "Réessayez"), ("InvalidStateError", "déjà enregistrée"),
+                            ("NotSupportedError", "navigateur à jour")):
+            page.evaluate("""code => Object.defineProperty(navigator.credentials, "create", {
+                configurable: true, value: async () => { throw new DOMException("private browser details", code); }
+            }) && true""", error)
+            enroll.click()
+            expect(page.locator("#notice")).to_contain_text(hint)
+            expect(page.locator("#notice")).not_to_contain_text("private browser details")
+        assert requests and all(url.endswith("register/options") for url in requests)
+        assert not errors, errors
+        page.add_init_script('Object.defineProperty(window, "PublicKeyCredential", {value: undefined})')
+        page.reload()
+        expect(page.locator("[data-passkey-note]")).to_contain_text("navigateur à jour")
+        expect(enroll).to_be_hidden()
+    finally:
+        ctx.close()
+
+
 def run():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         directory = Path(tmp)
@@ -81,6 +157,8 @@ def run():
             guest = browser.new_context(ignore_https_errors=True)
             assert guest.request.post(origin + "/api/account/keys/register/options", data={},headers={"Origin":origin}).status == 401
             guest.close()
+            browser_contexts(browser, origin)
+            browser_errors(browser, origin)
             for account in ("customer", "owner"):
                 account_flow(browser, origin, account)
             with sqlite3.connect(directory/"shop.sqlite") as db:
@@ -95,7 +173,7 @@ def run():
         finally:
             server.terminate()
             server.wait(timeout=5)
-    print("Hosted HTTPS: customer and admin passkey enrollment, second keys, verification, guest denial and persistent admin role passed.")
+    print("Hosted HTTPS: customer and admin passkey enrollment, second keys, verification, guest denial and persistent admin role, first-party handoff, browser policy and localized errors passed.")
 
 
 if __name__ == "__main__":

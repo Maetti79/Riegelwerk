@@ -39,7 +39,7 @@ export function management({ctx, call, modal, dialog, t, notify, failure, run}) 
   function paint(group) {
     const target = slot(group), result = data[group];
     if (!target || !result) return;
-    if (group === "orders") target.innerHTML = renderAdminOrders(result,lang,t,host.dataset.section || "overview",ctx.native);
+    if (group === "orders") target.innerHTML = renderAdminOrders(result,lang,t,host.dataset.section || "overview",true);
     else if (group === "customers") target.innerHTML = renderAdminCustomers({customers:result,customerFilters:result.filters},lang,t);
     else {
       ctx.management = {products:result.rows};

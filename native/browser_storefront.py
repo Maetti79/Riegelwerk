@@ -153,7 +153,8 @@ def run():
                     page.set_viewport_size({"width":width,"height":850})
                     panel=page.locator(".account-panel")
                     expect(panel.locator(".account-email")).to_have_text(email)
-                    expect(panel.locator(".account-management a")).to_have_count(2)
+                    expect(page.locator('a[href="/en/admin"], a[href="/en/editor"]')).to_have_count(0)
+                    expect(page.locator('.account-addresses a[href="/en/addresses"]')).to_have_count(1)
                     metrics=panel.evaluate("""el => {
                       const rect = q => el.querySelector(q).getBoundingClientRect();
                       return [rect('.account-actions').top-rect('.account-identity').bottom,
