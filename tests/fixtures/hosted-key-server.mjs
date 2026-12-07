@@ -13,14 +13,25 @@ const customer = {id:"fixture-customer",email:"customer@example.test"};
 const identities = new Map([["owner",admin],["customer",customer]]);
 const env = {...storage,SHOP_ADMIN_EMAIL:admin.email};
 
+function requestOrigin(incoming) {
+  const port = server.address().port;
+  const host = incoming.headers.host === "127.0.0.1:" + port ? "127.0.0.1" : "localhost";
+  return "https://" + host + ":" + port;
+}
+
 const server = createServer({
   key:readFileSync(join(directory,"key.pem")), cert:readFileSync(join(directory,"cert.pem"))
 }, async (incoming, outgoing) => {
   try {
     const origin = "https://localhost:" + server.address().port;
+    if (incoming.url === "/preview-frame") {
+      outgoing.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});
+      outgoing.end('<!doctype html><iframe src="' + origin + '/de/konto?next=checkout"></iframe>');
+      return;
+    }
     const chunks = [];
     for await (const chunk of incoming) chunks.push(chunk);
-    const request = new Request(origin + incoming.url, {
+    const request = new Request(requestOrigin(incoming) + incoming.url, {
       method:incoming.method, headers:incoming.headers,
       ...(chunks.length ? {body:Buffer.concat(chunks)} : {})
     });
@@ -36,8 +47,7 @@ const server = createServer({
 
 const sockets = new WebSocketServer({server,path:"/live",maxPayload:65536});
 sockets.on("connection",(ws, incoming) => {
-  const origin = "https://localhost:" + server.address().port;
-  const request = new Request(origin + "/live",{headers:incoming.headers});
+  const request = new Request(requestOrigin(incoming) + "/live",{headers:incoming.headers});
   const principal = identities.get(incoming.headers["x-fixture-account"]);
   const cleanup = localLive(env,request,message => ws.send(JSON.stringify(message)),
     callback => ws.on("message",bytes => callback(bytes.toString())),() => ws.close(),principal);

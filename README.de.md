@@ -33,7 +33,9 @@ RGL führt geprüften Projektcode mit freigegebenen Hostfunktionen und einem Aus
 | Selbst gehosteter Cloudflare-Worker | Verifiziertes Cloudflare-Access-JWT | D1 für Datensätze, R2 für Dateien | Gespeichertes Admin-Flag, einmalig an das bestätigte Konto mit `SHOP_ADMIN_EMAIL` vergeben |
 | Gehostete Demo auf ChatGPT Sites (Worker-Adapter) | ChatGPT-Plattformanmeldung, optionales Shopprofil | D1 und R2 | Gespeichertes Admin-Flag, einmalig an das bestätigte Plattformkonto mit `SHOP_ADMIN_EMAIL` vergeben |
 
-Die [gehostete Demo](https://riegelwerk.maetti79.chatgpt.site/de) läuft auf dem **Worker-Adapter**. Der vollständige Shop ohne Node.js läuft auf dem nachfolgend beschriebenen nativen Server. Dessen [API- und MCP-Aktionen](docs/actions.de.md) gehen über die lesenden MCP-Inspektorwerkzeuge der gehosteten Demo hinaus.
+Die [gehostete Demo](https://riegelwerk.maetti79.chatgpt.site/de) läuft auf dem **Worker-Adapter**. Mit deinem persönlichen Demogutschein kannst du eine Testbestellung aufgeben. [In der gehosteten Demo bestellen](docs/demo-shop.de.md#in-der-gehosteten-demo-bestellen)
+
+Der vollständige Shop ohne Node.js läuft auf dem nachfolgend beschriebenen nativen Server. Dessen [API- und MCP-Aktionen](docs/actions.de.md) gehen über die lesenden MCP-Inspektorwerkzeuge der gehosteten Demo hinaus.
 
 ## Riegelwerk-Shop nativ starten
 
@@ -110,6 +112,8 @@ Im Adminbereich lassen sich Produkte und Übersetzungen anlegen oder ändern, Bi
 `npm run build` erzeugt `dist/server/index.js` und das portable Quellpaket `dist/riegelwerk.zip`. Die Konfiguration in `deploy/wrangler.example.toml` zeigt D1, R2 und das optionale Durable Object für instanzübergreifende WebSockets. Die SQLite-Migrationen liegen in `drizzle/`.
 
 Ein portabler Worker ermittelt Nutzer ausschließlich aus einer signierten Cloudflare-Access-Assertion. Konfiguriere `RGL_ACCESS_ISSUER` (Team-URL ohne abschließenden Schrägstrich), `RGL_ACCESS_AUD` (AUD-Tag der Anwendung) und `SHOP_ADMIN_EMAIL`. Der Adapter prüft Signatur, Ablauf, Aussteller, Audience, Token-Typ, Nutzer-ID und E-Mail. Ohne Verifikationskonfiguration funktionieren öffentliche Seiten und Gastzugriffe. Der private Sites-Shop verwendet einen separaten Einstiegspunkt hinter seiner Plattformanmeldung. Die lokale Entwicklungsidentität `RGL_DEV_EMAIL` ist auf Loopback beschränkt.
+
+Wende vor einem Worker-Update die D1-Migrationen aus `drizzle/` an. Für Liefer- und Rechnungsadressen benötigt der Worker das Secret `RGL_PROFILE_KEY`. Erzeuge dafür 32 zufällige Bytes und kodiere sie als Base64url ohne Füllzeichen. Behalte den Schlüssel bei Updates, damit gespeicherte Adressen lesbar bleiben. Der native Server nutzt seinen eigenen Schlüsseltresor.
 
 Mit `RGL_LIVE` laufen die WebSockets des Worker-Shops in einem gemeinsamen Durable Object. Ohne Binding benachrichtigt der Worker seine lokalen Verbindungen und gleicht die gespeicherte Revision in sichtbaren Tabs alle sechs Sekunden ab. Der private Sites-Shop verwendet diesen Abgleich.
 

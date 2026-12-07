@@ -533,3 +533,52 @@ test("protected localized HTML returns shoppers through sign-in and private snap
   const login = await workerFetch(new Request(origin + "/fr/connexion?next=%2Ffr%2Fadministration"),env);
   assert.match(await login.text(),/signin-with-chatgpt\?return_to=%2Ffr%2Fadministration/);
 });
+
+test("address book stores sealed records and binds each ciphertext to its customer", async t => {
+  const env = setup(t);
+  const newKey = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
+  const sample = {name:"Address fixture",street:"Synthetic road 81",city:"Madrid",postal:"28001",country:"ES"};
+  const input = {shipping:sample,billing:{...sample,city:"Valencia"}};
+  assert.equal((await act(env,"profile.addresses",input,other)).status,503);
+  env.RGL_PROFILE_KEY = newKey();
+  const account = async (headers) => {
+    const res = await workerFetch(new Request(origin+"/api/page/es/cuenta",{headers}),env);
+    return {status:res.status,page:await res.json()};
+  };
+  const entry = () => env.DB.prepare("SELECT sealed FROM shop_addresses WHERE account=?").bind("customer").first();
+  assert.equal((await act(env,"profile.addresses",input,other)).status,200);
+  const first = await entry();
+  assert.match(first.sealed,/^v1\.[a-zA-Z0-9_-]{16}\./);
+  assert.doesNotMatch(first.sealed,/Madrid|Valencia|Synthetic/);
+  assert.deepEqual((await account(other)).page.state.profile.billing,input.billing);
+  assert.equal((await account(admin)).page.state.profile,null);
+  await act(env,"profile.addresses",input,other);
+  assert.notEqual((await entry()).sealed,first.sealed);
+  await env.DB.prepare("INSERT INTO shop_addresses VALUES(?,?)").bind("owner",first.sealed).run();
+  assert.equal((await account(admin)).status,503);
+  env.RGL_PROFILE_KEY = newKey();
+  assert.equal((await account(other)).status,503);
+});
+
+test("personal demo credit survives checkout retries and settled totals stay in their currency",async t => {
+  const env = setup(t);
+  const call = async (name,input,who=other) => {
+    const response = await act(env,name,input,who);
+    assert.equal(response.status,200,name+" "+response.error);
+    return response.result.value;
+  };
+  const order = {demo:true,key:crypto.randomUUID(),lang:"en",currency:"USD",voucher:"DEMO100",expectedTotal:8900,terms:true};
+  await call("cart",{id:"arc",qty:1});
+  await call("demo.voucher",{currency:"USD"});
+  assert.equal((await call("checkout.quote",order)).discount,10000);
+  const [first,second] = await Promise.all([call("checkout",order),call("checkout",order)]);
+  assert.equal(first.id,second.id);
+  assert.equal((await call("demo.voucher",{currency:"USD"})).remaining,0);
+  assert.equal((await call("demo.voucher",{currency:"EUR"})).remaining,10000);
+  assert.equal((await call("dashboard",{currency:"USD"},admin)).kpis.revenue,8900);
+  assert.equal((await call("dashboard",{currency:"EUR"},admin)).kpis.orders,0);
+  const directory = await call("customerDetail",{id:"customer"},admin);
+  assert.deepEqual(directory.revenueByCurrency,{EUR:0,USD:8900});
+  assert.equal(directory.recent[0].currency,"USD");
+  assert.equal((await call("orderDetail",{id:first.id},admin)).currency,"USD");
+});

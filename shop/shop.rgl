@@ -20,6 +20,14 @@ class Store
     auth.customer()
     return shop.addresses(input)
   end
+  method demoVoucher(input)
+    auth.customer()
+    return shop.demoVoucher(input)
+  end
+  method demoOrder(input)
+    auth.customer()
+    return shop.demoOrder(input)
+  end
   method quote(input)
     return shop.quote(input)
   end

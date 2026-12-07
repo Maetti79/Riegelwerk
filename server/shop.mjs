@@ -1,4 +1,6 @@
 import {accountRole, keyState} from "./hosted-passkeys.mjs";
+import {claimDemoVoucher, demoQuote, placeDemoOrder} from "./demo-commerce.mjs";
+import {addressBookReady, saveAddresses, readAddresses} from "./hosted-addresses.mjs";
 import merchantDefault from "../shop/merchant.json" with {type:"json"};
 import {languages} from "../framework/i18n.mjs";
 import {pageData} from "./page-data.mjs";
@@ -217,6 +219,10 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
       }
       return (await cartRecord()).items;
     },
+    demoVoucher: input => claimDemoVoucher(env.DB,identity.id,input),
+    quote: input => demoQuote(env.DB,identity.id,owner,input),
+    demoOrder: input => placeDemoOrder(env.DB,identity.id,owner,input),
+    addresses: input => saveAddresses(env,identity.id,input),
     lines: cartLines,
     async order(input, lines, total) {
       const previous = await S("SELECT id FROM orders WHERE customer=? AND request_key=?", owner, input.key).first();
@@ -321,7 +327,11 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
     commands,
     page: async (route,query,messages) => {
       const result=await pageData(env.DB,{identity,admin,baseDesign,messages,route,query,privateAllowed:unlocked});
-      result.state.commerce={...merchantDefault,mode:"preview",checkoutEnabled:false};
+      result.state.commerce={...merchantDefault,mode:"preview",checkoutEnabled:false,demoCheckout:true,addressBook:addressBookReady(env)};
+      if (identity.id && unlocked && ["account","addresses","checkout"].includes(route.name)) {
+        const addresses = await readAddresses(env,identity.id);
+        if (addresses) result.state.profile = {...result.state.profile,...addresses};
+      }
       return result;
     },
     productForWatch: id => db.read("products", id),

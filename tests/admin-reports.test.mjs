@@ -85,7 +85,7 @@ test("period, status, partial search, directory fallbacks and order snapshots", 
   assert.equal((await run("dashboard",{q:"not present"})).kpis.average,0);
   const directory = await run("customers",{});
   assert.equal(directory.count,4);
-  assert.deepEqual((await run("customers",{q:"last@example"})).rows,[{id:"b",name:"Neue Adresse",email:"last@example.test",orders:2,revenue:5250}]);
+  assert.deepEqual((await run("customers",{q:"last@example"})).rows,[{id:"b",name:"Neue Adresse",email:"last@example.test",orders:2,revenue:5250,revenueByCurrency:{EUR:5250,USD:0}}]);
   assert.equal((await run("customers",{q:"MÜLL"})).rows[0].id,"a");
   assert.equal((await run("customers",{q:"Unbestellt"})).rows[0].orders,0);
   assert.equal((await run("customers",{q:"%_"})).count,0);
@@ -95,7 +95,7 @@ test("period, status, partial search, directory fallbacks and order snapshots", 
   assert.equal(user.name,"MÜller");
   assert.equal((await run("customerDetail",{id:"d"})).recent.length,0);
   const receipt = await run("orderDetail",{id:"FW-001"});
-  assert.deepEqual(receipt,{id:"FW-001",created:"2026-01-31T23:59:59.999Z",status:"new",total:3600,
+  assert.deepEqual(receipt,{id:"FW-001",created:"2026-01-31T23:59:59.999Z",status:"new",total:3600,currency:"EUR",
     customerId:"a", name:"Shipping A",email:"legacy@example.test",street:"Street 12",postal:"10115",
     city:"Berlin",country:"DE",items:[{id:"cup",name:"Historischer Becher",qty:2,price:1800}]});
   await db.prepare("UPDATE orders SET status=? WHERE id=?").bind("prepared","FW-001").run();

@@ -2,13 +2,15 @@
 
 **English** · [Deutsch](payments.de.md) · [All guides](README.md)
 
-The native shop accepts one-time card payments in EUR and USD through Stripe-hosted Checkout. The default configuration creates demo orders. The hosted Worker demo uses that default. The native integration uses libcurl and OpenSSL and runs without Node.js.
+The native C++ shop accepts one-time EUR and USD card payments through Stripe Checkout. Stripe is optional. The default setting, `"stripe": null`, creates demo orders locally. The hosted Worker preview lets customers try a simulated purchase with personal demo credit. [Try the hosted checkout](demo-shop.md#try-the-hosted-checkout)
 
 ## Configure test mode
 
-1. Set `publicOrigin` to the canonical shop origin in the private settings file selected by `RGL_CONFIG`. Register the public HTTPS endpoint `/api/webhooks/stripe` in Stripe Workbench. Stripe must be able to reach it without a customer session.
+In the native back office, **Settings → Payments, email and server** shows the active Stripe mode. To change it, edit the private JSON file selected by `RGL_CONFIG`. The supplied systemd service uses `/opt/riegelwerk/private/settings.json`. Stripe credentials belong in that file on the server. [Linux service setup](operations.md)
+
+1. Set `publicOrigin` to the canonical shop origin. Register the public HTTPS endpoint `/api/webhooks/stripe` in your Stripe testing environment. Stripe must be able to reach it without a customer session.
 2. Select `checkout.session.completed`, `checkout.session.expired` and `checkout.session.async_payment_succeeded`. Copy the endpoint signing secret and your test secret API key into the private settings file. Keep its mode at 0600 and restart the native service.
-3. Register a customer, add a product, place the order and complete the hosted payment in Stripe test mode. Check the same order in the shop account and Stripe Workbench.
+3. Check the active mode in the back office. As a customer, add a product and check out with an amount due. On the Stripe test page, enter the test card `4242 4242 4242 4242`, a future expiry date and any three-digit CVC. After Stripe confirms payment, open the order in **My account** for the PDF invoice. The payment also appears in Stripe's testing environment. [Stripe test cards](https://docs.stripe.com/testing)
 
 The relevant private settings look like this. Replace the example values with credentials from the same Stripe environment.
 
@@ -31,7 +33,7 @@ stripe listen --events checkout.session.completed,checkout.session.expired,check
 
 ## Value vouchers
 
-Issue a voucher in a single currency in the merchant back office. `checkout.quote` returns the product total, shipping, voucher credit and remaining amount due. A voucher covering the full order settles locally. A partial voucher reserves credit while Stripe collects the remaining amount. Test/demo balances are separate from live balances. [Walk through a sample order](demo-shop.md)
+In the native back office, use **Sales → Vouchers** to issue a voucher in a single currency. `checkout.quote` returns the product total, shipping, voucher credit and remaining amount due. A voucher covering the full order settles locally. A partial voucher reserves credit while Stripe collects the remaining amount. Test/demo balances are separate from live balances. [Walk through a sample order](demo-shop.md)
 
 ## Actions and settlement
 

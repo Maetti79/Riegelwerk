@@ -111,8 +111,8 @@ function orderRows(plan, route, signed) {
     plan.orders = `(SELECT json_group_array(json_patch(data,json_object('id',id,'status',status,'created',created)))
                     FROM receipt)`;
   } else if (route.name === "account") {
-    plan.orders = `(SELECT json_group_array(json_object('id',id,'status',status,'created',created,'total',total)) FROM (
-      SELECT id,status,created,json_extract(data,'$.total') AS total FROM orders
+    plan.orders = `(SELECT json_group_array(json_object('id',id,'status',status,'created',created,'total',total,'currency',currency)) FROM (
+      SELECT id,status,created,json_extract(data,'$.total') AS total,coalesce(json_extract(data,'$.currency'),'EUR') AS currency FROM orders
       WHERE customer=(SELECT owner FROM visitor) ORDER BY created DESC,id DESC LIMIT 50))`;
   }
 }

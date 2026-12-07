@@ -21,6 +21,11 @@ const copy = {
   shippingAddress: ["Lieferadresse", "Shipping address", "Adresse de livraison", "Indirizzo di consegna", "Dirección de envío"],
   same: ["Rechnungsadresse entspricht der Lieferadresse", "Use the shipping address for billing", "Utiliser l’adresse de livraison pour la facturation", "Usa l’indirizzo di consegna per la fatturazione", "Usar la dirección de envío para la facturación"],
   voucher: ["Wertgutschein", "Gift voucher", "Chèque-cadeau", "Buono regalo", "Vale regalo"],
+  useDemoVoucher: ["Demogutschein verwenden", "Use demo voucher", "Utiliser le chèque-cadeau de démonstration", "Usa il buono demo", "Usar el vale de demostración"],
+  demoBalance: ["Verfügbares Demoguthaben", "Available demo credit", "Crédit de démonstration disponible", "Credito demo disponibile", "Saldo de demostración disponible"],
+  demoSpent: ["Dein Demoguthaben ist aufgebraucht. Du kannst die Testbestellung auch ohne Gutschein abschließen.", "Your demo credit has been used up. You can still place a test order without a voucher.", "Votre crédit de démonstration est épuisé. Vous pouvez passer la commande test sans chèque-cadeau.", "Il credito demo è esaurito. Puoi completare l’ordine di prova senza buono.", "Has agotado tu saldo de demostración. Puedes completar el pedido de prueba sin un vale."],
+  demoAddress: ["Für diese Testbestellung ist keine Adresseingabe nötig.", "You can place this test order without entering an address.", "Vous pouvez passer cette commande test sans saisir d’adresse.", "Puoi effettuare questo ordine di prova senza inserire un indirizzo.", "Puedes realizar este pedido de prueba sin introducir una dirección."],
+  demoConsent: ["Ich möchte eine unverbindliche Testbestellung aufgeben.", "I want to place a non-binding test order.", "Je souhaite passer une commande test sans engagement.", "Voglio effettuare un ordine di prova senza impegno.", "Quiero realizar un pedido de prueba sin compromiso."],
   apply: ["Anwenden", "Apply", "Appliquer", "Applica", "Aplicar"],
   subtotal: ["Warenwert", "Items subtotal", "Sous-total des articles", "Subtotale articoli", "Subtotal de artículos"],
   shipping: ["Versand", "Shipping", "Livraison", "Spedizione", "Envío"],
@@ -67,7 +72,7 @@ export function internalReturn(name, match, lang) {
   return "account";
 }
 export function checkoutMode(ctx) {
-  if (!ctx.native) return "preview";
+  if (!ctx.native) return ctx.state.commerce?.demoCheckout === true ? "demo" : "preview";
   if (ctx.state.stripeMode === "live") return ctx.state.commerce?.checkoutEnabled === true ? "live" : "closed";
   return "test";
 }
