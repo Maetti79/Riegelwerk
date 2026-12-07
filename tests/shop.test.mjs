@@ -315,3 +315,35 @@ test("local identity uses the configured authority and the current process cooki
   assert.equal(check("GET",{host,cookie:"wa_dev=fixture"},true),false);
   assert.equal(check("GET",{host,origin,cookie:"wa_dev=fixture"},true),true);
 });
+
+test("element inspector resolves only published fields and exact Worker method ranges over REST and MCP", async t => {
+  const env = setup(t);
+  const post = (url, body) => workerFetch(new Request(origin+url,{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),env);
+  const api = (name, args) => post("/api/v1/actions/"+name,args);
+  const mcp = async (method,params) => (await post("/mcp",{jsonrpc:"2.0",id:2,method,params})).json();
+  const ids = await (await api("element.list",{lang:"de"})).json();
+  const labels = JSON.parse(readFileSync(new URL("../shop/messages.json",import.meta.url)));
+  assert.equal(ids.value.find(e=>e.id==="product.add").label,labels.add.de);
+  for (const {id} of ids.value) {
+    for (const lang of ["de","en"]) {
+      const arg = {id,lang,part:"text"};
+      const {value} = await (await api("element.inspect",arg)).json();
+      assert.equal(value.value,labels[value.key][lang]);
+      assert.equal(value.path,"shop/messages.json");
+      assert.deepEqual(Object.keys(value).sort(),["id","key","lang","path","value"]);
+      const tool = await mcp("tools/call",{name:"element.inspect",arguments:arg});
+      assert.deepEqual(tool.result.structuredContent.value,value);
+    }
+    const {value} = await (await api("element.inspect",{id,lang:"en",part:"logic"})).json();
+    const lines = readFileSync(new URL("../"+value.path,import.meta.url),"utf8").split(/\r?\n/);
+    assert.equal(value.source,lines.slice(value.startLine-1,value.endLine).join("\n"));
+    assert.match(value.source,/^\s*method [\s\S]+\n\s*end$/);
+    if(id==="product.add") assert.equal(value.method,"Store.cart");
+  }
+  assert.deepEqual((await mcp("tools/list",{})).result.tools.map(t=>t.name),["element.list","element.inspect"]);
+  assert.ok((await mcp("server/discover",{})).result.supportedVersions.includes("2026-07-28"));
+  assert.equal((await api("element.inspect",{id:"not.listed",lang:"de",part:"logic"})).status,404);
+  assert.equal((await api("element.inspect",{id:"product.add",lang:"xx",part:"text"})).status,400);
+  assert.equal((await api("element.inspect",{id:"product.add",lang:"de",part:"text",path:"extra"})).status,400);
+});

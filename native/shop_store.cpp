@@ -125,6 +125,8 @@ Formwerk::Formwerk(App &a, const Json &cfg) : app(a), settings(cfg) {
   design = load("design");
   schemas = load("forms");
   operations = load("operations");
+  if (cfg.contains("elements"))
+    loadElements(load("elements"));
   Connection c(app.data / "wa.sqlite");
   c.exec(
       "CREATE TABLE IF NOT EXISTS customer_accounts(id TEXT PRIMARY "

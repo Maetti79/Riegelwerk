@@ -1,4 +1,5 @@
 import {installUI, startTour, toast} from "./webassembler.js";
+import {installInspector} from "./inspector.js";
 import {passkeyClient} from "./passkeys.js";
 import {mountComponents} from "./components.js";
 import { view, designVars } from "./views.js";
@@ -103,6 +104,7 @@ async function exportCatalog(start=true){
     exportNotice("jobPending");
   }catch(e){failure(e);}finally{exportBusy=false;}
 }
+const refreshInspector = installInspector({language:()=>ctx.route.lang, translate:key=>ui.t(key), report:msg=>notify(msg,true),navigate,home:()=>routing.link("home",ctx.route.lang)});
 installUI();
 let closeShopTour;
 document.addEventListener("click", event => {
@@ -124,6 +126,7 @@ function render() {
   closeShopTour?.();
   unmountDemo();
   ui = view(ctx);
+  refreshInspector();
   document.documentElement.lang = ctx.route.lang;
   document.title = (ctx.route.name === "home" ? ui.t("heroSmall") : ui.t(ctx.route.name)) + " · " + ctx.state.design.brand;
   variables(ctx.state.design);

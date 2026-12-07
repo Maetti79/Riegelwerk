@@ -23,8 +23,9 @@ export function components() {
     }, []), text]),
     code: text => element("code", {}, [text]),
     paragraph: text => element("p", {}, [text]),
-    link: (label, path, style) => element("a", {
+    link: (label, path, style, id) => element("a", {
       href: safePath(path),
+      ...(typeof id === "string" && /^[a-z][a-z0-9.]{0,79}$/.test(id) ? {"data-wa-element":id} : {}),
       class: "button btn " + validClass(style)
     }, [label]),
     disclosure: (question, answer) => element("details", {
@@ -43,6 +44,6 @@ export function renderComponent(value) {
   if (Array.isArray(value)) return value.map(renderComponent).join("");
   if (!value || typeof value !== "object") return escape(value);
   if (!["code", "div", "section", "h1", "h2", "h3", "br", "em", "span", "p", "a", "details", "summary"].includes(value.tag)) throw Error("Unknown component");
-  const attrs = Object.entries(value.attrs).filter(([name]) => ["class", "href"].includes(name)).map(([k, v]) => ' ' + k + '="' + escape(v) + '"').join("");
+  const attrs = Object.entries(value.attrs).filter(([name]) => ["class", "href", "data-wa-element"].includes(name)).map(([k, v]) => ' ' + k + '="' + escape(v) + '"').join("");
   return "<" + value.tag + attrs + ">" + (value.tag === "br" ? "" : renderComponent(value.children) + "</" + value.tag + ">");
 }

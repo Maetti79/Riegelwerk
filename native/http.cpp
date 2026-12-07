@@ -652,6 +652,7 @@ void serve(App &app, const std::string &host, unsigned short port,
         }
         auto protocol = s.local_endpoint().protocol();
         tcp::socket transport(local, protocol, s.release());
+        transport.set_option(tcp::no_delay(true));
         timeval timeout{10, 0};
         for (int option : {SO_RCVTIMEO, SO_SNDTIMEO})
           setsockopt(transport.native_handle(), SOL_SOCKET, option, &timeout,

@@ -12,7 +12,8 @@
     "messages": "messages.json",
     "design": "design.json",
     "forms": "forms.json",
-    "operations": "operations.json"
+    "operations": "operations.json",
+    "elements": "elements.json"
   },
   "routes": {},
   "actions": {},
@@ -63,6 +64,7 @@
     "/ui/shop/catalog.js": "../public/shop/catalog.js",
     "/ui/shop/layout.js": "../public/shop/layout.js",
     "/ui/shop/admin.js": "../public/shop/admin.js",
-    "/ui/shop/orders.js": "../public/shop/orders.js"
+    "/ui/shop/orders.js": "../public/shop/orders.js",
+    "/ui/inspector.js": "../public/inspector.js"
   }
 }

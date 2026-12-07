@@ -58,7 +58,10 @@ Json Formwerk::renderContent() const {
         if (!href.starts_with("#") &&
             (!href.starts_with("/") || href.starts_with("//")))
           href = "#";
-        return "<a href=\"" + esc(href) + "\" class=\"button btn " + t(2) +
+        std::string marker;
+        if (a.size() > 3 && a[3].is_string() && std::regex_match(a[3].get<std::string>(), std::regex("[a-z][a-z0-9.]{0,79}")))
+          marker = " data-wa-element=\"" + t(3) + "\"";
+        return "<a" + marker + " href=\"" + esc(href) + "\" class=\"button btn " + t(2) +
                "\">" + t(0) + "</a>";
       }
       if (op == "ui.title")
@@ -242,6 +245,9 @@ Reply Formwerk::request(const std::string &method, const std::string &path,
   if (method == "GET" && !path.starts_with("/api/") && path != "/de" &&
       path != "/en" && !path.starts_with("/de/") && !path.starts_with("/en/"))
     throw RequestError(404, "missing");
+  if (method == "POST" && (path == "/api/v1/actions/element.list" ||
+                           path == "/api/v1/actions/element.inspect"))
+    return perform({}, path.substr(16), input(body), secure, peer);
   auto me = session(token, true);
   if ((method == "GET" || media.head) && path.starts_with("/api/recordings/"))
     return recordingFile(me, path.substr(16), media);

@@ -7,8 +7,8 @@ class HeroCopy implements View
     let label = ui.label(i18n.text("heroSmall"))
     let title = ui.headline(i18n.text("heroTitle"), i18n.text("heroItalic"))
     let intro = ui.paragraph(i18n.text("heroText"))
-    let link = ui.link(i18n.text("explore"), "#collection", "primary")
-    let inside = ui.link(i18n.text("insideShop"), "#webassembler", "under")
+    let link = ui.link(i18n.text("explore"), "#collection", "primary", "home.explore")
+    let inside = ui.link(i18n.text("insideShop"), "#webassembler", "under", "home.about")
     return ui.stack("hero-copy", [label, title, intro, link, inside])
   end
 end
@@ -36,10 +36,11 @@ class DeveloperPage
     let intro = ui.paragraph(i18n.text("developerIntro"))
     let api = ui.stack("panel dev-card", [ui.title("HTTP API", 2), ui.paragraph(i18n.text("apiHow")), ui.code("GET /api/v1/actions"), ui.code("POST /api/v1/actions/products.list")])
     let mcp = ui.stack("panel dev-card", [ui.title("Model Context Protocol (MCP)", 2), ui.paragraph(i18n.text("mcpHow")), ui.code("POST /mcp")])
+    let inspector = ui.stack("panel dev-card", [ui.title(i18n.text("inspector"), 2), ui.paragraph(i18n.text("inspectorAbout"))])
     if native then
-      return [intro, api, ui.link(i18n.text("actionCatalog"), "/api/v1/actions", "under"), mcp]
+      return [intro, api, ui.link(i18n.text("actionCatalog"), "/api/v1/actions", "under"), mcp, inspector]
     end
-    return [intro, api, mcp]
+    return [intro, api, mcp, inspector]
   end
 end
 

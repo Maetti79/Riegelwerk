@@ -1,0 +1,53 @@
+{
+  "home.explore": {
+    "page": "home",
+    "key": "explore",
+    "method": "HeroCopy.show"
+  },
+  "home.about": {
+    "page": "home",
+    "key": "insideShop",
+    "method": "HeroCopy.show"
+  },
+  "product.add": {
+    "page": "product",
+    "key": "add",
+    "method": "Store.add",
+    "workerMethod": "Store.cart"
+  },
+  "cart.remove": {
+    "page": "cart",
+    "key": "remove",
+    "method": "Store.cart"
+  },
+  "cart.increase": {
+    "page": "cart",
+    "key": "plus",
+    "method": "Store.cart"
+  },
+  "cart.decrease": {
+    "page": "cart",
+    "key": "minus",
+    "method": "Store.cart"
+  },
+  "checkout.place": {
+    "page": "checkout",
+    "key": "demoPay",
+    "method": "Store.checkout"
+  },
+  "profile.save": {
+    "page": "register",
+    "key": "saveProfile",
+    "method": "Store.register"
+  },
+  "product.save": {
+    "page": "admin",
+    "key": "save",
+    "method": "Store.product"
+  },
+  "design.save": {
+    "page": "editor",
+    "key": "palette",
+    "method": "Store.design"
+  }
+}

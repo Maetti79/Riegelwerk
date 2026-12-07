@@ -1,5 +1,6 @@
 """Exercise the browser UI against the compiled server. Chromium is a test dependency."""
 import os
+import re
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -18,6 +19,17 @@ def run():
                 page.on("pageerror",lambda e: errors.append(str(e)))
                 page.goto(server.origin+"/de/objekt/ripple")
                 form=page.locator('form[data-form="add"]')
+                page.locator("[data-inspect-toggle]").click()
+                form.locator("button").click()
+                inspector=page.locator(".inspect-dialog[open]")
+                expect(inspector.locator("textarea")).to_have_value(re.compile('"key": "add"'))
+                inspector.locator("select").select_option("en")
+                expect(inspector.locator("textarea")).to_have_value(re.compile('"lang": "en"'))
+                inspector.get_by_role("button",name="WA-Methode").click()
+                expect(inspector.locator("textarea")).to_have_value(re.compile("Store.add"))
+                inspector.get_by_role("button",name="Schließen").click()
+                expect(page.locator('[data-bind="cart.count"]')).to_have_text("0")
+                page.locator(".inspect-bar button").click()
                 form.locator('[name="qty"]').fill("2")
                 form.locator("button").click()
                 expect(page.locator('[data-bind="cart.count"]')).to_have_text("2")

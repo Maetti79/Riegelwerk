@@ -1,3 +1,4 @@
+import {elementInspector, elementRpc} from "./elements.mjs";
 import { accessIdentity } from "./access.mjs";
 import { applicationJobs } from "./extensions.mjs";
 import { internationalize } from "../framework/i18n.mjs";
@@ -18,6 +19,10 @@ const compiledJobs = compile(jobSource);
 export function shopJobs(env) { return applicationJobs(env,compiledJobs,jobRegistry); }
 const viewProgram = compile(viewSource),
   httpProgram = compile(httpSource);
+const inspectElement = elementInspector([
+  {path:"shop/views.wa", lines:viewSource.split(/\r?\n/), program:viewProgram},
+  {path:"shop/shop.wa", lines:shopSource.split(/\r?\n/), program:compiled}
+], shopMessages);
 let cachedViews;
 function contentViews() {
   if (!cachedViews) cachedViews = (async () => {
@@ -305,6 +310,17 @@ export async function serveRequest(req, env, ctx, principal) {
           "Vary": "Accept-Language, Cookie"
         }
       });
+    }
+    if (url.pathname === "/mcp" || url.pathname === "/api/v1/actions/element.inspect" ||
+        url.pathname === "/api/v1/actions/element.list") {
+      if (req.method !== "POST") return new Response(null,{status:405,headers:{Allow:"POST"}});
+      checkOrigin(req);
+      const body = await actionBody(req);
+      if (url.pathname === "/mcp") {
+        const result = elementRpc(body, inspectElement);
+        return result ? json(result) : new Response(null,{status:202});
+      }
+      return json({value:inspectElement(url.pathname.split("/").pop(),body),commands:[]});
     }
     if (path === "/live") {
       checkOrigin(req);

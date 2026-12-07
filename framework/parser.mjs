@@ -70,7 +70,7 @@ export function compile(source,file="<source>") {
     if(!contract && take("implements")){do{interfaces.push(id());}while(take(","));}eol();
     while(take("method")){const pos=cur().at,key=id(),keys=[];if(methods.has(key))fail(pos,"Duplicate method "+key);
       need("(");if(!take(")")){do{const k=id();if(keys.includes(k))fail(pos,"Duplicate parameter");keys.push(k);}while(take(","));need(")");}
-      eol();let body=[];if(!contract){body=block();need("end");eol();}methods.set(key,{keys,body,at:pos});
+      eol();let body=[],endLine=pos.line;if(!contract){body=block();endLine=cur().at.line;need("end");eol();}methods.set(key,{keys,body,at:pos,endLine});
     }
     need("end");eol();(contract?contracts:classes).set(name,{methods,implements:interfaces,at});
   }

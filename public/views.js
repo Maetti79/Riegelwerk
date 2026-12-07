@@ -88,8 +88,11 @@ export function view(context) {
         return hero() + catalog(true) + frameworkStory();
       case "passkey":return '<section class="wrap page narrow"><h1>Passkey</h1><p>'+t("passkeyConfirm")+'</p><button class="btn primary" data-act="confirmPasskey">'+t("confirm")+'</button></section>';
       case "developers": {
+        const sample = items.find(p=>p.active);
+        const inspectPath = sample ? url("product",sample.id) : url("home");
         const docs = sourceRepository + "/blob/main/docs/actions.md";
         return '<section class="wrap page narrow developer-page"><h1>' + esc(t("developers")) + '</h1>' + context.views[lang].developers +
+          '<div class="kit-actions"><button type="button" class="btn primary" data-inspect-toggle data-inspect-path="' + inspectPath + '">' + t("inspectStart") + '</button></div>' +
           '<nav class="kit-actions" aria-label="' + esc(t("developers")) + '"><a class="under" href="' + docs + '#http">' + esc(t("apiGuide")) +
           '</a><a class="under" href="' + docs + '#mcp">' + esc(t("mcpGuide")) +
           '</a><a class="under" href="' + sourceRepository + '">GitHub</a></nav></section>';
