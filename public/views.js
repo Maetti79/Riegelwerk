@@ -70,8 +70,8 @@ export function view(context, componentPage) {
     const tryProduct = product ? A("product", esc(t("tryItem")), "under", product.id) : "";
     return '<section class="wrap framework-story" id="webassembler">' + context.views[lang].frameworkStory +
       '<div class="kit-actions">' + tryProduct + T("developers", "under") +
-      '<a class="under" href="' + source + 'shop.wa#L22-L38">' + esc(t("sourceShop")) + '</a><a class="under" href="' +
-      source + 'views.wa#L46-L56">' + esc(t("sourceViews")) + '</a></div></section>';
+      '<a class="under" href="' + source + 'shop.rgl#L22-L38">' + esc(t("sourceShop")) + '</a><a class="under" href="' +
+      source + 'views.rgl#L46-L56">' + esc(t("sourceViews")) + '</a></div></section>';
   }
   function missing() {
     return '<section class="wrap page narrow"><h1>' + t("missing") + '</h1>' + T("catalog", "btn primary") + '</section>';

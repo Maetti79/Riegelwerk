@@ -84,7 +84,7 @@ for (const file of tree("public")) {
 }
 for (const f of ["router.mjs", "i18n.mjs", "client.js", "busy.js", "ajax.js"]) asset("/framework/" + f, "text/javascript; charset=utf-8", read("framework/" + f));
 asset("/download/webassembler.zip", "application/zip", archive);
-assets["/icon.svg"] = assets["/ui/icon.svg"] = assets["/ui/weba-mark.svg"];
+assets["/icon.svg"] = assets["/ui/icon.svg"] = assets["/ui/project-mark.svg"];
 async function renderViews(viewProgram, shopMessages) {
   const result = {};
   for (const lang of ["de", "en"]) {
@@ -105,7 +105,7 @@ async function renderViews(viewProgram, shopMessages) {
   return result;
 }
 const shopMessages = jsonFile("shop/messages.json"), shopRoutes = jsonFile("shop/routes.json");
-const designDefault = jsonFile("shop/design.json"), viewSource = read("shop/views.wa");
+const designDefault = jsonFile("shop/design.json"), viewSource = read("shop/views.rgl");
 const shopViews = await renderViews(compile(viewSource), shopMessages);
 const bootstrap = JSON.stringify({messages:shopMessages, routes:shopRoutes, baseDesign:designDefault, views:shopViews});
 const uiContextPath = "/ui/context-" + hash(bootstrap) + ".json";
@@ -114,11 +114,11 @@ const vars = {
   shopViews, uiContextPath,
   assets,
   assetVersion: jsonFile("shop/assets.json").version,
-  shopSource: read("shop/shop.wa"),
-  jobSource: read("shop/jobs.wa"),
+  shopSource: read("shop/shop.rgl"),
+  jobSource: read("shop/jobs.rgl"),
   jobRegistry: jsonFile("shop/jobs.json"),
   viewSource,
-  httpSource: read("shop/http.wa"),
+  httpSource: read("shop/http.rgl"),
   catalogSeed: jsonFile("shop/catalog.json"),
   designDefault, shopRoutes, shopMessages
 };

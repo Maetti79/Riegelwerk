@@ -2,7 +2,7 @@
 
 [English](components.md) · **Deutsch** · [Alle Handbücher](README.de.md)
 
-Das WebAssembler-Logo aus den verschränkten Buchstaben W und A in Blau (`#0081ff`) und Schwarz (`#000000`) liegt in `public/weba-mark.svg`. Shopkopf, Footer, Favicon und Komponentenübersicht verwenden dieselbe Grafik. Ein eigenes Logo lässt sich im Layout-Editor hinterlegen.
+Das WebAssembler-Logo aus den verschränkten Buchstaben W und A in Blau (`#0081ff`) und Schwarz (`#000000`) liegt in `public/project-mark.svg`. Shopkopf, Footer, Favicon und Komponentenübersicht verwenden dieselbe Grafik. Ein eigenes Logo lässt sich im Layout-Editor hinterlegen.
 
 Der Shop stellt die interaktive Bibliothek unter `/de/komponenten` und `/en/components` bereit. Der Footer enthält außerdem die Hilfetour für die aktuelle Shopseite. Alle Beispiele verwenden dieselben Assets und denselben Versionspfad wie der Shop.
 
@@ -10,9 +10,9 @@ Die Shopansichten in `public/shop/` gruppieren Layout und Navigation, Katalog, W
 
 ## Komponenten in eigenen Anwendungen verwenden
 
-Für eine native WA-Anwendung deklariert das Manifest exakt die öffentlichen CSS-, Schrift- und JavaScript-Dateien. `examples/catalog/app.json` zeigt die lokale Auslieferung von Inter und JetBrains Mono und bindet `framework/components.wa` als Quelle ein. Die Schriftlizenzen liegen in diesem Verzeichnis. Ein kleineres Projekt kann allein das Stylesheet verwenden.
+Für eine native WA-Anwendung deklariert das Manifest exakt die öffentlichen CSS-, Schrift- und JavaScript-Dateien. `examples/catalog/app.json` zeigt die lokale Auslieferung von Inter und JetBrains Mono und bindet `framework/components.rgl` als Quelle ein. Die Schriftlizenzen liegen in diesem Verzeichnis. Ein kleineres Projekt kann allein das Stylesheet verwenden.
 
-```wa
+```rgl
 let ui = new Components()
 let status = ui.badge("human", "Geprüft")
 let total = ui.kpi("Bestellungen", 12)

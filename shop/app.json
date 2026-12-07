@@ -1,10 +1,10 @@
 {
   "sources": [
-    "shop.wa",
-    "views.wa",
-    "http.wa",
-    "jobs.wa",
-    "native-jobs.wa"
+    "shop.rgl",
+    "views.rgl",
+    "http.rgl",
+    "jobs.rgl",
+    "native-jobs.rgl"
   ],
   "assetVersionFile": "assets.json",
   "storefront": {
@@ -31,8 +31,8 @@
   "publicFiles": {
     "/ui/app.js": "../public/app.js",
     "/ui/framework.css": "../public/framework.css",
-    "/ui/icon.svg": "../public/weba-mark.svg",
-    "/icon.svg": "../public/weba-mark.svg",
+    "/ui/icon.svg": "../public/project-mark.svg",
+    "/icon.svg": "../public/project-mark.svg",
     "/ui/icons.js": "../public/icons.js",
     "/ui/shop.css": "../public/shop.css",
     "/ui/views.js": "../public/views.js",
@@ -62,7 +62,7 @@
     "/ui/fonts/inter.woff2": "../public/fonts/inter.woff2",
     "/ui/fonts/jetbrains-mono.woff2": "../public/fonts/jetbrains-mono.woff2",
     "/ui/collection.js": "../public/collection.js",
-    "/ui/weba-mark.svg": "../public/weba-mark.svg",
+    "/ui/project-mark.svg": "../public/project-mark.svg",
     "/framework/busy.js": "../framework/busy.js",
     "/ui/shop/catalog.js": "../public/shop/catalog.js",
     "/ui/shop/layout.js": "../public/shop/layout.js",

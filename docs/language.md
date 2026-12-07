@@ -4,7 +4,7 @@
 
 <a name="die-wa-sprache"></a>
 
-`wa` is the native C++20 interpreter and HTTP server for trusted application code. At startup it reads the source files named in the manifest and compiles them into a syntax tree. Each invocation gets its own local variables and objects. WebAssembler uses UTF-8 `.wa` source files. WebAssembly binary modules are a separate format and this project does not compile them.
+`wa` is the native C++20 interpreter and HTTP server for trusted application code. At startup it reads the source files named in the manifest and compiles them into a syntax tree. Each invocation gets its own local variables and objects. WebAssembler uses UTF-8 `.rgl` source files. WebAssembly binary modules are a separate format and this project does not compile them.
 
 ## Syntax
 
@@ -35,7 +35,7 @@ The interpreter limits execution steps, call depth and elapsed time. It runs tru
 
 ## Diagnostics and editor support
 
-`build/wa check FILE.wa` reports syntax errors with a filename, line and column. `build/wa lsp` speaks the Language Server Protocol over stdin and stdout. It reports diagnostics when a document is opened or changed and uses UTF-16 positions. Configure your LSP client to launch the built executable with the `lsp` argument for `*.wa` files.
+`build/wa check FILE.rgl` reports syntax errors with a filename, line and column. `build/wa lsp` speaks the Language Server Protocol over stdin and stdout. It reports diagnostics when a document is opened or changed and uses UTF-16 positions. Configure your LSP client to launch the built executable with the `lsp` argument for `*.rgl` files.
 
 The VS Code syntax extension lives in `editors/vscode/`. On Linux or macOS, run `ln -s "$PWD/editors/vscode" ~/.vscode/extensions/maetti79.webassembler-language-0.3.0` from the repository root and reload the editor to enable highlighting. The extension supplies the grammar. Configure the language server separately for diagnostics.
 

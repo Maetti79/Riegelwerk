@@ -10,7 +10,7 @@ Die Anwendung benennt ihre Dienste in der Serverkonfiguration `WA_SERVICES`. Lok
 export WA_SERVICES='{"github":{"base":"https://api.github.com/repos/Maetti79/","methods":["GET"],"headers":{"User-Agent":"WebAssembler-example","Accept":"application/vnd.github+json"}}}'
 ```
 
-Speichere das Beispiel als `repo.wa` und starte `node scripts/wa.mjs run repo.wa Repository.stars '[]'`.
+Speichere das Beispiel als `repo.rgl` und starte `node scripts/wa.mjs run repo.rgl Repository.stars '[]'`.
 
 ```text
 class Repository
@@ -90,7 +90,7 @@ Ein Ordnerpfad endet mit `/`. ZIP übernimmt seine Unterordner, Dateinamen und B
 
 ## Hintergrundjobs
 
-Ein Handler ist eine WA-Methode mit `payload` und `context`. Der Kontext enthält die stabile Job-ID und die laufende Versuchszahl. Lege die Klasse in `shop/jobs.wa` an und trage sie in `shop/jobs.json` ein. Der Katalogexport im Shop verwendet diese Registrierung:
+Ein Handler ist eine WA-Methode mit `payload` und `context`. Der Kontext enthält die stabile Job-ID und die laufende Versuchszahl. Lege die Klasse in `shop/jobs.rgl` an und trage sie in `shop/jobs.json` ein. Der Katalogexport im Shop verwendet diese Registrierung:
 
 ```json
 {"catalog.export":{"class":"CatalogExport","method":"run"}}

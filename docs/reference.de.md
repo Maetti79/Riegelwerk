@@ -40,7 +40,7 @@ Die Anwendung registriert Namensräume beim Erzeugen ihrer Laufzeit. Geschäftsr
 
 ## Ansichten und CSS
 
-Die Ansichtslaufzeit baut aus `ui.stack`, `ui.panel`, `ui.title`, `ui.headline`, `ui.label`, `ui.paragraph`, `ui.link` und `ui.disclosure` HTML. Geschäftsdaten werden beim Rendern maskiert. `shop/views.wa` zeigt komplette Beispiele. `panel`, `stack`, `field`, `button`, `window`, `menu` und `spinner` bezeichnen dieselben Komponenten in Oberfläche und CSS. Die Standardfarben und Abstände stehen in `shop/design.json`. SVG-Symbole liefert `icon(name)`. Für Textsymbole gibt es `glyph.add`, `glyph.close`, `glyph.more`, `glyph.check` und `glyph.minus`.
+Die Ansichtslaufzeit baut aus `ui.stack`, `ui.panel`, `ui.title`, `ui.headline`, `ui.label`, `ui.paragraph`, `ui.link` und `ui.disclosure` HTML. Geschäftsdaten werden beim Rendern maskiert. `shop/views.rgl` zeigt komplette Beispiele. `panel`, `stack`, `field`, `button`, `window`, `menu` und `spinner` bezeichnen dieselben Komponenten in Oberfläche und CSS. Die Standardfarben und Abstände stehen in `shop/design.json`. SVG-Symbole liefert `icon(name)`. Für Textsymbole gibt es `glyph.add`, `glyph.close`, `glyph.more`, `glyph.check` und `glyph.minus`.
 
 Die Routenauflösung verwendet denselben Katalog auf Server und Client. `router.link("product", "de", {id:"arc"})` liefert `/de/objekt/arc`. `router.match` ermittelt Route, Sprache und Parameter. Pro Route können Header-Modus und Response-Header hinterlegt werden. Eine initiale Anfrage liefert HTML, CSS und die Clientlaufzeit. Links, Verlauf und Sprachwechsel verwenden echte URLs.
 

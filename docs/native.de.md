@@ -13,8 +13,8 @@ Für das kleinere Katalogbeispiel starte `./build/wa serve examples/catalog/app.
 Die Preisregel aus dem bisherigen Shop ist unverändert ausführbar:
 
 ```sh
-./build/wa check shop/shop.wa
-./build/wa run shop/shop.wa CartPrice.total '[[{"price":3400,"qty":2}]]'
+./build/wa check shop/shop.rgl
+./build/wa run shop/shop.rgl CartPrice.total '[[{"price":3400,"qty":2}]]'
 curl -s http://127.0.0.1:8080/api/action -H 'Content-Type: application/json' --data '{"name":"quote","input":{"id":"ripple","qty":2}}'
 ```
 
@@ -22,7 +22,7 @@ Die CLI liefert `6800`, die HTTP-Antwort `{"result":6800}`. Preise werden aus de
 
 ## Eine Anwendung schreiben
 
-Das Manifest registriert Quelldateien, Routen, Aktionen, Jobhandler, zugängliche Datensammlungen und einzelne öffentliche Asset-Dateien unter `publicFiles`. Eine Route zeigt auf eine WA-Methode mit einem Requestparameter. Dieser enthält `method`, `path`, `query` und den als JSON gelesenen `body`. Ein abschließender Routenparameter wie `/exports/:id` steht unter `request.params.id`. Eine Aktion erhält `input`. Eine Jobmethode erhält `payload` und `context`. Verzeichnis- und Quellpfade im Manifest beziehen sich auf dessen Verzeichnis. Kopierbare Beispiele stehen in [app.json](../examples/catalog/app.json) und [catalog.wa](../examples/catalog/catalog.wa).
+Das Manifest registriert Quelldateien, Routen, Aktionen, Jobhandler, zugängliche Datensammlungen und einzelne öffentliche Asset-Dateien unter `publicFiles`. Eine Route zeigt auf eine WA-Methode mit einem Requestparameter. Dieser enthält `method`, `path`, `query` und den als JSON gelesenen `body`. Ein abschließender Routenparameter wie `/exports/:id` steht unter `request.params.id`. Eine Aktion erhält `input`. Eine Jobmethode erhält `payload` und `context`. Verzeichnis- und Quellpfade im Manifest beziehen sich auf dessen Verzeichnis. Kopierbare Beispiele stehen in [app.json](../examples/catalog/app.json) und [catalog.rgl](../examples/catalog/catalog.rgl).
 
 ```text
 class Hello
@@ -33,7 +33,7 @@ class Hello
 end
 ```
 
-Für diese Datei genügt ein Manifest mit `{"sources":["hello.wa"],"routes":{"GET /":"Hello.page"}}`.
+Für diese Datei genügt ein Manifest mit `{"sources":["hello.rgl"],"routes":{"GET /":"Hello.page"}}`.
 
 | Bereich | Native Operationen |
 | --- | --- |
@@ -47,7 +47,7 @@ Für diese Datei genügt ein Manifest mit `{"sources":["hello.wa"],"routes":{"GE
 | Hintergrundjobs | `job.enqueue(name, payload, delaySeconds, key)`, `job.status(id)` |
 | Berechtigung | `auth.admin()` prüft die für diesen Request bestätigte Administratorrolle |
 
-Im nativen Manifest stehen HTTP-Dienste unter `services` und feste Programme unter `shellProfiles`. Die Konfigurationsobjekte entsprechen `WA_SERVICES` und `WA_SHELL_PROFILES` in der [Befehlsreferenz](extensions.de.md). Zugangsdaten gehören ausschließlich in eine private Serverkonfiguration. Weder das Manifest noch `.wa`-Dateien werden als öffentliche Assets ausgeliefert, sofern das öffentliche Verzeichnis wie im Beispiel getrennt gewählt wird. Die SQLite-Queue hat drei Versuche, einen optionalen Deduplizierungsschlüssel und nimmt nach einem Neustart offene Jobs wieder auf. Lange oder wiederholte externe Seiteneffekte benötigen einen Idempotenzschlüssel beim Anbieter.
+Im nativen Manifest stehen HTTP-Dienste unter `services` und feste Programme unter `shellProfiles`. Die Konfigurationsobjekte entsprechen `WA_SERVICES` und `WA_SHELL_PROFILES` in der [Befehlsreferenz](extensions.de.md). Zugangsdaten gehören ausschließlich in eine private Serverkonfiguration. Weder das Manifest noch `.rgl`-Dateien werden als öffentliche Assets ausgeliefert, sofern das öffentliche Verzeichnis wie im Beispiel getrennt gewählt wird. Die SQLite-Queue hat drei Versuche, einen optionalen Deduplizierungsschlüssel und nimmt nach einem Neustart offene Jobs wieder auf. Lange oder wiederholte externe Seiteneffekte benötigen einen Idempotenzschlüssel beim Anbieter.
 
 ## Administration und Live-Verhalten
 

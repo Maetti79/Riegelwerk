@@ -31,7 +31,7 @@ Der Interpreter begrenzt Schritte, Aufruftiefe und Ausführungszeit. Die Regeln 
 
 ## Diagnose und Editor
 
-`build/wa check DATEI.wa` meldet Syntaxfehler mit Dateiname, Zeile und Spalte. `build/wa lsp` spricht das Language Server Protocol über stdin/stdout und liefert beim Öffnen und Ändern eines Dokuments Diagnosen. LSP-Clients verwenden UTF-16-Positionen. Für den Start wird das gebaute Binary mit dem Argument `lsp` als Sprachserver für `*.wa` eingetragen. Die VS-Code-Syntaxdefinition liegt in `editors/vscode/`. Unter Linux oder macOS aktiviert `ln -s "$PWD/editors/vscode" ~/.vscode/extensions/maetti79.webassembler-language-0.3.0` die Hervorhebung nach dem Neuladen des Editors. Diese Erweiterung liefert ausschließlich die Grammatik.
+`build/wa check DATEI.rgl` meldet Syntaxfehler mit Dateiname, Zeile und Spalte. `build/wa lsp` spricht das Language Server Protocol über stdin/stdout und liefert beim Öffnen und Ändern eines Dokuments Diagnosen. LSP-Clients verwenden UTF-16-Positionen. Für den Start wird das gebaute Binary mit dem Argument `lsp` als Sprachserver für `*.rgl` eingetragen. Die VS-Code-Syntaxdefinition liegt in `editors/vscode/`. Unter Linux oder macOS aktiviert `ln -s "$PWD/editors/vscode" ~/.vscode/extensions/maetti79.webassembler-language-0.3.0` die Hervorhebung nach dem Neuladen des Editors. Diese Erweiterung liefert ausschließlich die Grammatik.
 
 ## Gemeinsame Sprachtests
 
