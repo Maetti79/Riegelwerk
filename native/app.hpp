@@ -81,7 +81,7 @@ Json stripeSessionRequest(const std::string &api, const std::string &secret,
 Json integration(App &, const std::string &, const Json &);
 void serve(App &, const std::string &host, unsigned short port,
            const std::string &cert = "", const std::string &key = "",
-           bool restricted = false);
+           bool restricted = false, const std::string &keyExchange = "");
 void restrictFiles(const fs::path &, const fs::path &);
 const char *settingEnvironment(const char *name);
 Json privateSettings();

@@ -3,6 +3,7 @@
 #include "vault.hpp"
 #include <cairo/cairo-pdf.h>
 #include <curl/curl.h>
+#include "tls_policy.hpp"
 #include <iomanip>
 #include <regex>
 #include <sstream>
@@ -278,6 +279,7 @@ Json sendMail(const Json &smtp, const std::string &recipient,
   curl_easy_setopt(h, CURLOPT_URL, url.c_str());
   curl_easy_setopt(h, CURLOPT_USE_SSL, long(CURLUSESSL_ALL));
   curl_easy_setopt(h, CURLOPT_SSLVERSION, long(CURL_SSLVERSION_TLSv1_3));
+  tls::configureClient(h);
   curl_easy_setopt(h, CURLOPT_NOSIGNAL, 1L);
   curl_easy_setopt(h, CURLOPT_TIMEOUT, 15L);
   std::string user = smtp.value("username", ""),
