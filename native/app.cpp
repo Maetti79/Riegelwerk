@@ -93,7 +93,7 @@ App::App(const fs::path &manifest, const fs::path &directory) {
     if (!std::regex_match(
             url,
             std::regex(
-                R"(/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*\.(css|js|mjs|svg|webp|png|jpg|ico|webm|ogg|woff2))")) ||
+                R"(/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*\.(css|js|mjs|svg|webp|png|jpg|ico|webm|ogg|mp3|mp4|woff2))")) ||
         file.extension() != fs::path(url).extension() ||
         file.filename().string().starts_with(".") ||
         rel.get<std::string>().starts_with("/"))

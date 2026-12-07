@@ -19,7 +19,8 @@ public:
   Reply request(const std::string &method, const std::string &path,
                 const Json &query, const std::string &body,
                 const std::string &token, bool secure, const std::string &lang,
-                const std::string &peer, const std::string *upload = nullptr);
+                const std::string &peer, const std::string *upload = nullptr,
+                const MediaRequest &media = {});
   Json action(const CustomerSession &, const std::string &name,
               const Json &input, const std::string *upload = nullptr);
   std::string canonical(const std::string &) const;
@@ -37,7 +38,7 @@ public:
   Json passkeyAction(const CustomerSession &, const std::string &, const Json &,
                      const std::string &peer);
   void initRecordings();
-  Reply recordingFile(const CustomerSession &, const std::string &);
+  Reply recordingFile(const CustomerSession &, const std::string &, const MediaRequest &);
   Json recordingAction(const CustomerSession &, const std::string &,
                        const Json &);
   Reply invoiceFile(const CustomerSession &, const std::string &);

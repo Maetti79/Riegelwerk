@@ -71,9 +71,9 @@ class Client:
         ctx=ssl.create_default_context(cafile=str(server.cert)) if server.tls else ssl.create_default_context()
         self.op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar),urllib.request.HTTPSHandler(context=ctx))
 
-    def request(self,path,body=None):
+    def request(self,path,body=None,*,headers=None,method=None):
         data=None if body is None else json.dumps(body).encode()
-        request=urllib.request.Request(self.server.origin+path,data=data,headers={"Content-Type":"application/json"})
+        request=urllib.request.Request(self.server.origin+path,data=data,headers={"Content-Type":"application/json", **(headers or {})},method=method)
         try:
             response=self.op.open(request,timeout=8)
         except urllib.error.HTTPError as error:
@@ -156,6 +156,39 @@ class StorefrontTests(unittest.TestCase):
         state=buyer.action("state")[1];self.assertEqual(state["design"]["radius"],12)
         self.assertEqual(state["orders"][0]["status"],"prepared");self.assertEqual(state["orders"][0]["street"],form["street"])
         self.assertTrue(state["identity"]["admin"])
+
+    def test_shared_slots_and_media_ranges(self):
+        with tempfile.TemporaryDirectory() as directory:
+            server = Server(Path(directory))
+            self.addCleanup(server.close)
+            c = Client(server)
+            c.request("/de")
+            uri = "/ui/demo/studio.webm"
+            full = c.request(uri)[1]
+            ws = Peer(server.port, cookie="wa_session=" + next(iter(c.jar)).value, path="/socket")
+            self.addCleanup(ws.close)
+            with contextlib.ExitStack() as held:
+                # A browser can preconnect while a live view is subscribed.
+                sockets = [held.enter_context(socket.create_connection(("127.0.0.1", server.port), timeout=3))
+                           for _ in range(4)]
+                self.assertEqual(c.request(uri)[0], 429)
+                for sock in sockets:
+                    sock.sendall(f"GET {uri} HTTP/1.1\r\nHost: localhost\r\nRange: bytes=0-7\r\n\r\n".encode())
+                for sock in sockets:
+                    res = http.client.HTTPResponse(sock)
+                    res.begin()
+                    self.assertEqual((res.status, res.read()), (206, full[:8]))
+            for spec, expected in [("1-6",full[1:7]), ("-5",full[-5:]),
+                                   (f"{len(full)-3}-",full[-3:]), ("0-999999999999999999999999",full)]:
+                status, body, headers = c.request(uri,headers={"Range":"bytes="+spec})
+                self.assertEqual((status,body), (206,expected))
+                self.assertEqual(headers["Accept-Ranges"], "bytes")
+            status, body, h = c.request(uri,headers={"Range":f"bytes={len(full)}-"})
+            self.assertEqual((status,body,h["Content-Range"]), (416,b"",f"bytes */{len(full)}"))
+            for headers in [{"Range":"bytes=0-1,4-5"},{"Range":"bytes=1-2","If-Range":'"old"'}]:
+                self.assertEqual(c.request(uri,headers=headers)[:2], (200,full))
+            status, body, h = c.request(uri,method="HEAD",headers={"Range":"bytes=0-1"})
+            self.assertEqual((status,body,int(h["Content-Length"])), (200,b"",len(full)))
 
     def test_salts_key_binding_and_authenticated_decryption(self):
         server=self.start()

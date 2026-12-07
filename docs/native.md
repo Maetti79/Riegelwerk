@@ -6,7 +6,7 @@ Ein Linux-Prozess bedient HTTP und WebSocket, interpretiert die WA-Anwendung und
 
 [Installation, nativer Formwerk-Shop, TLS und Dienstbetrieb](operations.md) · [Benannte Aktionen, API und MCP](actions.md)
 
-Für das kleinere Katalogbeispiel starte `./build/wa serve examples/catalog/app.json --port 8080`. Es dient als eigenständiges WA-Beispiel. Der HTTP/1.1-Server hält bis zu 32 gleichzeitige Verbindungen pro Prozess. Live-Updates erreichen verbundene Clients desselben Prozesses.
+Für das kleinere Katalogbeispiel starte `./build/wa serve examples/catalog/app.json --port 8080`. Es dient als eigenständiges WA-Beispiel. Der HTTP/1.1-Server bedient gleichzeitig fünf Verbindungen je direkter Client-IP und insgesamt bis zu 32. Ein WebSocket unter `/live` oder `/socket` belegt dabei einen Platz. Gleichzeitige Asset-Downloads und Medienabrufe teilen sich die übrigen Plätze. Live-Updates erreichen verbundene Clients desselben Prozesses.
 
 Die Preisregel aus dem bisherigen Shop ist unverändert ausführbar:
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "language.hpp"
+#include "byte_range.hpp"
 #include <atomic>
 #include <condition_variable>
 #include <deque>
@@ -62,6 +63,8 @@ public:
 };
 std::string readPublicFile(const fs::path &base, const fs::path &relative,
                            size_t limit = 8 * 1024 * 1024);
+Reply readPublicResource(const fs::path &base, const fs::path &relative,
+                        size_t limit, const MediaRequest &request);
 using OperationCall = std::function<Reply(const std::string &, Json)>;
 Reply mcpRequest(App &, const std::string &, const Json &,
                  const OperationCall &);

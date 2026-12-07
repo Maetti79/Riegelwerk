@@ -63,6 +63,8 @@ std::string mime(const fs::path &path) {
       {".css", "text/css; charset=utf-8"},
       {".webm", "video/webm"},
       {".ogg", "audio/ogg"},
+      {".mp4", "video/mp4"},
+      {".mp3", "audio/mpeg"},
       {".woff2", "font/woff2"},
       {".js", "text/javascript; charset=utf-8"},
       {".svg", "image/svg+xml"},
@@ -243,10 +245,18 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
     if (!app.publicFiles.contains(path))
       throw RequestError(404, "missing");
   }
-  if (method == "GET" && app.publicFiles.contains(path)) {
+  MediaRequest media;
+  media.head = req.method() == http::verb::head;
+  // With no representation validator, If-Range always falls back to a full GET.
+  if (req.method() == http::verb::get && req.count(http::field::range) == 1 &&
+      !req.count(http::field::if_range))
+    media.range = value(req[http::field::range]);
+  if ((method == "GET" || media.head) && app.publicFiles.contains(path)) {
     const auto &file = app.publicFiles.at(path);
-    auto res = response(200, mime(file),
-                        readPublicFile(file.parent_path(), file.filename()));
+    auto asset = readPublicResource(file.parent_path(), file.filename(), 8 * 1024 * 1024, media);
+    auto res = response(asset.status, mime(file), std::move(*asset.bytes));
+    for (const auto &[name, value] : asset.headers)
+      res.set(name, value);
     if (versioned)
       res.set("Cache-Control", "public, max-age=31536000, immutable");
     return res;
@@ -273,7 +283,7 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
     auto result = app.shop->request(
         method, path,
         split == target.npos ? Json::object() : query(target.substr(split + 1)),
-        req.body(), token, tls, lang, peer, upload ? &*upload : nullptr);
+        req.body(), token, tls, lang, peer, upload ? &*upload : nullptr, media);
     auto res =
         response(result.status, "application/json",
                  result.bytes ? std::move(*result.bytes) : result.value.dump());
@@ -362,6 +372,42 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
   }
   throw RequestError(404, "Not found");
 }
+// Charge the direct peer before TLS or HTTP work, through disconnect.
+// A bounded queue absorbs browser asset bursts while previous sockets close.
+class ClientLease {
+  struct Usage { unsigned active = 0, waiting = 0; };
+  static inline std::mutex mutex;
+  static inline std::condition_variable changed;
+  static inline std::map<std::string, Usage> clients;
+  static constexpr unsigned limit = 5;
+  std::string peer;
+public:
+  bool admitted = false;
+  explicit ClientLease(std::string address) : peer(std::move(address)) {
+    std::unique_lock lock(mutex);
+    auto &usage = clients[peer];
+    if (usage.active == limit) {
+      if (usage.waiting >= limit) return;
+      ++usage.waiting;
+      auto ready = changed.wait_for(lock, std::chrono::seconds(2),
+                                    [&] { return usage.active < limit; });
+      --usage.waiting;
+      if (!ready) return;
+    }
+    ++usage.active;
+    admitted = true;
+  }
+  ClientLease(const ClientLease &) = delete;
+  ~ClientLease() {
+    if (!admitted) return;
+    std::lock_guard lock(mutex);
+    auto it = clients.find(peer);
+    if (--it->second.active == 0 && !it->second.waiting)
+      clients.erase(it);
+    changed.notify_all();
+  }
+};
+
 // Live sessions may use at most eight of the 32 request workers.
 class LiveAdmission {
   static inline std::mutex mutex;
@@ -517,7 +563,7 @@ void session(App &app, Stream &socket, asio::io_context &local, bool tls) {
   Res res;
   try {
     shopHost(app, req, tls);
-    if (req.target() == "/live" && ws::is_upgrade(req)) {
+    if ((req.target() == "/live" || req.target() == "/socket") && ws::is_upgrade(req)) {
       origin(req, tls);
       socketLoop(app, socket, local, req);
       return;
@@ -534,8 +580,13 @@ void session(App &app, Stream &socket, asio::io_context &local, bool tls) {
   }
   if (tls)
     res.set("Strict-Transport-Security", "max-age=31536000");
-  if (beast::get_lowest_layer(socket).is_open())
+  if (!beast::get_lowest_layer(socket).is_open()) return;
+  if (req.method() == http::verb::head) {
+    http::response_serializer<http::string_body> serializer(res);
+    http::write_header(socket, serializer, ec);
+  } else {
     http::write(socket, res, ec);
+  }
 }
 } // namespace
 void serve(App &app, const std::string &host, unsigned short port,
@@ -588,6 +639,17 @@ void serve(App &app, const std::string &host, unsigned short port,
     asio::post(pool, [&app, &slots, &tls, s = std::move(socket)]() mutable {
       try {
         asio::io_context local;
+        ClientLease lease(s.remote_endpoint().address().to_string());
+        if (!lease.admitted) {
+          if (!tls) {
+            auto busy = response(429, "text/plain", "Too many connections");
+            busy.set(http::field::retry_after, "1");
+            boost::system::error_code error;
+            http::write(s, busy, error);
+          }
+          slots.release();
+          return;
+        }
         auto protocol = s.local_endpoint().protocol();
         tcp::socket transport(local, protocol, s.release());
         timeval timeout{10, 0};

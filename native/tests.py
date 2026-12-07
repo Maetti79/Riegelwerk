@@ -54,11 +54,11 @@ def req(port, path, body=None, admin=False):
 
 
 class Peer:
-    def __init__(self, port, connection=None, cookie=""):
+    def __init__(self, port, connection=None, cookie="", path="/live"):
         self.socket = connection or socket.create_connection(("127.0.0.1", port), timeout=4)
         self.stream = self.socket.makefile("rb")
         key = base64.b64encode(os.urandom(16)).decode()
-        hello = (f"GET /live HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\n"
+        hello = (f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\n"
                  f"Cookie: {cookie}\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n\r\n")
         self.socket.sendall(hello.encode())
         assert b" 101 " in self.stream.readline()

@@ -89,7 +89,7 @@ class Services(unittest.TestCase):
                 # Expired drafts belong to the customer who created them.
                 with sqlite3.connect(server.data/"wa.sqlite") as db:
                     db.execute("INSERT INTO recordings(id,owner,kind,state,created) VALUES('fixture','u:other','audio','open',0)")
-                audio=subprocess.run(["ffmpeg","-loglevel","error","-i",ROOT/"public/demo/chime.ogg","-c:a","libopus","-f","webm","pipe:1"],capture_output=True,check=True).stdout
+                audio=subprocess.run(["ffmpeg","-loglevel","error","-stream_loop","2","-i",ROOT/"public/demo/chime.ogg","-c:a","libopus","-f","webm","pipe:1"],capture_output=True,check=True).stdout
                 for kind,raw in [("audio",audio),("video",(ROOT/"public/demo/studio.webm").read_bytes())]:
                     id=api("recording.start",{"kind":kind})[1]["value"]["id"]
                     for i in range(0,len(raw),8192):
@@ -98,6 +98,16 @@ class Services(unittest.TestCase):
                     finish=api("recording.finish",dict(id=id,count=(len(raw)+8191)//8192))
                     self.assertEqual(finish[0],200,finish[1]);link=finish[1]["value"]["url"]
                     self.assertEqual(Client(server).request(link)[0],401);status,encoded,_=c.request(link);self.assertEqual(status,200)
+                    probe = {"Range":"bytes=7-97"}
+                    partial, segment, headers = c.request(link, headers=probe)
+                    self.assertEqual((partial, segment, headers["Content-Range"]), (206, encoded[7:98], f"bytes 7-97/{len(encoded)}"))
+                    if kind == "audio":
+                        boundary = 48 * 1024
+                        self.assertGreater(len(encoded), boundary + 10)
+                        code, segment, _ = c.request(link, headers={"Range":f"bytes={boundary-7}-{boundary+9}"})
+                        self.assertEqual((code,segment), (206,encoded[boundary-7:boundary+10]))
+                    self.assertEqual(Client(server).request(link, headers=probe)[0],401)
+                    self.assertEqual(c.request(link, method="HEAD")[1],b"")
                     p=tmp/("clip."+("mp4" if kind=="video" else "mp3"));p.write_bytes(encoded)
                     codecs=subprocess.run(["ffprobe","-v","error","-show_entries","stream=codec_name","-of","csv=p=0",p],capture_output=True,check=True).stdout
                     self.assertIn(b"h264" if kind=="video" else b"mp3",codecs)
