@@ -32,7 +32,7 @@ Json App::failure(const std::exception &e, const char *channel) {
   const auto *request = dynamic_cast<const RequestError *>(&e);
   int status = request ? request->status : 500;
   std::string reason = request ? request->what() : "internal";
-  static const std::set<std::string> known = {"login",
+  static const std::set<std::string> known = {"paymentUnavailable", "paymentPending", "paymentAmount", "login",
                                               "adminOnly",
                                               "credentials",
                                               "accountExists",

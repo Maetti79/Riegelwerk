@@ -620,8 +620,8 @@
     "en": "This is the WebAssembler demo shop. This shop does not offer goods for sale. Operator identity, postal address and contact information must be supplied before a commercial launch."
   },
   "termsBody": {
-    "de": "Bestellungen dienen ausschließlich dem Test des Bestellablaufs. Es findet keine Zahlung oder Lieferung statt. Preise und Produktdaten sind Beispieldaten.",
-    "en": "Orders are used to test the checkout flow. No payment or delivery takes place. Prices and product information are sample data."
+    "de": "Produkte und Preise sind Beispiele. Die Kasse zeigt an, ob du eine Demobestellung aufgibst oder über Stripe bezahlst. Im Demo- und Testmodus werden keine Beträge eingezogen.",
+    "en": "Product and price data are examples. Checkout shows whether you are placing a demo order or paying with Stripe. Demo and test modes do not collect money."
   },
   "privacyBody": {
     "de": "Der Shop speichert Profil, Warenkorb und eingegebene Testbestellungen. Hochgeladene Produktbilder und Logos werden im Dateispeicher abgelegt. Bitte verwende für Testbestellungen Beispieldaten. Betreiberangaben, Fristen und Kontakt für Datenschutzanfragen sind vor einem Verkaufsstart zu ergänzen.",
@@ -632,8 +632,8 @@
     "en": "Can I buy real products here?"
   },
   "a1": {
-    "de": "Du kannst den gesamten Bestellablauf ausprobieren. Die Produkte sind Muster, Zahlungen und Versand sind deaktiviert.",
-    "en": "You can try the full checkout flow. Products are samples, and payment and shipping are disabled."
+    "de": "Lege ein Produkt in den Warenkorb und melde dich zum Bestellen an. Die Kasse zeigt die verfügbare Zahlungsart. Bei einer Stripe-Zahlung siehst du den aktuellen Status im Kundenkonto.",
+    "en": "Add a product to your basket and sign in to place an order. Checkout shows the available payment method. For Stripe payments, you can follow the payment status in your account."
   },
   "q2": {
     "de": "Wo finde ich meine Bestellungen?",
@@ -1230,5 +1230,49 @@
   "seoPage": {
     "de": "Seite {page}",
     "en": "Page {page}"
+  },
+  "stripeOrderReceived": {
+    "de": "Bestellung eingegangen",
+    "en": "Order received"
+  },
+  "stripeMethod": {
+    "de": "Kartenzahlung mit Stripe",
+    "en": "Card payment with Stripe"
+  },
+  "stripeContinue": {
+    "de": "Weiter zu Stripe",
+    "en": "Continue to Stripe"
+  },
+  "stripeTestNote": {
+    "de": "Testmodus. Verwende eine Stripe-Testkarte.",
+    "en": "Test mode. Use a Stripe test card."
+  },
+  "stripeNote": {
+    "de": "Du gibst deine Kartendaten auf der Zahlungsseite von Stripe ein.",
+    "en": "Enter your card details on Stripe’s checkout page."
+  },
+  "stripeState_pending": {
+    "de": "Zahlung ausstehend",
+    "en": "Awaiting payment"
+  },
+  "stripeState_expired": {
+    "de": "Zahlungslink abgelaufen. Du kannst einen neuen öffnen.",
+    "en": "Payment link expired. You can open a new one."
+  },
+  "stripeState_paid": {
+    "de": "Bezahlt",
+    "en": "Paid"
+  },
+  "stripeRefresh": {
+    "de": "Zahlungsstatus aktualisieren",
+    "en": "Refresh payment status"
+  },
+  "stripeUnavailable": {
+    "de": "Die Zahlung ist gerade nicht verfügbar. Öffne deine Bestellung für einen neuen Versuch.",
+    "en": "Payment is currently unavailable. Open your order to try again."
+  },
+  "stripeAmount": {
+    "de": "Dieser Bestellwert kann nicht mit Stripe bezahlt werden.",
+    "en": "Stripe cannot process this order amount."
   }
 }

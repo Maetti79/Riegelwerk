@@ -48,6 +48,16 @@ class Store
     let total = policy.total(lines)
     return shop.order(input, lines, total)
   end
+  method pay(input)
+    auth.customer()
+    form.check("orderRef", input)
+    return shop.paymentCheckout(input)
+  end
+  method paymentStatus(input)
+    auth.customer()
+    form.check("orderRef", input)
+    return shop.paymentStatus(input)
+  end
   method register(input)
     form.check("register", input)
     return shop.register(input)

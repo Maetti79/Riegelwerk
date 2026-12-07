@@ -198,6 +198,17 @@ Res dispatch(App &app, const Req &req, bool tls, const std::string &peer) {
   auto path = target.substr(0, split), method = value(req.method_string());
   if (method == "POST")
     origin(req, tls);
+  if (app.shop && path == "/api/webhooks/stripe") {
+    if (method != "POST") {
+      auto result = response(405, "text/plain", "");
+      result.set("Allow", "POST");
+      return result;
+    }
+    if (!value(req[http::field::content_type]).starts_with("application/json"))
+      throw RequestError(415, "form");
+    app.shop->stripeWebhook(req.body(), value(req["Stripe-Signature"]));
+    return response(200, "application/json", "{}");
+  }
   if (path == "/mcp") {
     const auto host = value(req[http::field::host]);
     const auto expected = (tls ? "https://" : "http://") + host;

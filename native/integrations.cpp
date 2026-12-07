@@ -353,6 +353,29 @@ Json zipFiles(App &app, const Json &a) {
   return {{"path", destination}, {"entries", names.size()}, {"bytes", used}};
 }
 } // namespace
+
+Json stripeSessionRequest(const std::string &api, const std::string &secret,
+                          const std::string &session, const std::string &body,
+                          const std::string &idempotency) {
+  Json headers = {{"Authorization", "Bearer " + secret},
+                  {"Stripe-Version", "2026-11-18.endive"}};
+  if (session.empty()) {
+    headers["Content-Type"] = "application/x-www-form-urlencoded";
+    headers["Idempotency-Key"] = idempotency;
+  }
+  try {
+    auto response = http({api + (session.empty() ? "" : "/" + session), headers},
+                         session.empty() ? "POST" : "GET", body, session.empty());
+    if (response.status == 200) {
+      auto value = inputJson(response.body);
+      if (value.is_object()) return value;
+    }
+  } catch (const std::exception &) {
+    // Stripe responses, authorization headers and checkout URLs stay private.
+  }
+  throw RequestError(502, "paymentUnavailable");
+}
+
 std::string transcodeRecording(const std::string &raw,
                                const std::string &kind) {
   const bool webm = raw.starts_with("\x1a\x45\xdf\xa3");

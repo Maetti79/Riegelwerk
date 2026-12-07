@@ -49,6 +49,7 @@ void initSettings(const fs::path &path) {
         {"address", ""},
         {"taxId", ""},
         {"currency", "EUR"}}},
+      {"stripe", nullptr},
       {"smtp", nullptr}};
   auto bytes = s.dump(2) + "\n";
   int fd = open(path.c_str(),

@@ -12,6 +12,7 @@ Start with the [repository README](../README.md) to run the reference shop. Use 
 | Build a form, window or interactive component | [UI components](components.md) |
 | Call an external service or run a background job | [Integrations and jobs](extensions.md) |
 | Deploy the native shop and configure TLS, keys, passkeys, invoices or SMTP | [Operations guide](operations.md) |
+| Accept one-time card payments | [Stripe Checkout](payments.md) |
 | Find customers and manage orders | [Shop administration](management.md) |
 | Publish product metadata and a multilingual sitemap | [Shop SEO](shop-seo.md) |
 | Look up Worker syntax, host operations and live messages | [Worker reference](reference.md) |

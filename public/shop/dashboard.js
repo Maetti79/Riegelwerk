@@ -257,8 +257,9 @@ export function renderAdminOrder(order, lang, t) {
   const address = [order.name, order.street, [order.postal, order.city].filter(Boolean).join(" "), order.country];
   return `<article class="wa-dashboard wa-dash-detail" data-admin-detail="order">
     <div class="wa-dash-detail-head"><div class="wa-dash-receipt"><strong>${esc(order.id)}</strong>
-      <span>${v.t("dashOrderedAt")} · ${v.date(order.created, "instant")} UTC</span></div>
-      <label class="wa-dash-field"><span>${v.t("status")}</span><select data-status="${esc(order.id)}">${statusOptions(order.status, v)}</select></label></div>
+      <span>${v.t("dashOrderedAt")} · ${v.date(order.created, "instant")} UTC</span>
+      ${order.paymentStatus ? `<span>${esc(v.t("stripeState_" + order.paymentStatus))}</span>` : ""}</div>
+      <label class="wa-dash-field"><span>${v.t("status")}</span><select data-status="${esc(order.id)}" ${order.paymentStatus && order.paymentStatus !== "paid" ? "disabled" : ""}>${statusOptions(order.status, v)}</select></label></div>
     <section><h3>${v.t("dashItems")}</h3>
       ${table("dashItems", [["product"],["qty",true],["dashUnitPrice",true],["sum",true]], lines, "dashNoItems", v)}
       <p class="wa-dash-detail-total"><span>${v.t("sum")}</span><strong>${v.money(order.total)}</strong></p></section>

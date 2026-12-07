@@ -40,6 +40,7 @@ function message(e) {
     });
   }
   return ui.t({
+    paymentUnavailable:"stripeUnavailable", paymentPending:"stripeState_pending", paymentAmount:"stripeAmount",
     image: "errImage",
     login: "errLogin",
     mailUnavailable:"mailUnavailable",mailUnverified:"mailUnverified",passkeyFailed:"securityFailure",passkeyPending:"securityFailure",passkeyUnavailable:"featureUnavailable",mediaFormat:"mediaFormat",recordingLimit:"recordingLimit",
@@ -321,6 +322,17 @@ function run(task) {
     }
   });
 }
+async function payOrder(id) {
+  const result = await call("order.pay", {id});
+  if (result.url) {
+    const checkout = new URL(result.url);
+    if (checkout.origin !== "https://checkout.stripe.com") throw Error("paymentUnavailable");
+    location.assign(checkout.href);
+    return;
+  }
+  await refresh();
+  if (result.status !== "paid") notify(ui.t("stripeState_" + result.status));
+}
 async function qty(id, q) {
   ctx.state.cart = await call("cart", {
     id,
@@ -347,6 +359,8 @@ document.addEventListener("click", e => {
   if (!b) return;
   if (b.hasAttribute("data-qty")) return run(() => qty(b.dataset.id, Number(b.dataset.qty)));
   if (b.hasAttribute("data-edit")) return modal("edit", ui.productForm(ctx.management.products.find(p => p.id === b.dataset.edit)), true);
+  if (b.dataset.payOrder) return run(() => payOrder(b.dataset.payOrder));
+  if (b.hasAttribute("data-payment-refresh")) return run(refresh);
   if(b.dataset.invoice)return run(async()=>{await call("invoice.email",{id:b.dataset.invoice});notify(ui.t("emailQueued"));});
   switch (b.dataset.act) {
     case "confirmPasskey":return run(async()=>{const ticket=location.hash.slice(1);await passkeyClient().confirm(ticket);
@@ -476,8 +490,9 @@ document.addEventListener("submit", e => {
         key: checkoutKey
       });
       if (!ctx.scoped) await refresh();
-      checkoutKey = crypto.randomUUID();
       await navigate(ui.L("receipt", answer.id));
+      checkoutKey = crypto.randomUUID();
+      if (answer.paymentRequired) await payOrder(answer.id);
     } else if (mode === "register") {
       await call("register", {
         name: v.name
@@ -519,3 +534,15 @@ wire.watch(ctx.state.revision);
 variables(ctx.state.design);
 watches();
 loadAdmin();
+
+if (ctx.native && ctx.route.name === "receipt" && ctx.query.payment === "return") {
+  const order = ctx.route.params.id;
+  void (async () => {
+    for (const delay of [1000, 2000, 4000, 8000]) {
+      await new Promise(resolve => setTimeout(resolve, delay));
+      if (ctx.route.name !== "receipt" || ctx.route.params.id !== order ||
+          ctx.state.orders.find(item => item.id === order)?.paymentStatus !== "pending") break;
+      try { await refresh(); } catch { break; }
+    }
+  })();
+}
