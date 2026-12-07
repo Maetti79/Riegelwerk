@@ -4,6 +4,10 @@
 
 Riegelwerk ist ein **KI-first-Webframework** mit eigener Sprache (`.rgl`) und nativem C++20-Server. Entwickler legen fest, welche Operationen eine Anwendung ausführen darf. Ein KI-Coding-Agent kann gezielt eine Aktion finden und ändern, die Browser, HTTP-Clients und MCP-Agenten gemeinsam nutzen.
 
+- **Post-Quanten-TLS 1.3 (ML-KEM-768).** Der native Server handelt die hybride Gruppe X25519MLKEM768 aus und verschlüsselt sensible Felder mit ML-KEM-768. [Post-Quanten-Anleitung](docs/post-quantum.de.md)
+- **KI-first-Design.** Jede Geschäftsoperation ist eine benannte Aktion mit Zugriffsregel und Eingabeschema. Shop, HTTP-API und MCP-Agenten rufen denselben Handler auf. Ein Agent bedient den Shop deshalb mit denselben Rechten wie ein Mensch.
+- **Freundlich zu KI-Coding-Agenten und Vibe-Codern.** Kleine `.rgl`-Methoden, ein Ort pro Geschäftsregel, ein Element-Inspektor, der zur genauen Methode und Übersetzung hinter einem Bedienelement führt, und [Arbeitsregeln für Agenten](AGENTS.de.md). Änderung beschreiben, vom Agenten umsetzen lassen, Diff prüfen.
+
 **Projektstand.** Das Open-Source-Projekt ist eine Referenzimplementierung. Der Shop erfasst Demobestellungen. Automatisierte Tests und Messwerte sind veröffentlicht. Eine unabhängige Sicherheitsprüfung für den Produktivbetrieb ist bisher nicht dokumentiert. [Sicherheitsmeldungen und Kontakt](SECURITY.de.md)
 
 **[Den vollständigen Demo-Shop selbst betreiben](docs/demo-shop.de.md)** mit sechs Beispielprodukten, fünf Sprachen, EUR und USD, Wertgutscheinen, Kundenkonten mit optionalen Passkeys, PDF-Rechnungen und Händlerverwaltung. Die Demo funktioniert ohne Zahlungs- und E-Mail-Zugangsdaten.
@@ -37,7 +41,7 @@ Die [gehostete Demo](https://riegelwerk.maetti79.chatgpt.site/de) läuft auf dem
 
 ## Riegelwerk-Shop nativ starten
 
-**Voraussetzungen für einen öffentlichen Listener.** Der Schnellstart bindet an Loopback. Das Binden an andere Adressen erfordert TLS 1.3, die Gruppe X25519MLKEM768 und `--sandbox PROJEKT`. Die Sandbox lehnt root ab und benötigt Landlock ABI 3 oder neuer (im Upstream-Kernel ab Linux 6.2, mit aktiviertem Landlock). Das schreibgeschützte Projekt muss außerhalb von `/tmp` und `/uploads` liegen. Das private Datenverzeichnis lässt sich per `--data` oder `database.directory` wählen. Im Sandboxbetrieb muss es ein Unterverzeichnis von `/uploads` oder `/tmp` sein. Die mitgelieferte systemd-Unit verwendet `/uploads/private` und ein dienstprivates `/tmp`. [Betriebshandbuch](docs/operations.de.md) · [Sandbox-Implementierung](native/sandbox.cpp) · [ABI-Tabelle des Kernels](https://man7.org/linux/man-pages/man7/landlock.7.html#VERSIONS)
+**Voraussetzungen für einen öffentlichen Listener.** Der Schnellstart bindet an Loopback. Das Binden an andere Adressen erfordert TLS 1.3, die Gruppe X25519MLKEM768 (oder `--tls-key-exchange preferred` für ältere Clients) und `--sandbox PROJEKT`. Die Sandbox lehnt root ab und benötigt Landlock ABI 3 oder neuer (im Upstream-Kernel ab Linux 6.2, mit aktiviertem Landlock). Das schreibgeschützte Projekt muss außerhalb von `/tmp` und `/uploads` liegen. Das private Datenverzeichnis lässt sich per `--data` oder `database.directory` wählen. Im Sandboxbetrieb muss es ein Unterverzeichnis von `/uploads` oder `/tmp` sein. Die mitgelieferte systemd-Unit verwendet `/uploads/private` und ein dienstprivates `/tmp`. [Betriebshandbuch](docs/operations.de.md) · [Sandbox-Implementierung](native/sandbox.cpp) · [ABI-Tabelle des Kernels](https://man7.org/linux/man-pages/man7/landlock.7.html#VERSIONS)
 
 Der vollständige Referenzshop läuft im C++-Prozess. Kundenkonten mit optionalem Passkey, Warenkorb, Bestellung, Rechnung, SMTP-Jobs und Layout-Editor verwenden SQLite. Frontend, API und MCP teilen sich die benannten Shop-Aktionen. Ein Gast kann einkaufen und muss sich vor dem Bestellen anmelden oder registrieren.
 
