@@ -6,6 +6,8 @@ Riegelwerk is an **AI-first web framework** with its own `.rgl` language and nat
 
 **Project status.** This open-source project is a reference implementation. The shop records demo orders. Its automated tests and benchmarks are published, and an independent production security assessment has yet to be documented. [Security policy and reporting](SECURITY.md)
 
+**[Run the complete demo shop](docs/demo-shop.md)** with six example products. The native store supports five languages, EUR and USD, value vouchers, customer accounts with optional passkeys, PDF invoices and a merchant back office. The demo works without payment or email credentials.
+
 ## Follow one action from the storefront to MCP
 
 In the native shop, **Add to cart** invokes `basket.add`. An HTTP client calls `POST /api/v1/actions/basket.add`. An MCP client calls `tools/call` with `name: "basket.add"`. All three use the same input fields, `id`, `qty` and `key`, and run `Store.add`.
@@ -28,8 +30,8 @@ RGL executes reviewed project source with registered host functions and an execu
 | Runtime | Sign-in | Storage | Admin role |
 | --- | --- | --- | --- |
 | Native C++ shop (primary runtime) | Shop email/password accounts, optional passkeys | Local SQLite and private files | Grant an existing account with `rgl grant-admin` |
-| Self-hosted Cloudflare Worker | Verified Cloudflare Access JWT | D1 for records, R2 for files | Verified account matching `SHOP_ADMIN_EMAIL` |
-| Hosted demo on ChatGPT Sites (Worker adapter) | ChatGPT platform sign-in, optional shop profile | D1 and R2 | Verified platform account matching `SHOP_ADMIN_EMAIL` |
+| Self-hosted Cloudflare Worker | Verified Cloudflare Access JWT | D1 for records, R2 for files | Stored admin flag initially granted to the verified account matching `SHOP_ADMIN_EMAIL` |
+| Hosted demo on ChatGPT Sites (Worker adapter) | ChatGPT platform sign-in, optional shop profile | D1 and R2 | Stored admin flag initially granted to the verified platform account matching `SHOP_ADMIN_EMAIL` |
 
 The [hosted demo](https://riegelwerk.maetti79.chatgpt.site/en) runs the **Worker adapter**. To run the complete shop without Node.js, use the native server below. Its [API and MCP action coverage](docs/actions.md) also extends beyond the hosted demo's read-only MCP inspector tools.
 
@@ -94,18 +96,18 @@ SOAP, media recording and conversion, PDF invoices, SMTP and catalog export demo
 | [`native/`](native/) | Primary C++ server and language implementation. Start with [`main.cpp`](native/main.cpp), [`parser.cpp`](native/parser.cpp), [`vm.cpp`](native/vm.cpp) and [`http.cpp`](native/http.cpp). |
 | [`native/shop_store.cpp`](native/shop_store.cpp) and [`native/shop_accounts.cpp`](native/shop_accounts.cpp) | Native SQLite cart, order and account operations. [`admin_reports.cpp`](native/admin_reports.cpp) handles reporting. |
 | [`conformance/`](conformance/) | Shared language fixtures run against both interpreters. |
-| [`shop/`](shop/) and [`public/shop/`](public/shop/) | RGL views and HTTP rules, routes, bilingual messages, jobs and browser views. [`public/framework.css`](public/framework.css) supplies shop UI styles. |
+| [`shop/`](shop/) and [`public/shop/`](public/shop/) | RGL views and HTTP rules, routes, five-language messages, jobs and browser views. [`public/framework.css`](public/framework.css) supplies shop UI styles. |
 | [`framework/`](framework/), [`server/shop.mjs`](server/shop.mjs) and [`drizzle/`](drizzle/) | Worker comparison implementation, its shop storage adapter and D1 migrations. [Worker reference](docs/reference.md) |
 
 <a name="shop-bedienen"></a>
 
 ## Use the shop
 
-Filter products by category or search term and sort them by name or price. Checkout saves a demo order with a price snapshot and an order number. Retrying the same checkout returns the same order. The native shop can collect one-time EUR card payments through [Stripe Checkout](docs/payments.md). Tax calculation, stock reservation and shipment booking require separate integrations. The legal notice, terms and privacy pages describe the private demo. A commercial deployment needs operator details and terms appropriate to the business.
+Filter products by category or search term and sort them by name or price. Checkout saves a demo order with a price snapshot and an order number. Retrying the same checkout returns the same order. The native shop accepts fixed-value vouchers and supports one-time EUR and USD card payments through [Stripe Checkout](docs/payments.md). The operator configures flat shipping and tax treatment. Inventory reservation and carrier booking require separate integrations. The legal notice, terms and privacy pages describe the private demo. A commercial deployment needs operator details and terms appropriate to the business.
 
 Guests can fill a cart before signing in. The shop merges the guest cart into the customer's account on sign-in. On the private hosted demo, visitors encounter the platform's access gate first.
 
-The bilingual [admin dashboard](docs/management.md) shows total order value, order count, distinct buyers and average order value. Date, status and search filters apply to the charts and the order table. Customer search opens the customer's profile and orders. The [shop SEO guide](docs/shop-seo.md) covers product metadata, structured data and multilingual sitemaps.
+The multilingual [admin dashboard](docs/management.md) shows total order value, order count, distinct buyers and average order value. Date, status and search filters apply to the charts and the order table. Customer search opens the customer's profile and orders. The [shop SEO guide](docs/shop-seo.md) covers product metadata, structured data and multilingual sitemaps.
 
 The [load test with 250 products and 2,000 buyers](docs/shop-scale.md) measures browser transfers, HTTPS throughput, admin queries and checkout retries.
 

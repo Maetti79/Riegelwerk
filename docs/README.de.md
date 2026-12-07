@@ -6,6 +6,7 @@ Die [README des Projekts](../README.de.md) erklärt, wie du den Referenzshop sta
 
 | Ich möchte … | Handbuch |
 | --- | --- |
+| Einen vollständigen Beispielshop betreiben und einen Wertgutschein einlösen | [Demo-Shop selbst betreiben](demo-shop.de.md) |
 | Den C++-Server bauen und eine RGL-Anwendung schreiben | [Nativer Server](native.de.md) |
 | `.rgl`-Dateien schreiben oder den Editor einrichten | [Sprache, Grammatik und Editor](language.de.md) |
 | Eine Aktion über Browser, HTTP oder MCP auslösen | [Aktionen, Ereignisse und Tasks](actions.de.md) |

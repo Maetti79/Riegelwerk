@@ -5,14 +5,14 @@ const statuses = ["new", "prepared", "complete"];
 const dayMs = 86400000;
 const formats = new Map();
 
-function labels(lang, translate) {
-  const language = lang === "en" ? "en" : "de";
+function labels(lang, translate, currency = "EUR") {
+  const language = ["de","en","fr","it","es"].includes(lang) ? lang : "en";
   if (!formats.has(language)) {
-    const locale = language === "en" ? "en-GB" : "de-DE";
+    const locale = {de:"de-DE",en:"en-GB",fr:"fr-FR",it:"it-IT",es:"es-ES"}[language];
     const formatDate = options => new Intl.DateTimeFormat(locale, {...options, timeZone:"UTC"});
     formats.set(language, {
       integer: new Intl.NumberFormat(locale),
-      amount: new Intl.NumberFormat(locale, {style:"currency", currency:"EUR"}),
+      amount: Object.fromEntries(["EUR","USD"].map(code => [code,new Intl.NumberFormat(locale,{style:"currency",currency:code})])),
       short: formatDate({day:"numeric", month:"short"}),
       month: formatDate({month:"short", year:"numeric"}),
       date: formatDate({year:"numeric", day:"numeric", month:"short"}),
@@ -27,7 +27,7 @@ function labels(lang, translate) {
   return {
     t: (key, values) => esc(translate(key, values)),
     date,
-    money: cents => f.amount.format(Number(cents || 0) / 100),
+    money: (cents, code = currency) => f.amount[code === "USD" ? "USD" : "EUR"].format(Number(cents || 0) / 100),
     number: value => f.integer.format(Number(value || 0))
   };
 }
@@ -165,12 +165,14 @@ function statusChart(counts, v) {
     </div></section>`;
 }
 
-function orderFilters(filters, v) {
+function orderFilters(filters, v, showCurrency) {
   return `<form class="rgl-dash-filters" data-admin-form="orders" aria-label="${v.t("dashFilters")}">
     <label class="rgl-dash-field rgl-dash-search"><span>${v.t("dashOrderSearch")}</span><input type="search" name="q" value="${esc(filters.q)}" placeholder="${v.t("dashOrderHint")}" autocomplete="off"></label>
     <label class="rgl-dash-field"><span>${v.t("dashFrom")} <small>UTC</small></span><input type="date" name="from" value="${esc(filters.from)}"></label>
     <label class="rgl-dash-field"><span>${v.t("dashTo")} <small>UTC</small></span><input type="date" name="to" value="${esc(filters.to)}"></label>
     <label class="rgl-dash-field"><span>${v.t("status")}</span><select name="status">${statusOptions(filters.status, v, true)}</select></label>
+    ${showCurrency ? `<label class="rgl-dash-field"><span>${v.t("currency")}</span><select name="currency">
+      <option value="EUR" ${filters.currency !== "USD" ? "selected" : ""}>EUR</option><option value="USD" ${filters.currency === "USD" ? "selected" : ""}>USD</option></select></label>` : ""}
     <div class="rgl-dash-actions"><button type="submit" class="btn primary">${v.t("dashApply")}</button>
     <button type="button" class="rgl-dash-clear" data-admin-clear="orders">${v.t("dashClear")}</button></div>
   </form>`;
@@ -207,19 +209,35 @@ function orderTable(orders, v, withCustomer) {
     ${withCustomer ? cell(v.t("dashCustomer"), detailButton("customer", o.customerId, o.customerName || o.customerId)) : ""}
     ${cell(v.t("date"), v.date(o.created))}
     ${cell(v.t("status"), statusBadge(o.status, v))}
-    ${cell(v.t("dashReceiptAmount"), v.money(o.total), true)}</tr>`);
+    ${cell(v.t("dashReceiptAmount"), v.money(o.gross ?? o.total,o.currency), true)}</tr>`);
   return table("orders", columns, rows, "dashNoOrders", v);
 }
 
-export function renderAdminOrders(model, lang, t) {
-  const v = labels(lang, t);
-  return `<div class="rgl-dashboard" data-admin-region="orders">
-    ${orderFilters(model.filters || {}, v)}
-    ${kpis(model.kpis, v)}
-    <div class="rgl-dash-charts">${trendChart(model, v)}${statusChart(model.statuses, v)}</div>
-    <section class="rgl-dash-panel rgl-dash-data"><h2>${v.t("orders")}</h2>
-      ${orderTable(model.orders.rows, v, true)}${pager("orders", model.orders, v)}</section>
-  </div>`;
+function invoiceLink(order, v) {
+  if (order.invoiceAvailable !== true) return order.paymentStatus ? v.t("stripeState_" + order.paymentStatus) : "—";
+  return `<a class="under" href="/api/invoices/${encodeURIComponent(order.id)}.pdf" download>${v.t("invoicePdf")}</a>`;
+}
+
+export function renderAdminOrders(model, lang, t, section = "overview", native = false) {
+  const v = labels(lang,t,model.filters?.currency || model.currency);
+  const filters = orderFilters(model.filters || {},v,native);
+  const figures = kpis(model.kpis,v) + `<div class="rgl-dash-charts">${trendChart(model,v)}${statusChart(model.statuses,v)}</div>`;
+  let report = "";
+  if (section === "invoices") {
+    const rows = model.orders.rows.map(o => `<tr><th scope="row">${detailButton("order",o.id,o.id)}</th>
+      ${cell(v.t("date"),v.date(o.created))}${cell(v.t("status"),invoiceLink(o,v))}</tr>`);
+    report = table("orders",[["dashOrderId"],["date"],["invoicePdf"]],rows,"dashNoOrders",v);
+  } else if (section !== "statistics") report = orderTable(model.orders.rows,v,true);
+  return `<div class="rgl-dashboard" data-admin-region="orders">${filters}
+    ${section === "statistics" || section === "overview" ? figures : ""}
+    ${report ? `<section class="rgl-dash-panel rgl-dash-data"><h2>${v.t(section === "invoices" ? "invoicePdf" : "orders")}</h2>
+      ${report}${pager("orders",model.orders,v)}</section>` : ""}</div>`;
+}
+
+function customerRevenue(customer,v) {
+  if (!customer.revenueByCurrency) return v.money(customer.revenue);
+  const amounts = ["EUR","USD"].filter(code => customer.revenueByCurrency[code]);
+  return (amounts.length ? amounts : ["EUR"]).map(code => v.money(customer.revenueByCurrency[code],code)).join(" · ");
 }
 
 export function renderAdminCustomers(model, lang, t) {
@@ -228,7 +246,7 @@ export function renderAdminCustomers(model, lang, t) {
     <th scope="row"><span class="rgl-dash-contact">${detailButton("customer", c.id, c.name || c.email || c.id)}
     ${c.name && c.email ? `<small>${esc(c.email)}</small>` : ""}</span></th>
     ${cell(v.t("orders"), v.number(c.orders), true)}
-    ${cell(v.t("dashRevenue"), v.money(c.revenue), true)}</tr>`);
+    ${cell(v.t("dashRevenue"), customerRevenue(c,v), true)}</tr>`);
   return `<section class="rgl-dashboard rgl-dash-panel rgl-dash-data" data-admin-region="customers">
     <h2>${v.t("dashCustomers")}</h2>
     <form class="rgl-dash-customer-search" data-admin-form="customers" aria-label="${v.t("dashSearchCustomers")}">
@@ -247,23 +265,29 @@ export function renderAdminDashboard(model, lang, t) {
 }
 
 export function renderAdminOrder(order, lang, t) {
-  const v = labels(lang, t);
+  const v = labels(lang,t,order.currency);
   const lines = (order.items || []).map(item => `<tr>
     <th scope="row">${esc(item.name || item.id)}</th>
     ${cell(v.t("qty"), v.number(item.qty), true)}
     ${cell(v.t("dashUnitPrice"), v.money(item.price), true)}
     ${cell(v.t("sum"), v.money(item.qty * item.price), true)}
   </tr>`);
-  const address = [order.name, order.street, [order.postal, order.city].filter(Boolean).join(" "), order.country];
+  function address(place) {
+    return [place.name,place.street,[place.postal,place.city].filter(Boolean).join(" "),place.country].filter(Boolean).map(esc).join("<br>");
+  }
+  const adjustments = [["subtotal","subtotal"],["shipping","shipping"],["discount","voucher"]].filter(([key]) => Number.isInteger(order[key]));
+  const unpaid = order.paymentStatus && !["paid","demo"].includes(order.paymentStatus);
   return `<article class="rgl-dashboard rgl-dash-detail" data-admin-detail="order">
     <div class="rgl-dash-detail-head"><div class="rgl-dash-receipt"><strong>${esc(order.id)}</strong>
       <span>${v.t("dashOrderedAt")} · ${v.date(order.created, "instant")} UTC</span>
-      ${order.paymentStatus ? `<span>${esc(v.t("stripeState_" + order.paymentStatus))}</span>` : ""}</div>
-      <label class="rgl-dash-field"><span>${v.t("status")}</span><select data-status="${esc(order.id)}" ${order.paymentStatus && order.paymentStatus !== "paid" ? "disabled" : ""}>${statusOptions(order.status, v)}</select></label></div>
+      ${order.paymentStatus ? `<span>${v.t("stripeState_" + order.paymentStatus)}</span>` : ""}</div>
+      <label class="rgl-dash-field"><span>${v.t("status")}</span><select data-status="${esc(order.id)}" ${unpaid ? "disabled" : ""}>${statusOptions(order.status, v)}</select></label></div>
     <section><h3>${v.t("dashItems")}</h3>
       ${table("dashItems", [["product"],["qty",true],["dashUnitPrice",true],["sum",true]], lines, "dashNoItems", v)}
-      <p class="rgl-dash-detail-total"><span>${v.t("sum")}</span><strong>${v.money(order.total)}</strong></p></section>
-    <section><h3>${v.t("dashAddress")}</h3><address>${address.filter(Boolean).map(esc).join("<br>")}</address>
+      ${adjustments.map(([key,label]) => `<div class="receipt-line"><span>${v.t(label)}</span><b>${v.money(key === "discount" ? -order[key] : order[key])}</b></div>`).join("")}
+      <p class="rgl-dash-detail-total"><span>${v.t("dashPaymentAmount")}</span><strong>${v.money(order.total)}</strong></p>${order.invoiceAvailable ? invoiceLink(order,v) : ""}</section>
+    <section><h3>${v.t("dashAddress")}</h3><address>${address(order.shippingAddress || order)}</address>
+      ${order.billing ? `<h3>${v.t("invoiceAddress")}</h3><address>${address(order.billing)}</address>` : ""}
       ${order.email ? `<p class="rgl-dash-email">${esc(order.email)}</p>` : ""}
       ${order.customerId ? `<button type="button" class="btn" data-admin-customer="${esc(order.customerId)}">${v.t("dashOpenCustomer")}</button>` : ""}
     </section></article>`;
@@ -276,7 +300,7 @@ export function renderAdminCustomer(customer, lang, t) {
       ${customer.email ? `<span>${esc(customer.email)}</span>` : ""}
       <span>${v.t("dashCustomerId")} · ${esc(customer.id)}</span></div>
     <dl class="rgl-dash-customer-totals"><div><dt>${v.t("orders")}</dt><dd>${v.number(customer.orders)}</dd></div>
-      <div><dt>${v.t("dashRevenue")}</dt><dd>${v.money(customer.revenue)}</dd></div></dl>
+      <div><dt>${v.t("dashRevenue")}</dt><dd>${customerRevenue(customer,v)}</dd></div></dl>
     <section><h3>${v.t("dashRecent")}</h3>${orderTable(customer.recent || [], v, false)}
       ${customer.orders > (customer.recent || []).length ? `<button class="btn" type="button" data-admin-customer-orders="${esc(customer.id)}">${v.t("dashAllOrders")}</button>` : ""}
     </section></article>`;

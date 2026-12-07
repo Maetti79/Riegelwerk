@@ -58,7 +58,7 @@ void restrictFiles(const fs::path &project, const fs::path &data) {
   for (auto path :
        {"/etc/ssl/certs", "/etc/fonts", "/usr/share/fonts",
         "/var/cache/fontconfig", "/usr/share/zoneinfo",
-        "/usr/share/ImageMagick-6", "/etc/ImageMagick-6", "/etc/ImageMagick-7"})
+        "/usr/share/ImageMagick-6", "/usr/share/ImageMagick-7", "/etc/ImageMagick-6", "/etc/ImageMagick-7"})
     allow(path, ro);
   for (auto path : {"/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf",
                     "/etc/localtime", "/etc/ssl/openssl.cnf", "/dev/urandom"})
@@ -66,7 +66,7 @@ void restrictFiles(const fs::path &project, const fs::path &data) {
   allow("/dev/null",
         LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_WRITE_FILE);
   for (auto path : {"/usr/bin/curl", "/usr/bin/wget", "/usr/bin/ffmpeg",
-                    "/usr/bin/convert", "/usr/bin/magick"})
+                    "/usr/bin/convert", "/usr/bin/magick", "/usr/bin/prlimit"})
     allow(path, LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_EXECUTE);
   if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) ||
       syscall(SYS_landlock_restrict_self, fd, 0))

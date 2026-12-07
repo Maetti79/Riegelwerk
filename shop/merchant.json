@@ -1,0 +1,19 @@
+{
+  "company": "Demo GmbH",
+  "address": "",
+  "email": "",
+  "vatId": "",
+  "currency": "EUR",
+  "selling": false,
+  "countries": ["DE", "AT", "NL", "FR", "IT", "ES"],
+  "shippingCents": {"EUR": 0, "USD": 0},
+  "taxMode": "unset",
+  "taxRateBps": 0,
+  "categories": [
+    {"id":"light","labels":{"de":"Licht","en":"Lighting","fr":"Luminaires","it":"Illuminazione","es":"Iluminación"}},
+    {"id":"table","labels":{"de":"Tisch","en":"Table","fr":"Table","it":"Tavola","es":"Mesa"}},
+    {"id":"living","labels":{"de":"Wohnen","en":"Living","fr":"Maison","it":"Casa","es":"Hogar"}},
+    {"id":"desk","labels":{"de":"Schreibtisch","en":"Desk","fr":"Bureau","it":"Scrivania","es":"Escritorio"}}
+  ],
+  "legal": {"imprint": {}, "terms": {}, "privacy": {}, "cookies": {}}
+}

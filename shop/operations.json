@@ -223,7 +223,10 @@
           "type": "string",
           "enum": [
             "de",
-            "en"
+            "en",
+            "fr",
+            "it",
+            "es"
           ]
         }
       },
@@ -249,7 +252,10 @@
           "type": "string",
           "enum": [
             "de",
-            "en"
+            "en",
+            "fr",
+            "it",
+            "es"
           ]
         },
         "part": {
@@ -306,6 +312,13 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 160
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "EUR",
+            "USD"
+          ]
         }
       }
     }
@@ -386,6 +399,287 @@
           "maximum": 1000000
         }
       }
+    }
+  },
+  "commerce.currency": {
+    "handler": "setCurrency",
+    "access": "guest",
+    "kind": "action",
+    "description": "Choose the currency for the current basket.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": "string",
+          "enum": [
+            "EUR",
+            "USD"
+          ]
+        }
+      },
+      "required": [
+        "currency"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "profile.addresses": {
+    "handler": "addresses",
+    "access": "customer",
+    "kind": "action",
+    "description": "Save your encrypted billing and shipping addresses.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "billing": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "street": {
+              "type": "string",
+              "maxLength": 150
+            },
+            "postal": {
+              "type": "string",
+              "maxLength": 14
+            },
+            "city": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "country": {
+              "type": "string",
+              "maxLength": 2
+            }
+          },
+          "required": [
+            "name",
+            "street",
+            "postal",
+            "city",
+            "country"
+          ],
+          "additionalProperties": false
+        },
+        "shipping": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "street": {
+              "type": "string",
+              "maxLength": 150
+            },
+            "postal": {
+              "type": "string",
+              "maxLength": 14
+            },
+            "city": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "country": {
+              "type": "string",
+              "maxLength": 2
+            }
+          },
+          "required": [
+            "name",
+            "street",
+            "postal",
+            "city",
+            "country"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "billing",
+        "shipping"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "checkout.quote": {
+    "handler": "quote",
+    "access": "guest",
+    "kind": "query",
+    "description": "Price the current basket, shipping and optional voucher in minor units. Vouchers require an account.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": "string",
+          "enum": [
+            "EUR",
+            "USD"
+          ]
+        },
+        "voucher": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 2
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "merchant.settings": {
+    "handler": "merchantSettings",
+    "access": "admin",
+    "kind": "query",
+    "description": "Read merchant configuration and masked voucher balances.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "merchant.save": {
+    "handler": "merchantSave",
+    "access": "admin",
+    "kind": "action",
+    "description": "Update merchant, tax, shipping, categories and localized legal texts using the current revision.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "email": {
+          "type": "string"
+        },
+        "vatId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "EUR",
+            "USD"
+          ]
+        },
+        "selling": {
+          "type": "boolean"
+        },
+        "countries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2
+          }
+        },
+        "taxMode": {
+          "type": "string",
+          "enum": [
+            "unset",
+            "inclusive_vat",
+            "small_business"
+          ]
+        },
+        "taxRateBps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "shippingCents": {
+          "type": "object"
+        },
+        "categories": {
+          "type": "array"
+        },
+        "legal": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "revision",
+        "company",
+        "address",
+        "email",
+        "vatId",
+        "currency",
+        "selling",
+        "countries",
+        "taxMode",
+        "taxRateBps",
+        "shippingCents",
+        "categories",
+        "legal"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "voucher.issue": {
+    "handler": "issueVoucher",
+    "access": "admin",
+    "kind": "action",
+    "description": "Issue a fixed-value voucher in minor units. Reuse the same key on retry.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": "string",
+          "enum": [
+            "EUR",
+            "USD"
+          ]
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99999999
+        },
+        "key": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "currency",
+        "value",
+        "key"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "voucher.disable": {
+    "handler": "disableVoucher",
+    "access": "admin",
+    "kind": "action",
+    "description": "Disable a voucher for new purchases.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
     }
   }
 }

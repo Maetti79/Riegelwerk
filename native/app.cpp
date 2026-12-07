@@ -69,6 +69,7 @@ App::App(const fs::path &manifest, const fs::path &directory) {
       throw std::runtime_error("Unknown action access rule: " + name);
   }
   settings = privateSettings();
+  imageNormalization = imagePolicy(settings);
   if (settings.contains("services"))
     for (const auto &[name, service] : settings.at("services").items())
       config["services"][name] = service;
@@ -458,22 +459,23 @@ Reply App::execute(const std::string &target, const Json &args, bool admin,
     if (op == "upload.save") {
       if (!upload || upload->size() < 12 || upload->size() > 2 * 1024 * 1024)
         throw RequestError(400, "Expected an image");
-      std::string ext;
-      if (upload->starts_with("\x89PNG\r\n\x1a\n"))
-        ext = ".png";
-      else if (upload->starts_with("\xff\xd8\xff"))
-        ext = ".jpeg";
-      else if (upload->starts_with("RIFF") && upload->substr(8, 4) == "WEBP")
-        ext = ".webp";
-      else
-        throw RequestError(400, "Expected PNG, JPEG or WebP");
-      auto path = "uploads/" + uuid() + ext;
-      auto result =
-          integration(*this, "file.write", Json::array({path, *upload}));
-      std::lock_guard lock(dbMutex);
-      Query(db.get(), "INSERT INTO published_media VALUES(?)",
-            {fs::path(path).filename().string()})
-          .row();
+      const auto inputFormat = imageFormat(*upload);
+      if (inputFormat.empty()) throw RequestError(400, "image");
+      // Generic RGL uploads retain their declared bytes. Public storefront media is
+      // published only after decoding and re-encoding the chosen raster format.
+      const bool storefront = config.contains("storefront");
+      const auto format = storefront ? imageNormalization.at("format").get<std::string>() : inputFormat;
+      const auto bytes = storefront ? normalizeProductImage(*upload, imageNormalization) : *upload;
+      const auto path = "uploads/" + uuid() + "." + format;
+      auto result = integration(*this, "file.write", Json::array({path, bytes}));
+      try {
+        std::lock_guard lock(dbMutex);
+        Query(db.get(), "INSERT INTO published_media VALUES(?)", {fs::path(path).filename().string()}).row();
+      } catch (...) {
+        std::error_code ignored;
+        fs::remove(storagePath(path), ignored);
+        throw;
+      }
       return result;
     }
     if (op == "http.file") {

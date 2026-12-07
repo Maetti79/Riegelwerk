@@ -2,9 +2,103 @@
 import os
 import re
 import tempfile
+import subprocess
+import uuid
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from test_storefront import Server
+from test_storefront import Client, Server
+
+
+def checkout_with_voucher(browser, server):
+    """Buy in USD from a French account, using distinct saved addresses and a real local voucher."""
+    clerk = Client(server)
+    def action(client, name, args):
+        status, body, _ = client.request('/api/v1/actions/'+name,args)
+        assert status == 200, (status, name, body.get('error'))
+        return body['value']
+    action(clerk,'account.register',{'name':'Store clerk','email':'ui-clerk@example.test','password':'Synthetic checkout clerk passphrase'})
+    server.grant('ui-clerk@example.test')
+    gift = action(clerk,'voucher.issue',{'currency':'USD','value':10000,'key':str(uuid.uuid4())})['code']
+    addr = {'name':'Emma March','street':'Shop Street 9','city':'Paris','postal':'75001','country':'FR'}
+    invoice = {**addr,'name':'Emma Invoice','street':'Market Street 6','city':'Lille','postal':'59000'}
+    buyer = Client(server)
+    credentials = {'email':'ui-customer@example.test','password':'Synthetic checkout browser passphrase'}
+    action(buyer,'account.register',{'name':addr['name'],**credentials})
+    ctx = browser.new_context(ignore_https_errors=True)
+    page = ctx.new_page()
+    errors = []
+    page.on('pageerror',lambda error: errors.append(str(error)))
+    page.goto(server.origin+'/fr/connexion')
+    form=page.locator('form[data-form=login]')
+    for key, value in credentials.items():
+        form.locator(f'[name="{key}"]').fill(value)
+    form.locator('button').click()
+    page.wait_for_url('**/fr/compte')
+    page.locator('a[href="/fr/adresses"]').click()
+    addresses=page.locator('form[data-form=addresses]')
+    addresses.locator('[data-billing-toggle]').uncheck()
+    for prefix, data in [('shipping',addr), ('billing',invoice)]:
+        for field, value in data.items():
+            entry = addresses.locator(f'[name="{prefix}.{field}"]')
+            if prefix == 'shipping' and field == 'country':
+                entry.select_option(value)
+            else:
+                entry.fill(value)
+    addresses.locator('button[type=submit]').click()
+    page.wait_for_url('**/fr/compte')
+    page.goto(server.origin+'/fr/objet/ripple')
+    expect(page.locator('.detail-price')).to_contain_text('€')
+    page.locator('[data-currency]').select_option('USD')
+    expect(page.locator('.detail-price')).to_contain_text('39,00')
+    expect(page.locator('.detail-price')).to_contain_text('$')
+    page.locator('[data-form=add] button').click()
+    expect(page.locator('[data-bind="cart.count"]')).to_have_text('1')
+    # On an HTTP fallback connection, deliver an earlier quote after its replacement.
+    delayed = []
+    page.add_init_script("window.WebSocket = class { constructor() { throw new Error('WebSocket unavailable'); } };")
+    def delay_quote(route):
+        body = route.request.post_data_json
+        if body.get("name") == "checkout.quote" and body["input"].get("voucher") == "DELAYED-EXAMPLE":
+            delayed.append(route)
+        else:
+            route.continue_()
+    page.route("**/api/action", delay_quote)
+    page.goto(server.origin+'/fr/paiement')
+    checkout=page.locator('form[data-form=checkout]')
+    expect(checkout.locator('[name=street]')).to_have_value(addr['street'])
+    expect(checkout.locator('[name="billing.street"]')).to_have_value(invoice['street'])
+    expect(page.locator('[data-quote-summary] .total b').last).to_contain_text('39,00')
+    code=checkout.locator('[name=voucher]')
+    code.fill('INVALID-EXAMPLE')
+    checkout.locator('[data-quote]').click()
+    expect(checkout.locator('[data-error]')).to_be_visible()
+    expect(checkout.locator('[data-place]')).to_be_disabled()
+    code.fill('DELAYED-EXAMPLE')
+    checkout.locator('[data-quote]').click()
+    expect(checkout.locator('[data-quote]')).to_be_disabled()
+    code.fill(gift)
+    checkout.locator('[data-quote]').click()
+    expect(page.locator('[data-quote-summary] .total b').last).to_contain_text('0,00')
+    expect(checkout.locator('[data-place]')).to_be_enabled()
+    assert len(delayed) == 1
+    with page.expect_response(lambda response: response.request == delayed[0].request):
+        delayed[0].continue_()
+    expect(checkout.locator('[data-place]')).to_be_enabled()
+    expect(checkout.locator('[data-error]')).to_have_count(0)
+    checkout.locator('[name=terms]').check()
+    checkout.locator('[data-place]').click()
+    page.wait_for_url('**/fr/commande/*')
+    expect(page.locator('main .total b').last).to_contain_text('0,00')
+    expect(page.locator('[data-pay-order]')).to_have_count(0)
+    with page.expect_download() as downloaded:
+        page.locator('main a[download]').click()
+    pdf=downloaded.value.path()
+    assert pdf.read_bytes().startswith(b'%PDF')
+    invoice_text=subprocess.check_output(['pdftotext','-layout',pdf,'-']).decode()
+    for part in ('Facture',invoice['street'],'USD'):
+        assert part in invoice_text, part
+    assert not errors,errors
+    ctx.close()
 
 
 def run():
@@ -18,8 +112,10 @@ def run():
                 errors=[]
                 page.on("pageerror",lambda e: errors.append(str(e)))
                 page.goto(server.origin+"/de/objekt/ripple")
-                form=page.locator('form[data-form="add"]')
+                expect(page.locator("[data-inspect-toggle]")).to_have_count(0)
+                page.locator("footer a[href='/de/entwickler']").click()
                 page.locator("[data-inspect-toggle]").click()
+                form=page.locator('form[data-form="add"]')
                 form.locator("button").click()
                 loaded = page.evaluate("performance.getEntriesByType('resource').map(e => new URL(e.name).pathname)")
                 assert not any(path.endswith(("/qr.js", "/components.js", "/capture.js")) for path in loaded), loaded
@@ -32,6 +128,7 @@ def run():
                 inspector.get_by_role("button",name="Schließen").click()
                 expect(page.locator('[data-bind="cart.count"]')).to_have_text("0")
                 page.locator(".inspect-bar button").click()
+                page.goto(server.origin+"/de/objekt/ripple")
                 form.locator('[name="qty"]').fill("2")
                 form.locator("button").click()
                 expect(page.locator('[data-bind="cart.count"]')).to_have_text("2")
@@ -94,6 +191,7 @@ def run():
                 page.locator('[data-act="catalogExport"]').click()
                 expect(page.locator('[data-export-status] a')).to_be_visible(timeout=15000)
                 assert not errors,errors
+                checkout_with_voucher(browser,server)
                 browser.close()
         finally:
             server.close()
@@ -101,4 +199,4 @@ def run():
 
 if __name__=="__main__":
     run()
-    print("Native HTTPS browser shop: signup, purchase, layout save and ZIP export passed")
+    print("Native HTTPS shop: signup, USD voucher purchase, saved addresses, French invoice, layout and ZIP export passed")

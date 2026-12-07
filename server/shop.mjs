@@ -1,12 +1,18 @@
+import {accountRole, keyState} from "./hosted-passkeys.mjs";
+import merchantDefault from "../shop/merchant.json" with {type:"json"};
+import {languages} from "../framework/i18n.mjs";
 import {pageData} from "./page-data.mjs";
 import { adminReport } from "./admin-reports.mjs";
 import { extensionTools } from "./extensions.mjs";
-import { database, files, fail, form, uploadImage } from "../framework/storage.mjs";
+import { database, files, fail, form, productImagePolicy, uploadImage } from "../framework/storage.mjs";
 import { uiCommands } from "../framework/ui.mjs";
 import { runtime } from "../framework/language.mjs";
 const textField = (min, max) => v => typeof v === "string" && v.trim().length >= min && v.length <= max;
 const numberField = (min, max) => v => Number.isSafeInteger(v) && v >= min && v <= max;
-const localeField = v => v && textField(1, 1200)(v.de) && textField(1, 1200)(v.en);
+const translatedText = textField(1, 1200);
+const localeField = value => Boolean(value && typeof value === "object" && !Array.isArray(value) &&
+  translatedText(value.de) && translatedText(value.en) &&
+  Object.entries(value).every(([lang, entry]) => languages.includes(lang) && translatedText(entry)));
 const mediaPath = v => typeof v === "string" && /^\/(?:img\/[a-z]+\.webp|media\/[a-f0-9-]{36}\.(png|jpeg|webp))$/.test(v);
 const color = v => /^#[0-9a-f]{6}$/i.test(v);
 const formSchemas = {
@@ -36,6 +42,7 @@ const formSchemas = {
     material: localeField,
     size: textField(1, 65),
     price: numberField(1, 10000000),
+    usdPrice: value => value == null || numberField(1, 10000000)(value),
     rank: numberField(0, 10000),
     active: v => typeof v === "boolean",
     image: mediaPath
@@ -77,11 +84,32 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
       profiles: "profiles"
     }),
     f = files(env.BUCKET);
-  const admin = Boolean(identity.id && env.SHOP_ADMIN_EMAIL && identity.email?.toLowerCase() === env.SHOP_ADMIN_EMAIL.toLowerCase());
+  const [role,keys]=await Promise.all([accountRole(env,identity),keyState(env.DB,identity)]);
+  const unlocked=!keys.count || keys.verified;
+  const admin=role && unlocked;
   const owner = identity.id ? "u:" + identity.id : "g:" + identity.guest;
   const S = db.stmt;
-  if (!(await db.read("settings", "initialized"))) {
-    await db.batch([...seed.map(p => ["INSERT OR IGNORE INTO products(id,data) VALUES(?,?)", p.id, JSON.stringify(p)]), ["INSERT OR IGNORE INTO settings VALUES('revision','0')"], ["INSERT OR IGNORE INTO settings VALUES('initialized','true')"]]);
+  const catalogVersion = await db.read("settings", "initialized");
+  if (!catalogVersion) {
+    await db.batch([...seed.map(p => ["INSERT OR IGNORE INTO products(id,data) VALUES(?,?)", p.id, JSON.stringify(p)]),
+      ["INSERT OR IGNORE INTO settings VALUES('revision','0')"], ["INSERT OR IGNORE INTO settings VALUES('initialized','2')"]]);
+  } else if (catalogVersion === true) {
+    // Older stores may contain edited or replaced products that share a starter ID.
+    // Only fill missing translations and prices on otherwise identical starter records.
+    const fields = ["kind","material","description"];
+    const paths = fields.flatMap(key => ["fr","it","es"].map(lang => "$." + key + "." + lang)).concat("$.usdPrice");
+    const slots = paths.map(path => "'" + path + "',?").join(",");
+    const update = "UPDATE products SET data=json_insert(data," + slots + ") WHERE id=? AND NOT EXISTS (" +
+      "SELECT 1 FROM json_tree(?) AS expected WHERE expected.type NOT IN ('array','object') " +
+      "AND json_extract(products.data,expected.fullkey) IS NOT expected.atom)";
+    const upgrades = seed.map(product => {
+      const prior = {...product};
+      delete prior.usdPrice;
+      for (const key of fields) prior[key] = {de:product[key].de,en:product[key].en};
+      const values = fields.flatMap(key => ["fr","it","es"].map(lang => product[key][lang])).concat(product.usdPrice);
+      return [update, ...values, product.id, JSON.stringify(prior)];
+    });
+    await db.batch([...upgrades, ["UPDATE settings SET data='2' WHERE id='initialized' AND data='true'"]]);
   }
   // Adopt anonymous shopping data exactly once when hosted sign-in returns.
   if (identity.id && identity.guest) {
@@ -279,21 +307,28 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
       fail: code => fail(code)
     },
     auth: {
-      customer() { if (!identity.id) fail("login", 401); return true; },
+      customer() { if (!identity.id) fail("login", 401); if(!unlocked)fail("passkeyPending",403);return true; },
       admin: checkAdmin
     },
     upload: {
-      save: file => uploadImage(file, f)
+      save: file => uploadImage(file, f, productImagePolicy(env.RGL_IMAGE_NORMALIZATION))
     },
     shop
   });
   const store = await vm.object("Store", []);
   return {
-    admin,
+    admin, role, keys,
     commands,
-    page: (route,query,messages) => pageData(env.DB,{identity,admin,baseDesign,messages,route,query}),
+    page: async (route,query,messages) => {
+      const result=await pageData(env.DB,{identity,admin,baseDesign,messages,route,query,privateAllowed:unlocked});
+      result.state.commerce={...merchantDefault,mode:"preview",checkoutEnabled:false};
+      return result;
+    },
     productForWatch: id => db.read("products", id),
-    call: (name, args = []) => vm.invoke(store, name, args),
+    call: (name,args=[]) => {
+      if(!unlocked && !["products","basket","cart","add"].includes(name))fail("passkeyPending",403);
+      return vm.invoke(store,name,args);
+    },
     revision: () => db.read("settings", "revision")
   };
 }

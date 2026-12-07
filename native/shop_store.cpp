@@ -1,4 +1,6 @@
 #include "storefront.hpp"
+#include "shop_locale.hpp"
+#include "commerce.hpp"
 #include "page_state.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
@@ -23,6 +25,10 @@ bool text(const Json &v, int lo, int hi) {
 }
 bool valid(const Json &r, const Json &v) {
   auto k = r.at(0).get<std::string>();
+  if (k == "optional") return valid(r[1],v);
+  if (k == "nullableInt") return v.is_null() || (v.is_number_integer() && v>=r[1] && v<=r[2]);
+  if (k == "stringLimit") return v.is_string() && v.get_ref<const std::string &>().size() <= r[1].get<size_t>();
+  if (k == "address") { commerce::address(v); return true; }
   if (k == "text")
     return text(v, r.at(1), r.at(2));
   if (k == "int")
@@ -33,9 +39,12 @@ bool valid(const Json &r, const Json &v) {
     return v == true;
   if (k == "bool")
     return v.is_boolean();
-  if (k == "locale")
-    return v.is_object() && v.contains("de") && v.contains("en") &&
-           text(v.at("de"), 1, 1200) && text(v.at("en"), 1, 1200);
+  if (k == "locale") {
+    if (!v.is_object() || !v.contains("de") || !v.contains("en")) return false;
+    for (auto &[key,value]:v.items())
+      if ((key!="de" && key!="en" && key!="fr" && key!="it" && key!="es") || !text(value,1,1200)) return false;
+    return true;
+  }
   if (k == "color")
     return matches(v, "#[a-fA-F0-9]{6}", 7);
   if (k == "slug")
@@ -58,6 +67,7 @@ Json validate(const Json &schemas, const std::string &form, const Json &input) {
     throw RequestError(400, "form");
   Json clean = Json::object();
   for (auto &[key, rule] : schemas.at(form).items()) {
+    if (!input.contains(key) && rule.at(0)=="optional") continue;
     if (!input.contains(key) || !valid(rule, input.at(key)))
       throw RequestError(400, "field." + key);
     clean[key] = input.at(key);
@@ -202,6 +212,36 @@ Storefront::Storefront(App &a, const Json &cfg) : app(a), settings(cfg) {
          "CREATE INDEX IF NOT EXISTS sale_status_time ON purchases(status,created DESC,id DESC);"
          "CREATE INDEX IF NOT EXISTS sale_customer_time ON purchases(owner,created DESC,id DESC);");
   stripe::initialize(c);
+  Json defaults={{"company",design.value("brand","Shop")},{"address",""},{"email",""},{"vatId",""},{"currency","EUR"},{"selling",false},
+    {"countries",{"DE","AT","NL"}},{"shippingCents",{{"EUR",0},{"USD",0}}},{"taxMode","unset"},{"taxRateBps",0},
+    {"categories",Json::array()},{"legal",{{"imprint",Json::object()},{"terms",Json::object()},{"cookies",Json::object()},{"privacy",Json::object()}}}};
+  if(cfg.contains("merchant")) defaults=load("merchant");
+  else for(const char *id:{"light","table","living","desk"}) if(messages.contains(id))defaults["categories"].push_back({{"id",id},{"labels",messages[id]}});
+  commerce::initialize(c,defaults);
+  // Enrich only the original, otherwise unchanged seed records in older installations.
+  if(app.config.contains("seeds") && app.config.at("seeds").contains("products")){
+    Transaction seedTx(c);Query done(c.db,"SELECT 1 FROM seeded WHERE name='merchant-catalog-languages-v1'");
+    if(!done.row()){
+      const auto rows=Json::parse(readText(app.root/app.config.at("seeds").at("products").get<std::string>()));
+      for(const auto &seed:rows){
+        if(!seed.contains("usdPrice"))continue;
+        auto stored=get(c.db,"products",seed.at("id"));if(!stored.is_object())continue;
+        auto original=seed,current=stored;
+        for(auto *record:{&original,&current}){
+          record->erase("usdPrice");
+          for(const auto *field:{"kind","description","material"}) if(record->contains(field) && (*record)[field].is_object())
+            for(const auto *l:{"fr","it","es"})(*record)[field].erase(l);
+        }
+        if(original!=current)continue;
+        if(!stored.contains("usdPrice"))stored["usdPrice"]=seed.at("usdPrice");
+        for(const auto *field:{"kind","description","material"})for(const auto *l:{"fr","it","es"})
+          if(seed.at(field).contains(l)&&!stored.at(field).contains(l))stored[field][l]=seed.at(field).at(l);
+        save(c.db,"products",seed.at("id"),stored);
+      }
+      Query(c.db,"INSERT INTO seeded VALUES('merchant-catalog-languages-v1')").row();
+    }
+    seedTx.commit();
+  }
   initPasskeys();
   initRecordings();
   content = renderContent();
@@ -220,6 +260,12 @@ Json Storefront::pageState(const CustomerSession &me, const Json &route, const J
   auto db=connection.db;
   const auto name=route.at("name").get<std::string>();
   auto state=sessionState(db,me,design,name=="account" || name=="login" || name=="register" || name=="checkout");
+  state["commerce"]=commerce::storefrontSettings(db,payments,name,route.at("lang"));
+  state["currency"]=query.contains("currency") ? commerce::currency(query.at("currency")) : commerce::preferred(db,me.owner,state["commerce"]);
+  if (!me.user.empty() && (name=="checkout" || name=="addresses" || name=="account")) {
+    Query contact(db,"SELECT contact FROM customer_accounts WHERE id=?",{me.user});
+    if (contact.row()) state["profile"]=app.vault->open("formwerk/account/"+me.user+"/contact/v1",Json::parse(contact.text(0)));
+  }
   if (name == "checkout" && payments.enabled) state["stripeMode"] = payments.live ? "live" : "test";
   pageProducts(db,route,query,messages,me.owner,state);
   auto &history=state["orders"]=Json::array();
@@ -232,7 +278,7 @@ Json Storefront::pageState(const CustomerSession &me, const Json &route, const J
     while (rows.row()) {
       const auto id=rows.text(0);
       auto detail=app.vault->open("formwerk/order/"+id+"/detail/v1",Json::parse(rows.text(1)));
-      Json order = name=="receipt" ? std::move(detail) : Json{{"total",detail.at("total")}};
+      Json order = name=="receipt" ? std::move(detail) : Json{{"total",detail.at("total")},{"gross",detail.value("gross",detail.at("total"))},{"currency",detail.value("currency","EUR")}};
       order["id"]=id; order["status"]=rows.text(2); order["created"]=rows.text(3);
       if (!rows.text(4).empty()) order["paymentStatus"] = rows.text(4);
       history.push_back(std::move(order));
@@ -250,7 +296,7 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
   static const std::set<std::string> actions = {
       "products", "basket",      "add",           "events",    "state",
       "dashboard", "customers", "orderDetail", "customerDetail", "adminProducts",
-      "pay", "paymentStatus",
+      "pay", "paymentStatus","setCurrency","addresses","quote","merchantSettings","merchantSave","issueVoucher","disableVoucher",
       "cart",     "checkout",    "register",      "admin",     "product",
       "design",   "orderStatus", "exportCatalog", "jobStatus", "upload"};
   if (!actions.contains(name))
@@ -259,14 +305,24 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
   auto db = c.db;
   bool write = name == "add" || name == "cart" || name == "checkout" ||
                name == "register" || name == "product" || name == "design" ||
-               name == "orderStatus";
+               name == "orderStatus" || name=="setCurrency" || name=="addresses" || name=="merchantSave" || name=="issueVoucher" || name=="disableVoucher";
   // Avoid a nested write on the job runner's independent SQLite connection.
   std::optional<Transaction> tx;
   const bool report = name == "dashboard" || name == "customers" || name == "orderDetail" ||
                       name == "customerDetail" || name == "adminProducts";
-  if (write || report || name == "state" || name == "admin")
+  if(name=="checkout" || name=="quote" || name=="merchantSettings" || name=="issueVoucher" || name=="disableVoucher") commerce::reapExpired(c);
+  if (write || report || name == "state" || name == "admin" || name=="merchantSettings" || name=="quote")
     tx.emplace(c, write);
   Json commands = Json::array(), clean;
+  auto orderCurrency=[&](const Json &v,const Json &s){return v.contains("currency")?commerce::currency(v.at("currency")):commerce::preferred(db,me.owner,s);};
+  auto loadContact=[&](){
+    Query q(db,"SELECT contact FROM customer_accounts WHERE id=?",{me.user});
+    if(!q.row())throw RequestError(401,"login");
+    return app.vault->open("formwerk/account/"+me.user+"/contact/v1",Json::parse(q.text(0)));
+  };
+  auto storeContact=[&](const Json &v){
+    Query(db,"UPDATE customer_accounts SET contact=? WHERE id=?",{app.vault->seal("formwerk/account/"+me.user+"/contact/v1",v).dump(),me.user}).row();
+  };
   auto previous = [&]() -> std::string {
     Query q(db, "SELECT id FROM purchases WHERE owner=? AND request_key=?",
             {me.owner, clean.at("key")});
@@ -294,6 +350,31 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
       const auto id = clean.at("id").get<std::string>();
       if (op == "shop.paymentStatus") return stripe::status(db, me.owner, id);
       return stripe::checkout(c, payments, *app.vault, me.owner, id);
+    }
+    if (op=="shop.merchantSettings" || op=="shop.merchantSave" || op=="shop.issueVoucher" || op=="shop.disableVoucher") {
+      if(!me.admin || me.user.empty())throw RequestError(403,"adminOnly");
+      if(op=="shop.issueVoucher") return commerce::issue(db,*app.vault,me.user,a.at(0),payments.live);
+      if(op=="shop.disableVoucher") return commerce::disable(db,a.at(0),payments.live);
+      if(op=="shop.merchantSave"){
+        auto updated=commerce::saveSettings(db,a.at(0),payments);
+        save(db,"settings","revision",randomHex(16));emit("public","catalog.changed",Json::object());
+        return updated;
+      }
+      return {{"settings",commerce::settings(db,payments)},{"runtime",commerce::runtime(app,payments)},{"vouchers",commerce::listVouchers(db,payments.live)}};
+    }
+    if(op=="shop.setCurrency"){
+      const auto iso=commerce::currency(a.at(0).value("currency",""));commerce::setPreferred(db,me.owner,iso);return {{"currency",iso}};
+    }
+    if(op=="shop.addresses"){
+      if(me.user.empty())throw RequestError(401,"login");
+      const auto &v=a.at(0);if(!v.contains("billing")||!v.contains("shipping"))throw RequestError(400,"field.address");
+      auto contact=loadContact();contact["billing"]=commerce::address(v["billing"]);contact["shipping"]=commerce::address(v["shipping"]);storeContact(contact);return contact;
+    }
+    if(op=="shop.quote"){
+      const auto &v=a.at(0);
+      if(v.contains("voucher") && v["voucher"]!="" && me.user.empty())throw RequestError(401,"login");
+      auto cfg=commerce::settings(db,payments);auto iso=orderCurrency(v,cfg);
+      return commerce::quote(db,*app.vault,cfg,v,commerce::lines(db,me.owner,iso),iso,payments.live).amounts;
     }
     if (op == "shop.products")
       return listProducts(db, false);
@@ -328,6 +409,9 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
     }
     if (op == "shop.state") {
       auto state=sessionState(db,me,design,true);
+      state["commerce"]=commerce::storefrontSettings(db,payments,"","");
+      state["currency"]=commerce::preferred(db,me.owner,state["commerce"]);
+      if(!me.user.empty()) state["profile"]=loadContact();
       state["products"]=listProducts(db,false);
       state["orders"]=orders(db,*app.vault,me.owner,false);
       return state;
@@ -391,19 +475,8 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
       Json rows = Json::array();
       if (!previous().empty())
         return rows;
-      auto cart = basket(db, me.owner);
-      for (auto &[id, qty] : cart.items()) {
-        auto p = get(db, "products", id);
-        if (!p.is_object() || p.at("active") != true)
-          throw RequestError(409, "cartChanged");
-        rows.push_back({{"id", id},
-                        {"name", p.at("name")},
-                        {"kind", p.at("kind")},
-                        {"price", p.at("price")},
-                        {"qty", qty},
-                        {"image", p.at("image")}});
-      }
-      return rows;
+      auto cfg=commerce::settings(db,payments);
+      return commerce::lines(db,me.owner,orderCurrency(clean,cfg));
     }
     if (op == "shop.order") {
       auto existing = previous();
@@ -418,45 +491,61 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
       auto detail = clean;
       detail.erase("key");
       detail["items"] = a.at(1);
-      detail["total"] = a.at(2);
-      detail["mode"] = payments.enabled ? "stripe" : "demo";
+      auto cfg=commerce::settings(db,payments);
+      if(payments.live && !cfg.at("checkoutEnabled").get<bool>()) throw RequestError(409,"merchantIncomplete");
+      auto iso=orderCurrency(clean,cfg);
+      auto quote=commerce::quote(db,*app.vault,cfg,clean,a.at(1),iso,payments.live);
+      if(quote.amounts.at("subtotal")!=a.at(2))throw RequestError(409,"cartChanged");
+      if((payments.live && !clean.contains("expectedTotal")) || (clean.contains("expectedTotal")&&clean.at("expectedTotal")!=quote.amounts.at("total")))throw RequestError(409,"cartChanged");
+      auto shipping=commerce::address(clean);
+      if(clean.contains("shipping") && commerce::address(clean["shipping"])!=shipping)throw RequestError(400,"field.address");
+      const auto &countries=cfg.at("countries");
+      if(std::find(countries.begin(),countries.end(),shipping["country"])==countries.end())throw RequestError(400,"field.country");
+      detail.erase("voucher");detail.erase("expectedTotal");detail.erase("shipping");
+      detail["shippingAddress"]=shipping;detail["billing"]=clean.contains("billing")?commerce::address(clean.at("billing")):shipping;
+      detail.update(quote.amounts);
+      detail["mode"] = payments.live ? "live" : payments.enabled ? "test" : "demo";
       detail["issuer"] = app.settings.value("invoice", Json::object());
+      if (payments.live || !cfg.value("address","").empty() || !detail["issuer"].contains("issuer"))
+        detail["issuer"]={{"issuer",cfg.at("company")},{"address",cfg.at("address")},{"email",cfg.at("email")},{"taxId",cfg.at("vatId")}};
+      const bool covered=detail.at("total")==0 && detail.at("discount")!=0;
+      commerce::reserve(db,quote,id,covered || !payments.enabled);
       auto enc = app.vault->seal("formwerk/order/" + id + "/detail/v1", detail);
       Query(db,
             "INSERT INTO purchases(id,owner,request_key,detail,status) "
             "VALUES(?,?,?,?,'new')",
             {id, me.owner, clean.at("key"), enc.dump()})
           .row();
-      if (payments.enabled) stripe::record(db, payments, id, detail.at("total"));
+      if (payments.enabled || covered) stripe::record(db, payments, id, detail.at("total"), covered);
       Query(db, "INSERT INTO invoice_numbers(purchase) VALUES(?)", {id}).row();
       Query(db, "DELETE FROM basket WHERE owner=?", {me.owner}).row();
       emit(me.owner, "order.placed", {{"id", id}});
-      if (payments.enabled) return {{"id", id}, {"paymentRequired", true}};
+      if (payments.enabled || covered) return {{"id", id}, {"paymentRequired", !covered}};
       return {{"id", id}};
     }
     if (op == "shop.register") {
       if (me.user.empty())
         throw RequestError(401, "login");
-      Json contact = {{"email", me.email}, {"name", clean.at("name")}};
-      Query(db, "UPDATE customer_accounts SET contact=? WHERE id=?",
-            {app.vault
-                 ->seal("formwerk/account/" + me.user + "/contact/v1", contact)
-                 .dump(),
-             me.user})
-          .row();
+      auto contact=loadContact(); contact["name"]=clean.at("name"); storeContact(contact);
       return contact;
     }
     if (report && op == "shop." + name) {
       if (!me.admin) throw RequestError(403, "adminOnly");
-      return adminReports.read(db, *app.vault, name, a.at(0));
+      return adminReports.read(db, *app.vault, name, a.at(0), payments.live);
     }
     if (op == "shop.manage")
       return {{"products", listProducts(db, true)},
               {"orders", orders(db, *app.vault, "", true)}};
     if (op == "shop.product" || op == "shop.design") {
-      if (op == "shop.product")
+      if (op == "shop.product") {
+        const auto cats=commerce::settings(db,payments).at("categories");
+        if(std::none_of(cats.begin(),cats.end(),[&](const Json &cat){return cat.at("id")==clean.at("category");}))throw RequestError(400,"field.category");
+        if(!clean.contains("usdPrice")) {
+          auto old=get(db,"products",clean.at("id"));
+          if(old.is_object() && old.contains("usdPrice"))clean["usdPrice"]=old["usdPrice"];
+        }
         save(db, "products", clean.at("id"), clean);
-      else
+      } else
         save(db, "settings", "design", clean);
       save(db, "settings", "revision", randomHex(16));
       emit("public",
@@ -484,26 +573,23 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
                   me.admin, upload, capability);
   if (tx)
     tx->commit();
-  if (name == "product" || name == "design")
+  if (name == "product" || name == "design" || name=="merchantSave")
     app.publish({{"revision", generation()}});
   return {{"value", result.value}, {"commands", commands}};
 }
 std::optional<Json> Storefront::watch(const Json &field) const {
-  if (!field.is_object() || field.value("target", "") != "product.price" ||
-      field.value("model", "") != "product" ||
-      field.value("field", "") != "price")
+  if (!field.is_object() || field.value("target",Json())!="product.price" ||
+      field.value("model",Json())!="product" || field.value("field",Json())!="price" ||
+      !field.contains("id") || !field.at("id").is_string() || field.at("id").get_ref<const std::string &>().size()>60)
+    return {};
+  const auto currency=field.value("currency",Json("EUR")), language=field.value("lang",Json("de"));
+  if ((currency!="EUR" && currency!="USD") || !language.is_string() || !shopLocale::supported(language.get_ref<const std::string &>()))
     return {};
   Connection c(app.databaseFile);
-  auto p = get(c.db, "products", field.value("id", ""));
-  if (!p.is_object() || p.at("active") != true)
-    return {};
-  int cents = p.at("price");
-  std::string val = std::to_string(cents / 100),
-              tail = std::to_string(100 + cents % 100).substr(1);
-  return Json{{"op", "text"},
-              {"target", "product.price"},
-              {"value", field.value("lang", "de") == "de"
-                            ? val + "," + tail + " €"
-                            : "€" + val + "." + tail}};
+  auto product = get(c.db, "products", field.at("id"));
+  if (!product.is_object() || product.at("active") != true) return {};
+  const auto amount = shopLocale::price(product,currency);
+  if (!amount) return {};
+  return Json{{"op","text"},{"target","product.price"},{"value",shopLocale::money(*amount,currency,language)}};
 }
 } // namespace rgl

@@ -1,25 +1,40 @@
+import {languages} from "../framework/i18n.mjs";
+
 const categories = ["light","table","living","desk"];
 const active = "json_extract(data,'$.active')=1";
 const rank = "json_extract(data,'$.rank'),json_extract(data,'$.name'),id";
-const contactPages = new Set(["account","login","register","checkout"]);
+const contactPages = new Set(["account","login","register","checkout","addresses"]);
+const adminPages = new Set(["admin","editor","merchant"]);
+
+export function pageAccess(name, signed, admin) {
+  if (adminPages.has(name)) return signed ? (admin ? 200 : 403) : 401;
+  return name === "addresses" && !signed ? 401 : 200;
+}
 
 // Row projections, sort clauses and JSON paths are chosen by the application.
 // Values received from the URL are always SQLite parameters.
-function card(lang) {
+function card(lang, currency) {
+  const price = currency === "USD" ? "'usdPrice',json_extract(data,'$.usdPrice')," : "";
   return `json_object('id',id,'name',json_extract(data,'$.name'),'image',json_extract(data,'$.image'),
-    'category',json_extract(data,'$.category'),'price',json_extract(data,'$.price'),'active',json('true'),
+    'category',json_extract(data,'$.category'),${price}'price',json_extract(data,'$.price'),'active',json('true'),
     'kind',json_object('${lang}',json_extract(data,'$.kind.${lang}')),
     'material',json_object('${lang}',json_extract(data,'$.material.${lang}')))`;
 }
 
-function cardList(selection, lang) {
-  return `(SELECT json_group_array(${card(lang)}) FROM (${selection}))`;
+function cardList(selection, lang, currency) {
+  return `(SELECT json_group_array(${card(lang,currency)}) FROM (${selection}))`;
 }
 
-// D1's SQLite lower() is ASCII-only. Cover the German upper-case letters used
-// in the shop as well. INSTR keeps %, _ and quotation marks literal in searches.
-function folded(expr) {
-  return `replace(replace(replace(replace(lower(${expr}), 'Ä','ä'), 'Ö','ö'), 'Ü','ü'), 'ẞ','ß')`;
+// SQLite lower() is ASCII-only. Fold accented uppercase letters used by the
+// storefront. A search only needs replacements for letters in its needle.
+const capitals = {de:"ÄÖÜẞ", en:"", fr:"ÀÂÄÆÇÉÈÊËÎÏÔŒÙÛÜŸ", it:"ÀÈÉÌÒÙ", es:"ÁÉÍÑÓÚÜ"};
+function folded(expr, lang, needle) {
+  let result = "lower(" + expr + ")";
+  for (const upper of capitals[lang]) {
+    const lower = upper.toLocaleLowerCase(lang);
+    if (!needle || needle.includes(lower)) result = "replace(" + result + ",'" + upper + "','" + lower + "')";
+  }
+  return result;
 }
 
 function pageNumber(value) {
@@ -34,11 +49,11 @@ function listing(plan, route, query, lang, messages) {
     clauses.push("json_extract(data,'$.category')=?");
     plan.args.push(category);
   }
-  const q = (query.q || "").trim().toLocaleLowerCase(lang);
+  const q = (query.q || "").trim().normalize("NFC").toLocaleLowerCase(lang);
   if (q) {
     const matches = ["name","kind."+lang,"material."+lang].map(key => {
       plan.args.push(q);
-      return `instr(${folded(`json_extract(data,'$.${key}')`)},?)>0`;
+      return `instr(${folded(`json_extract(data,'$.${key}')`,lang,q)},?)>0`;
     });
     const translated = categories.filter(key => messages[key][lang].toLocaleLowerCase(lang).includes(q));
     if (translated.length) {
@@ -47,9 +62,9 @@ function listing(plan, route, query, lang, messages) {
     }
     clauses.push("(" + matches.join(" OR ") + ")");
   }
-  const price = "json_extract(data,'$.price')";
-  const sort = query.sort === "low" ? price + " ASC," : query.sort === "high" ? price + " DESC," :
-    query.sort === "nameSort" ? folded("json_extract(data,'$.name')") + "," : "";
+  const price = plan.currency === "USD" ? "json_extract(data,'$.usdPrice')" : "json_extract(data,'$.price')";
+  const sort = query.sort === "low" ? price + " ASC NULLS LAST," : query.sort === "high" ? price + " DESC NULLS LAST," :
+    query.sort === "nameSort" ? folded("json_extract(data,'$.name')",lang) + "," : "";
   const home = route.name === "home", size = home ? 6 : 24;
   plan.ctes.push(`matched AS (SELECT id,data FROM products WHERE ${clauses.join(" AND ")}),
     counts AS (SELECT count(*) AS total FROM matched),
@@ -57,7 +72,7 @@ function listing(plan, route, query, lang, messages) {
     bounds AS (SELECT total,pages,min(pages,?) AS page FROM pages)`);
   plan.args.push(home ? 1 : pageNumber(query.page));
   plan.products = cardList(`SELECT id,data FROM matched ORDER BY ${sort}${rank}
-    LIMIT ${size} OFFSET (SELECT (page-1)*${size} FROM bounds)`,lang);
+    LIMIT ${size} OFFSET (SELECT (page-1)*${size} FROM bounds)`,lang,plan.currency);
   plan.listing = `(SELECT json_object('total',total,'pages',pages,'page',page,'pageSize',${size}) FROM bounds)`;
 }
 
@@ -71,10 +86,10 @@ function productRows(plan, route, query, lang, messages) {
     plan.args.push(route.params.id);
     plan.selected = "(SELECT data FROM selected)";
     plan.products = cardList(`SELECT id,data FROM products WHERE ${active}
-      AND id != (SELECT id FROM selected) ORDER BY ${rank} LIMIT 3`, lang);
+      AND id != (SELECT id FROM selected) ORDER BY ${rank} LIMIT 3`, lang, plan.currency);
   } else if (name === "cart" || name === "checkout") {
     plan.products = cardList(`SELECT id,data FROM products WHERE id IN
-      (SELECT key FROM json_each((SELECT data FROM cart))) AND ${active} ORDER BY ${rank}`, lang);
+      (SELECT key FROM json_each((SELECT data FROM cart))) AND ${active} ORDER BY ${rank}`, lang, plan.currency);
   } else if (name === "categories") {
     plan.categoryStats = `(SELECT json_group_object(category,json_object('count',n,'image',image)) FROM (
       SELECT category,count(*) AS n,max(CASE WHEN pos=1 THEN image END) AS image FROM (
@@ -83,7 +98,7 @@ function productRows(plan, route, query, lang, messages) {
         FROM products WHERE ${active}
       ) GROUP BY category))`;
   } else if (name === "developers") {
-    plan.products = cardList(`SELECT id,data FROM products WHERE ${active} ORDER BY ${rank} LIMIT 1`, lang);
+    plan.products = cardList(`SELECT id,data FROM products WHERE ${active} ORDER BY ${rank} LIMIT 1`, lang, plan.currency);
   }
 }
 
@@ -105,18 +120,19 @@ function orderRows(plan, route, signed) {
 // The signed identity and admin flag are resolved by makeShop, never by URL data.
 // A single SELECT also binds cart line data, catalog prices and the revision to
 // the same database snapshot during concurrent checkouts or product edits.
-export async function pageData(binding, {identity,admin,baseDesign,messages,route,query={}}) {
-  const signed = Boolean(identity.id), lang = route.lang === "en" ? "en" : "de";
+export async function pageData(binding, {identity,admin,baseDesign,messages,route,query={},privateAllowed=true}) {
+  const signed = Boolean(identity.id), lang = languages.includes(route.lang) ? route.lang : "de";
   const owner = signed ? "u:" + identity.id : "g:" + identity.guest;
-  const contact = signed && contactPages.has(route.name);
+  const contact = signed && privateAllowed && contactPages.has(route.name);
   const plan = {
     ctes:["visitor AS (SELECT ? AS owner)",
       `cart AS (SELECT data FROM carts WHERE id=(SELECT owner FROM visitor)
        AND (id NOT GLOB 'g:*' OR touched>unixepoch()-2592000))`],
+    currency:query.currency === "USD" ? "USD" : "EUR",
     args:[owner], products:"'[]'", selected:"NULL", orders:"'[]'", listing:"NULL", categoryStats:"NULL"
   };
   productRows(plan,route,query,lang,messages);
-  orderRows(plan,route,signed);
+  orderRows(plan,route,signed && privateAllowed);
   const profile = contact ? "(SELECT data FROM profiles WHERE id=(SELECT owner FROM visitor))" : "NULL";
   const row = await binding.prepare(`WITH ${plan.ctes.join(", ")}
     SELECT (SELECT data FROM cart) AS cart, (SELECT data FROM settings WHERE id='design') AS design,
@@ -127,16 +143,15 @@ export async function pageData(binding, {identity,admin,baseDesign,messages,rout
   const products = JSON.parse(row.products), orders = JSON.parse(row.orders);
   if (row.selected !== null) products.unshift(JSON.parse(row.selected));
   const state = {
-    products, orders, cart:JSON.parse(row.cart || "{}"), design:row.design ? JSON.parse(row.design) : baseDesign,
+    products, orders, currency:plan.currency, cart:JSON.parse(row.cart || "{}"), design:row.design ? JSON.parse(row.design) : baseDesign,
     revision:row.revision ? JSON.parse(row.revision) : 0, profile:row.profile ? JSON.parse(row.profile) : null,
     identity:{signed,admin:Boolean(admin),email:contact ? (identity.email || "") : ""}
   };
   if (row.listing !== null) state.listing = JSON.parse(row.listing);
   if (row.categoryStats !== null) state.categoryStats = JSON.parse(row.categoryStats);
-  let status = 200;
+  let status = pageAccess(route.name,signed,admin);
   if (route.name === "missing" || (route.name === "product" && row.selected === null) ||
       (route.name === "receipt" && !orders.length) ||
       (route.name === "category" && !categories.includes(route.params.id))) status = 404;
-  if ((route.name === "admin" || route.name === "editor") && !admin) status = 403;
   return {state, status};
 }

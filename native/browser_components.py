@@ -32,7 +32,9 @@ def check_design(page, server):
     page.keyboard.press("Escape")
     expect(page.locator("[data-shop-tour]")).to_be_focused()
 
-    page.locator("footer a[href='/de/komponenten']").click()
+    expect(page.locator("footer a[href='/de/komponenten']")).to_have_count(0)
+    page.locator("footer a[href='/de/entwickler']").click()
+    page.locator("main a[href='/de/komponenten']").click()
     tabs = page.locator("[data-rgl-tabs] [role=tab]")
     tabs.first.focus()
     page.keyboard.press("ArrowRight")
@@ -66,10 +68,22 @@ def check_design(page, server):
     expect(page.locator(".rgl-toast--danger")).to_be_visible()
     page.locator(".rgl-toast--danger button").click()
 
+    # Optional settings stay in this document until the visitor opts in.
+    before = page.locator("html").get_attribute("data-theme")
+    page.locator("[data-rgl-theme]").click()
+    assert page.evaluate("localStorage.getItem('riegelwerk-theme')") is None
+    page.reload()
+    expect(page.locator("html")).to_have_attribute("data-theme", before)
+    page.locator("[data-preference-choice=allow]").click()
     page.locator("[data-rgl-theme]").click()
     theme = page.locator("html").get_attribute("data-theme")
     page.reload()
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
+    page.goto(server.origin+"/de/cookies")
+    page.locator("[data-rgl-cookie-preferences] [data-preference-choice=deny]").click()
+    assert page.evaluate("localStorage.getItem('riegelwerk-theme')") is None
+    assert not any(c["name"]=="rgl_lang" for c in page.context.cookies())
+    page.goto(server.origin+"/de/komponenten")
     for width in (1440, 768, 390):
         page.set_viewport_size({"width":width, "height":880})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width

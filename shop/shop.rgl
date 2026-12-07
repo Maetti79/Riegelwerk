@@ -13,6 +13,32 @@ class CartPrice implements PricePolicy
 end
 
 class Store
+  method setCurrency(input)
+    return shop.setCurrency(input)
+  end
+  method addresses(input)
+    auth.customer()
+    return shop.addresses(input)
+  end
+  method quote(input)
+    return shop.quote(input)
+  end
+  method merchantSettings(input)
+    auth.admin()
+    return shop.merchantSettings(input)
+  end
+  method merchantSave(input)
+    auth.admin()
+    return shop.merchantSave(input)
+  end
+  method issueVoucher(input)
+    auth.admin()
+    return shop.issueVoucher(input)
+  end
+  method disableVoucher(input)
+    auth.admin()
+    return shop.disableVoucher(input)
+  end
   method catalog()
     return db.list("products")
   end

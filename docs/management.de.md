@@ -4,6 +4,8 @@
 
 Eine freigeschaltete Admin-Sitzung öffnet die Verwaltung unter `/de/verwaltung` beziehungsweise `/en/admin`. Die Startansicht zeigt die Summe der Bestellwerte, die Anzahl der Bestellungen und unterschiedlichen Käufer sowie den durchschnittlichen Bestellwert. Alle Geldwerte beruhen auf den gespeicherten Positionspreisen zum Bestellzeitpunkt. Die Demo erfasst Bestellungen und ihren Bearbeitungsstatus.
 
+Im nativen Shop lassen sich Verkäufe in EUR und USD getrennt auswerten. Im Livebetrieb zählt nur der Umsatz bezahlter Live-Bestellungen. Die Navigation bündelt Auswertung, Verkauf, Sortiment und Einstellungen. [Shop einrichten und einen Gutschein testen](demo-shop.de.md)
+
 ## Recherchieren
 
 Zeitraum, Bestellstatus und Suchbegriff gelten gemeinsam für Kennzahlen, Diagramme und Bestelltabelle. Beide Datumsgrenzen sind inklusive und beziehen sich auf UTC. Für Zeiträume bis einschließlich 93 Tagen mit zwei gesetzten Grenzen liefert das Berichtsmodell Tageswerte, sonst Monatswerte. Leere Datumsfelder umfassen den gesamten Bestand. Die präzisen Zeitwerte sind beim Diagramm als Tabelle zugänglich.

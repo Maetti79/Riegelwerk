@@ -4,11 +4,6 @@
     "key": "explore",
     "method": "HeroCopy.show"
   },
-  "home.about": {
-    "page": "home",
-    "key": "insideShop",
-    "method": "HeroCopy.show"
-  },
   "product.add": {
     "page": "product",
     "key": "add",

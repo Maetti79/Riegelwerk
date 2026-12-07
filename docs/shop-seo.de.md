@@ -18,11 +18,11 @@ RGL_SEO_OFFERS=true
 | --- | --- |
 | `RGL_SEO_ORIGIN` | Feste öffentliche HTTPS-Adresse des Shops. Lokale Tests unterstützen HTTP auf `localhost`, `127.0.0.1` und `[::1]`. |
 | `RGL_SEO_INDEX` | Der Wert `true` aktiviert mit gültiger Adresse die Indexierung öffentlicher Seiten und `/sitemap.xml`. Die Grundeinstellung ist `noindex`. |
-| `RGL_SEO_OFFERS` | Der Wert `true` ergänzt kaufbare Produkte um `Offer` mit EUR-Preis aus ganzzahligen Centbeträgen. Die private Demo zeigt die Produktdaten ohne Verkaufsangebot. |
+| `RGL_SEO_OFFERS` | Der Wert `true` ergänzt kaufbare Produkte um `Offer`. EUR und USD haben eigene Centpreise im Katalog. Ein Angebot setzt einen Preis in der angezeigten Währung voraus. Die private Demo zeigt die Produktdaten ohne Verkaufsangebot. |
 
-Die kanonische URL und gegenseitige Sprachverweise für Deutsch und Englisch verwenden den konfigurierten Ursprung. `x-default` verweist auf die deutsche Variante. Sortierung und Darstellungsmodus verwenden die kanonische URL der Ergebnisliste. Eine Kategorieauswahl der Kollektionsseite verweist auf ihre eigene Kategorie-URL. Jede reguläre Katalogseite ab Seite zwei erhält ihre eigene kanonische URL und entsprechende Sprachvarianten.
+Die kanonischen URLs und wechselseitigen Verweise für Deutsch, Englisch, Französisch, Italienisch und Spanisch verwenden den konfigurierten Ursprung. Bei einer vom Shopstandard abweichenden Währung enthält die kanonische URL den Währungsparameter. `x-default` verweist auf die deutsche Variante. Sortierung und Darstellungsmodus verwenden die kanonische URL der Ergebnisliste. Eine Kategorieauswahl der Kollektionsseite verweist auf ihre eigene Kategorie-URL. Jede reguläre Katalogseite ab Seite zwei erhält ihre eigene kanonische URL und entsprechende Sprachvarianten.
 
-Die Sitemap enthält den Shop, die Kollektion, die Kategorien, aktive Produkte, die FAQ und die Entwicklerseite. Ab 4.001 zweisprachigen Einträgen verweist ein Sitemap-Index auf Teildateien. Interne Suchergebnisse, Anmelde-, Konto-, Warenkorb-, Bestell- und Verwaltungsseiten sowie Fehlerseiten erhalten `noindex`. Persönliche Daten erscheinen weder in der Sitemap noch in den strukturierten Daten. Zugriffsbeschränkungen der privaten Installation gelten unabhängig von den Crawler-Einstellungen.
+Die Sitemap enthält den Shop, die Kollektion, die Kategorien, aktive Produkte, die FAQ und die Entwicklerseite. Ab 2.001 Einträgen verweist ein Sitemap-Index auf Teildateien. Jeder Eintrag umfasst fünf lokalisierte URLs mit wechselseitigen Sprachverweisen. Interne Suchergebnisse, Anmelde-, Konto-, Warenkorb-, Bestell- und Verwaltungsseiten sowie Fehlerseiten erhalten `noindex`. Persönliche Daten erscheinen weder in der Sitemap noch in den strukturierten Daten. Zugriffsbeschränkungen der privaten Installation gelten unabhängig von den Crawler-Einstellungen.
 
 ## Strukturierte Daten prüfen
 

@@ -50,7 +50,7 @@ class ActionTests(unittest.TestCase):
         translations = json.loads((ROOT/"shop/messages.json").read_text())
         for entry in listed:
             element = entry["id"]
-            for lang in ("de","en"):
+            for lang in ("de","en","fr","it","es"):
                 args = {"id":element, "lang":lang, "part":"text"}
                 field = self.api("element.inspect",args)[1]["value"]
                 self.assertEqual(field,{"id":element, "path":"shop/messages.json","key":field["key"],
@@ -65,7 +65,7 @@ class ActionTests(unittest.TestCase):
                 self.assertEqual(code["method"],"Store.add")
         self.assertIn("product.add",[e["id"] for e in listed])
         self.assertEqual(self.api("element.inspect",{"id":"other","lang":"en","part":"logic"})[0],404)
-        self.assertEqual(self.api("element.inspect",{"id":"product.add","lang":"fr","part":"text"})[0],400)
+        self.assertEqual(self.api("element.inspect",{"id":"product.add","lang":"nl","part":"text"})[0],400)
 
     def test_json_budget_for_cli_values(self):
         # A small boundary fixture exercises the shared decoder used at ingress.

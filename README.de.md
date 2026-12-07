@@ -6,6 +6,8 @@ Riegelwerk ist ein **KI-first-Webframework** mit eigener Sprache (`.rgl`) und na
 
 **Projektstand.** Das Open-Source-Projekt ist eine Referenzimplementierung. Der Shop erfasst Demobestellungen. Automatisierte Tests und Messwerte sind veröffentlicht. Eine unabhängige Sicherheitsprüfung für den Produktivbetrieb ist bisher nicht dokumentiert. [Sicherheitsmeldungen und Kontakt](SECURITY.de.md)
 
+**[Den vollständigen Demo-Shop selbst betreiben](docs/demo-shop.de.md)** mit sechs Beispielprodukten, fünf Sprachen, EUR und USD, Wertgutscheinen, Kundenkonten mit optionalen Passkeys, PDF-Rechnungen und Händlerverwaltung. Die Demo funktioniert ohne Zahlungs- und E-Mail-Zugangsdaten.
+
 ## Eine Aktion vom Shop bis zum MCP-Agenten
 
 Im nativen Shop löst **In den Warenkorb** die Aktion `basket.add` aus. Ein HTTP-Client sendet `POST /api/v1/actions/basket.add`, ein MCP-Client verwendet `tools/call` mit `name: "basket.add"`. Alle drei übergeben `id`, `qty` und `key` und führen `Store.add` aus.
@@ -28,8 +30,8 @@ RGL führt geprüften Projektcode mit freigegebenen Hostfunktionen und einem Aus
 | Laufzeit | Anmeldung | Speicher | Admin-Rolle |
 | --- | --- | --- | --- |
 | Nativer C++-Shop (Hauptlaufzeit) | Eigene Konten mit E-Mail/Passwort und optionalen Passkeys | Lokales SQLite und private Dateien | Bestehendes Konto per `rgl grant-admin` freischalten |
-| Selbst gehosteter Cloudflare-Worker | Verifiziertes Cloudflare-Access-JWT | D1 für Datensätze, R2 für Dateien | Verifiziertes Konto passend zu `SHOP_ADMIN_EMAIL` |
-| Gehostete Demo auf ChatGPT Sites (Worker-Adapter) | ChatGPT-Plattformanmeldung, optionales Shopprofil | D1 und R2 | Bestätigtes Plattformkonto passend zu `SHOP_ADMIN_EMAIL` |
+| Selbst gehosteter Cloudflare-Worker | Verifiziertes Cloudflare-Access-JWT | D1 für Datensätze, R2 für Dateien | Gespeichertes Admin-Flag, einmalig an das bestätigte Konto mit `SHOP_ADMIN_EMAIL` vergeben |
+| Gehostete Demo auf ChatGPT Sites (Worker-Adapter) | ChatGPT-Plattformanmeldung, optionales Shopprofil | D1 und R2 | Gespeichertes Admin-Flag, einmalig an das bestätigte Plattformkonto mit `SHOP_ADMIN_EMAIL` vergeben |
 
 Die [gehostete Demo](https://riegelwerk.maetti79.chatgpt.site/de) läuft auf dem **Worker-Adapter**. Der vollständige Shop ohne Node.js läuft auf dem nachfolgend beschriebenen nativen Server. Dessen [API- und MCP-Aktionen](docs/actions.de.md) gehen über die lesenden MCP-Inspektorwerkzeuge der gehosteten Demo hinaus.
 
@@ -88,20 +90,20 @@ SOAP, Medienaufnahme und -konvertierung, PDF-Rechnungen, SMTP und der Katalogexp
 | [`native/`](native/) | C++-Server und Sprachimplementierung. Einstieg über [`main.cpp`](native/main.cpp), [`parser.cpp`](native/parser.cpp), [`vm.cpp`](native/vm.cpp) und [`http.cpp`](native/http.cpp). |
 | [`native/shop_store.cpp`](native/shop_store.cpp) und [`native/shop_accounts.cpp`](native/shop_accounts.cpp) | SQLite-Operationen für Warenkorb, Bestellungen und Konten im nativen Shop. [`admin_reports.cpp`](native/admin_reports.cpp) enthält die Auswertungen. |
 | [`conformance/`](conformance/) | Gemeinsame Sprachtestfälle für beide Interpreter. |
-| [`shop/`](shop/) und [`public/shop/`](public/shop/) | RGL-Ansichten und HTTP-Regeln, Routen, zweisprachige Texte, Jobs und Browseransichten. [`public/framework.css`](public/framework.css) definiert die Oberflächenelemente. |
+| [`shop/`](shop/) und [`public/shop/`](public/shop/) | RGL-Ansichten und HTTP-Regeln, Routen, Texte in fünf Sprachen, Jobs und Browseransichten. [`public/framework.css`](public/framework.css) definiert die Oberflächenelemente. |
 | [`framework/`](framework/), [`server/shop.mjs`](server/shop.mjs) und [`drizzle/`](drizzle/) | Worker-Vergleichsimplementierung, Shop-Speicheradapter und D1-Migrationen. [Worker-Referenz](docs/reference.de.md) |
 
 ## Shop bedienen
 
-Die Produktliste lässt sich nach Kategorie, Suchbegriff, Name und Preis filtern bzw. sortieren. Im Checkout entsteht eine persistente Testbestellung mit Preis-Snapshot und Bestellnummer. Mehrfache Übermittlung derselben Anforderung liefert dieselbe Bestellung. Der native Shop unterstützt einmalige Kartenzahlungen in Euro über [Stripe Checkout](docs/payments.de.md). Steuerberechnung, Bestandsreservierung und Versandbuchung erfordern eigene Integrationen. Impressum, Bedingungen und Datenschutz beschreiben den privaten Demoshop und benötigen vor einem kommerziellen Einsatz Betreiberangaben und angepasste Texte.
+Die Produktliste lässt sich nach Kategorie, Suchbegriff, Name und Preis filtern bzw. sortieren. Im Checkout entsteht eine persistente Testbestellung mit Preis-Snapshot und Bestellnummer. Mehrfache Übermittlung derselben Anforderung liefert dieselbe Bestellung. Der native Shop unterstützt Wertgutscheine und einmalige Kartenzahlungen in EUR und USD über [Stripe Checkout](docs/payments.de.md). Der Betreiber konfiguriert Versandpauschalen und Steuerbehandlung. Bestandsreservierung und Versandbuchung erfordern separate Integrationen. Impressum, Bedingungen und Datenschutz beschreiben den privaten Demoshop und benötigen vor einem kommerziellen Einsatz Betreiberangaben und angepasste Texte.
 
 Gäste können ihren Warenkorb vor der Anmeldung füllen. Beim Anmelden wird der Gastwarenkorb mit dem Kundenkonto zusammengeführt. Bei der privat veröffentlichten Demo erfolgt die Zugangskontrolle durch die Plattform bereits vor dem Aufruf des Shops.
 
-Das zweisprachige [Verwaltungsdashboard](docs/management.de.md) zeigt Bestellwerte, Bestellungen, Käufer und den durchschnittlichen Bestellwert. Zeiträume, Status und Suchbegriffe filtern auch Diagramme und Tabellen. Die Kundensuche öffnet das Konto und seine Bestellungen. Produktmetadaten, strukturierte Daten und mehrsprachige Sitemaps lassen sich über die [SEO-Konfiguration](docs/shop-seo.de.md) steuern.
+Das mehrsprachige [Verwaltungsdashboard](docs/management.de.md) zeigt Bestellwerte, Bestellungen, Käufer und den durchschnittlichen Bestellwert. Zeiträume, Status und Suchbegriffe filtern auch Diagramme und Tabellen. Die Kundensuche öffnet das Konto und seine Bestellungen. Produktmetadaten, strukturierte Daten und mehrsprachige Sitemaps lassen sich über die [SEO-Konfiguration](docs/shop-seo.de.md) steuern.
 
 Der [Lasttest mit 250 Produkten und 2.000 Käufern](docs/shop-scale.de.md) dokumentiert Browserübertragung, HTTPS-Durchsatz, Verwaltungsabfragen und wiederholte Checkouts.
 
-Im Adminbereich lassen sich Produkte und DE/EN-Texte anlegen oder ändern, Bilder hochladen, Produkte ausblenden und Bestellstatus setzen. Im Layout-Editor lassen sich Name, Logo, Schrift, Palette, Radius, Abstände, Schatten, Seitenkopf, Fußbereich und Seitenmenü ändern. Die Vorschau reagiert auf die Eingaben. Speichern übernimmt das Design für den Shop.
+Im Adminbereich lassen sich Produkte und Übersetzungen anlegen oder ändern, Bilder hochladen, Produkte ausblenden und Bestellstatus setzen. Im Layout-Editor lassen sich Name, Logo, Schrift, Palette, Radius, Abstände, Schatten, Seitenkopf, Fußbereich und Seitenmenü ändern. Die Vorschau reagiert auf die Eingaben. Speichern übernimmt das Design für den Shop.
 
 ## Worker selbst hosten
 

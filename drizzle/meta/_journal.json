@@ -36,6 +36,13 @@
       "when": 1796677200000,
       "tag": "0004_riegelwerk_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796706000000,
+      "tag": "0005_account_roles_keys",
+      "breakpoints": true
     }
   ]
 }

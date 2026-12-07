@@ -55,7 +55,7 @@ Auch ein Manifest ohne Shop bekommt HTTP-API, WebSocket und MCP. Jede Operation 
 
 ## Element-Inspektor
 
-Auf der Entwicklerseite, im Layout-Editor und im Footer startet **Element auswählen** den Inspektionsmodus. Die Umrandung kennzeichnet registrierte Elemente. Ein Klick oder Enter auf dem fokussierten Element öffnet dessen Kontext. Die ursprüngliche Aktion wird im Auswahlmodus unterdrückt. **Textfeld** zeigt genau einen deutschen oder englischen Eintrag aus `shop/messages.json`. **RGL-Methode** zeigt den kompilierten Methodennamen, den relativen Pfad, die einsbasierten Zeilennummern und den passenden Quellausschnitt. **Kontext kopieren** übernimmt die Auswahl für einen Editor oder KI-Auftrag.
+Im Footer führt **Entwickler** zur Entwicklerseite. Dort startet **Element auswählen** den Inspektionsmodus. Die Umrandung kennzeichnet registrierte Elemente. Ein Klick oder Enter auf dem fokussierten Element öffnet dessen Kontext. Die ursprüngliche Aktion wird im Auswahlmodus unterdrückt. **Textfeld** zeigt den Eintrag in der ausgewählten Shop-Sprache aus `shop/messages.json`. **RGL-Methode** zeigt den kompilierten Methodennamen, den relativen Pfad, die einsbasierten Zeilennummern und den passenden Quellausschnitt. **Kontext kopieren** übernimmt die Auswahl für einen Editor oder KI-Auftrag.
 
 | Werkzeug | Beispielargumente | Antwort |
 | --- | --- | --- |

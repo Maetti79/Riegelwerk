@@ -67,10 +67,21 @@ class Peer:
         assert self.read()["type"] == "ready"
 
     def read(self):
-        _, length = self.stream.read(2)
-        if length == 126:
-            length = struct.unpack("!H", self.stream.read(2))[0]
-        return json.loads(self.stream.read(length))
+        # Beast may split a message across frames, particularly over TLS.
+        message = bytearray()
+        while True:
+            flags, length = self.stream.read(2)
+            if length == 126:
+                length = struct.unpack("!H", self.stream.read(2))[0]
+            elif length == 127:
+                length = struct.unpack("!Q", self.stream.read(8))[0]
+            if length > 4 * 1024 * 1024:
+                raise ValueError("Unexpectedly large WebSocket test frame")
+            if flags & 0x0f not in (0, 1):
+                raise ValueError("Expected a text or continuation frame")
+            message.extend(self.stream.read(length))
+            if flags & 0x80:
+                return json.loads(message)
 
     def send(self, value):
         body = json.dumps(value, separators=(",", ":")).encode()

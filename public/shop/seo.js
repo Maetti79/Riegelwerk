@@ -1,6 +1,8 @@
-const languages = ["de", "en"];
+import {languages} from "../../framework/i18n.mjs";
+
+const openGraphLocale = {de:"de_DE", en:"en_GB", fr:"fr_FR", it:"it_IT", es:"es_ES"};
 const sections = ["home", "catalog", "categories", "faq", "developers"];
-const categories = ["light", "table", "living", "desk"];
+const defaultCategories = ["light", "table", "living", "desk"];
 const slug = /^[a-z0-9][a-z0-9-]{0,59}$/;
 const esc = value => String(value).replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -33,7 +35,12 @@ function imagePath(value) {
 }
 
 function headTags(page, routes, messages, config, status) {
-  const lang = page.route?.lang === "en" ? "en" : "de";
+  const lang = languages.includes(page.route?.lang) ? page.route.lang : "de";
+  const categories = page.state?.commerce?.categories?.map(category => category.id) || defaultCategories;
+  const categoryLabel = id => page.state?.commerce?.categories?.find(category => category.id === id)?.labels?.[lang] || t(id);
+  const defaultCurrency = page.state?.commerce?.currency === "USD" ? "USD" : "EUR";
+  const selected = page.state?.currency || page.query?.currency || defaultCurrency;
+  const currency = selected === "USD" ? "USD" : "EUR";
   const t = key => messages[key]?.[lang] || messages[key]?.de || key;
   const brand = page.state?.design?.brand || "Riegelwerk";
   let name = page.route?.name || "missing", id = page.route?.params?.id || "";
@@ -53,8 +60,8 @@ function headTags(page, routes, messages, config, status) {
     const path = pathFor(routes, n, l, item);
     return config.origin && path ? config.origin + path : "";
   };
-  let caption = name === "product" ? product.name + " – " + product.kind[lang] :
-    name === "category" ? t(id) : t(name === "home" ? "heroSmall" : name);
+  let caption = name === "product" ? [product.name,product.kind?.[lang]].filter(Boolean).join(" – ") :
+    name === "category" ? categoryLabel(id) : t(name === "home" ? "heroSmall" : name);
   if (pageNo > 1) caption += " · " + t("seoPage").replace("{page}", String(pageNo));
   const title = caption + " · " + brand;
   const tags = [];
@@ -67,12 +74,16 @@ function headTags(page, routes, messages, config, status) {
 
   const descriptionKey = {home:"heroText", catalog:"seoCatalog", categories:"seoCategories",
     category:"seoCategory", faq:"seoFaq", developers:"developerIntro"}[name];
-  const description = name === "product" ? product.description[lang] :
-    t(descriptionKey).replace("{category}", t(id));
+  const description = name === "product" ? product.description?.[lang] || product.name :
+    t(descriptionKey).replace("{category}", categoryLabel(id));
   meta("description", description);
   const canonical = l => {
     const url = link(name, l, id);
-    return url && pageNo > 1 ? url + "?page=" + pageNo : url;
+    if (!url) return "";
+    const params = new URLSearchParams();
+    if (pageNo > 1) params.set("page", String(pageNo));
+    if (currency !== defaultCurrency) params.set("currency", currency);
+    return params.size ? url + "?" + params : url;
   };
   const url = canonical(lang);
   const image = name === "product" ? imagePath(product.image) : "/img/hero.webp";
@@ -88,8 +99,8 @@ function headTags(page, routes, messages, config, status) {
   property("og:title", title);
   property("og:description", description);
   property("og:site_name", brand);
-  property("og:locale", lang === "en" ? "en_GB" : "de_DE");
-  property("og:locale:alternate", lang === "en" ? "de_DE" : "en_GB");
+  property("og:locale", openGraphLocale[lang]);
+  for (const l of languages) if (l !== lang) property("og:locale:alternate", openGraphLocale[l]);
   meta("twitter:card", media ? "summary_large_image" : "summary");
   meta("twitter:title", title);
   meta("twitter:description", description);
@@ -123,26 +134,27 @@ function headTags(page, routes, messages, config, status) {
     crumb(t("home"), link("home"));
     if (name === "category" || name === "product") crumb(t("catalog"), link("catalog"));
     if (name === "product" && categories.includes(product.category))
-      crumb(t(product.category), link("category", lang, product.category));
+      crumb(categoryLabel(product.category), link("category", lang, product.category));
     crumb(name === "product" ? product.name : caption, url);
     webPage.breadcrumb = {"@id":url + "#breadcrumbs"};
     graph.push({"@type":"BreadcrumbList", "@id":url + "#breadcrumbs", itemListElement:parts});
   }
   if (name === "product") {
     const item = {"@type":"Product", name:product.name, description, productID:id,
-      category:t(product.category), material:product.material[lang], size:product.size};
+      category:categoryLabel(product.category), material:product.material?.[lang], size:product.size};
     if (url) {
       item["@id"] = link("product", "de", id) + "#product";
       item.url = url;
       webPage.mainEntity = {"@id":item["@id"]};
     }
     if (media) item.image = media;
-    if (config.offers && Number.isSafeInteger(product.price) && product.price >= 0) {
-      const decimal = Math.floor(product.price / 100) + "." + String(product.price % 100).padStart(2, "0");
-      item.offers = {"@type":"Offer", price:decimal, priceCurrency:"EUR"};
+    const price = currency === "USD" ? product.usdPrice : product.price;
+    if (config.offers && Number.isSafeInteger(price) && price >= 0) {
+      const decimal = Math.floor(price / 100) + "." + String(price % 100).padStart(2, "0");
+      item.offers = {"@type":"Offer", price:decimal, priceCurrency:currency};
       if (url) item.offers.url = url;
       property("product:price:amount", decimal);
-      property("product:price:currency", "EUR");
+      property("product:price:currency", currency);
     }
     graph.push(item);
   }
@@ -194,14 +206,14 @@ export function seoRobots(config) {
   return rules + (config.index ? "Sitemap: " + config.origin + "/sitemap.xml\n" : "");
 }
 
-export function seoSitemap(routes, products, config, part = 0) {
+export function seoSitemap(routes, products, config, part = 0, categories = defaultCategories) {
   if (!config.index || !Number.isSafeInteger(part) || part < 0) return "";
   const paths = sections.map(name => [name, ""]);
   const active = [...new Set(products.filter(p => p.active === true && slug.test(p.id)).map(p => p.id))].sort();
   for (const id of categories) paths.push(["category", id]);
   for (const id of active) paths.push(["product", id]);
-  // Pairing translated URLs leaves headroom under the sitemap byte and URL limits.
-  const pageSize = 4000, pages = Math.ceil(paths.length / pageSize);
+  // Each entry yields five URLs, each carrying all its language alternates.
+  const pageSize = 2000, pages = Math.ceil(paths.length / pageSize);
   if (part > pages || (pages === 1 && part)) return "";
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
   const ns = ' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
@@ -214,10 +226,10 @@ export function seoSitemap(routes, products, config, part = 0) {
   for (const [name,id] of selected) {
     const urls = languages.map(lang => pathFor(routes, name, lang, id));
     if (urls.some(p => !p)) continue;
-    const [de,en] = urls.map(path => esc(config.origin + path));
-    const alternates = [["de",de],["en",en],["x-default",de]].map(([l,u]) =>
+    const links = urls.map((path,i) => [languages[i],esc(config.origin + path)]);
+    const alternates = [...links, ["x-default",links[0][1]]].map(([l,u]) =>
       '<xhtml:link rel="alternate" hreflang="' + l + '" href="' + u + '"/>').join("");
-    for (const u of [de,en]) body += "<url><loc>" + u + "</loc>" + alternates + "</url>";
+    for (const [,u] of links) body += "<url><loc>" + u + "</loc>" + alternates + "</url>";
   }
   return xml + "<urlset" + ns + ' xmlns:xhtml="http://www.w3.org/1999/xhtml">' + body + "</urlset>";
 }

@@ -22,11 +22,11 @@ RGL_SEO_OFFERS=true
 | --- | --- |
 | `RGL_SEO_ORIGIN` | Fixed public HTTPS origin for the shop. Local testing also supports HTTP on `localhost`, `127.0.0.1` and `[::1]`. |
 | `RGL_SEO_INDEX` | With a valid origin, `true` enables indexing of public pages and publishes `/sitemap.xml`. The default is `noindex`. |
-| `RGL_SEO_OFFERS` | Set to `true` to add an `Offer` to purchasable products. EUR prices come from integer cents. The private demo describes products without publishing offers. |
+| `RGL_SEO_OFFERS` | Set to `true` to add an `Offer` to purchasable products. EUR and USD prices come from separate integer-cent catalog fields. A product needs a price in the displayed currency to publish an offer. The private demo describes products without publishing offers. |
 
-Canonical URLs and reciprocal links between German and English use the configured origin. The storefront's `x-default` points to the German variant. Sort and display choices use the list's canonical URL. Selecting a category in the collection points to the category's own URL. Each regular catalog page from page two onward gets its own canonical URL and corresponding language variants.
+Canonical URLs and reciprocal links for German, English, French, Italian and Spanish use the configured origin. When the displayed currency differs from the shop default, the canonical URL retains its currency parameter. The storefront's `x-default` points to the German variant. Sort and display choices use the list's canonical URL. Selecting a category in the collection points to the category's own URL. Each regular catalog page from page two onward gets its own canonical URL and corresponding language variants.
 
-The sitemap includes the homepage, collection, categories, active products, FAQ and developer page. At 4,001 bilingual entries, a sitemap index points to individual sitemap files. Internal search results, sign-in, account, cart, order, admin and error pages get `noindex`. The sitemap and structured data exclude personal information. Private installation access controls apply independently of crawler settings.
+The sitemap includes the homepage, collection, categories, active products, FAQ and developer page. From 2,001 entries, a sitemap index links the shards. Each entry supplies five localized URLs and their reciprocal language links. Internal search results, sign-in, account, cart, order, admin and error pages get `noindex`. The sitemap and structured data exclude personal information. Private installation access controls apply independently of crawler settings.
 
 <a name="strukturierte-daten-prüfen"></a>
 

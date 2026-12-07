@@ -1,3 +1,4 @@
+import {deviceProof, hostedKeyAction, keyOrigin} from "./hosted-passkeys.mjs";
 import {seoConfig, seoHead, seoRobots, seoSitemap} from "./seo.mjs";
 import {elementInspector, elementRpc} from "./elements.mjs";
 import { accessIdentity } from "./access.mjs";
@@ -6,9 +7,12 @@ import { componentPage } from "../public/components.js";
 import { assetResponse } from "./public-assets.mjs";
 import { compile, runtime } from "../framework/language.mjs";
 import { httpContext } from "../framework/http.mjs";
+import {languages, preferredLanguage} from "../framework/i18n.mjs";
 import { router, pageHeaders } from "../framework/router.mjs";
 import { resolveWatch } from "../framework/watch.mjs";
 import { files, fail } from "../framework/storage.mjs";
+import { readBytes } from "../framework/network.mjs";
+import {pageAccess} from "./page-data.mjs";
 import { makeShop, reapGuestCarts } from "./shop.mjs";
 import { view, esc, designVars } from "../public/views.js";
 import { icon } from "../public/icons.js";
@@ -88,7 +92,8 @@ function checkOrigin(req) {
 }
 function cookies(headers, who, lang, req) {
   if (who.fresh) headers.append("Set-Cookie", "rgl_guest=" + who.guest + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000" + (new URL(req.url).protocol === "https:" ? "; Secure" : ""));
-  if (lang) headers.append("Set-Cookie", "rgl_lang=" + lang + "; Path=/; SameSite=Lax; Max-Age=31536000");
+  const remember = /(?:^|;\s*)rgl_preferences=v1\.allow(?:;|$)/.test(req.headers.get("cookie") || "");
+  if (lang && remember) headers.append("Set-Cookie", "rgl_lang=" + lang + "; Path=/; SameSite=Lax; Max-Age=15552000" + (new URL(req.url).protocol === "https:" ? "; Secure" : ""));
 }
 async function instance(env, who, queue = shopJobs(env)) {
   return makeShop(env, who, compiled, catalogSeed, designDefault, queue);
@@ -232,6 +237,7 @@ export function attachLive(env, who, send, subscribe, close, onJobs, listeners =
 export function localLive(env, req, send, subscribe, close, principal = null) {
   checkOrigin(req);
   const who = ident(req, principal);
+  if(who.id)who.deviceProof=deviceProof(req);
   checkLiveCapacity(who, peers);
   return attachLive(env, who, send, subscribe, close);
 }
@@ -294,11 +300,20 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
       return new Response(req.method === "HEAD" ? null : body,{headers:{"Content-Type":type+"; charset=utf-8","Cache-Control":"no-cache","X-Content-Type-Options":"nosniff"}});
     }
     const who = ident(req, principal);
+    if(who.id)who.deviceProof=await deviceProof(req);
+    const trustedKeys=keyOrigin(req,siteSeo?.origin || env.RGL_PUBLIC_ORIGIN || env.WA_PUBLIC_ORIGIN || env.RGL_SEO_ORIGIN);
+    if(path.startsWith("/api/account/keys/")) {
+      if(req.method!=="POST")return json({error:"method"},405);
+      const parts=path.split("/");
+      if(parts.length!==6)return json({error:"missing"},404);
+      return await hostedKeyAction(env,who,req,trustedKeys,parts[4],parts[5],await actionBody(req));
+    }
     if (path === "/" && req.method === "GET") {
       const cookie = req.headers.get("cookie") || "";
-      const saved = /(?:^|; *)rgl_lang=(de|en)(?:;|$)/.exec(cookie)?.[1] ||
-        /(?:^|; *)wa_lang=(de|en)(?:;|$)/.exec(cookie)?.[1];
-      const lang = saved || ((req.headers.get("Accept-Language") || "").toLowerCase().startsWith("en") ? "en" : "de");
+      const preferences = /(?:^|;\s*)rgl_preferences=v1\.allow(?:;|$)/.test(cookie);
+      const saved = preferences && (/(?:^|;\s*)rgl_lang=([a-z]{2})(?:;|$)/.exec(cookie)?.[1] ||
+        /(?:^|;\s*)wa_lang=([a-z]{2})(?:;|$)/.exec(cookie)?.[1]);
+      const lang = languages.includes(saved) ? saved : preferredLanguage(req.headers.get("Accept-Language"));
       return new Response(null, {
         status: 302,
         headers: {
@@ -358,7 +373,7 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
     if (path === "/api/revision" && req.method === "GET") return json({
       revision: await (await instance(env, who)).revision()
     });
-    const snapshot = req.method === "GET" && /^\/api\/page\/(?:de|en)(?:\/|$)/.test(path);
+    const snapshot = req.method === "GET" && path.startsWith("/api/page/") && languages.includes(path.split("/")[3]);
     if (path.startsWith("/api/") && !snapshot) {
       if (req.method !== "POST") return json({
         error: "method"
@@ -381,7 +396,14 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
         if (Number(req.headers.get("content-length")) > 2200000) fail("image", 413);
         const shop = await instance(env, who);
         if (!shop.admin) fail("adminOnly", 403);
-        const data = await req.formData();
+        const contentType = req.headers.get("content-type") || "";
+        if (!/^multipart\/form-data\s*;/i.test(contentType)) fail("image",415);
+        let uploadBytes;
+        try { uploadBytes = await readBytes(req.body,2200000); }
+        catch { fail("image",413); }
+        let data;
+        try { data = await new Response(uploadBytes,{headers:{"Content-Type":contentType}}).formData(); }
+        catch { fail("image",400); }
         return json({
           path: await shop.call("upload", [data.get("file")])
         });
@@ -395,12 +417,24 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
     }, 405);
     const pagePath = snapshot ? path.slice("/api/page".length) : path;
     const route = routes.match(pagePath) || {
-      name:"missing", lang:pagePath.startsWith("/en") ? "en" : "de", params:{},
+      name:"missing", lang:languages.includes(pagePath.split("/")[1]) ? pagePath.split("/")[1] : "de", params:{},
       headers:{"Cache-Control":"private, no-store"}
     };
+    if (!snapshot && !who.id && pageAccess(route.name,false,false) === 401) {
+      // The target comes from a matched route, never from a client-supplied return URL.
+      const login = routes.link("login",route.lang) + "?next=" + encodeURIComponent(routes.link(route.name,route.lang));
+      return new Response(null,{status:302, headers:{"Location":login, "Cache-Control":"private, no-store", "Vary":"Cookie"}});
+    }
     const shop = await instance(env,who);
     const query = Object.fromEntries(url.searchParams);
+    if (shop.keys.count && !shop.keys.verified && ["receipt","checkout","addresses","register",...(shop.role?["admin","editor","merchant"]:[])].includes(route.name)) {
+      if(snapshot)return json({error:"passkeyPending"},403);
+      return new Response(null,{status:303,headers:{Location:routes.link("account",route.lang)+"?next="+route.name,"Cache-Control":"private, no-store"}});
+    }
     const page = await shop.page(route,query,shopMessages);
+    if(route.name==="account" && who.id && trustedKeys){
+      page.state.hostedKeys=shop.keys;
+    }
     const state = page.state;
     let status = page.status;
     if (snapshot) {

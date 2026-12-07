@@ -6,6 +6,10 @@ namespace rgl {
 namespace {
 Json fieldSchema(const Json &rule) {
   const auto tag = rule.at(0).get<std::string>();
+  if(tag=="optional")return fieldSchema(rule[1]);
+  if(tag=="stringLimit")return {{"type","string"},{"maxLength",rule[1]}};
+  if(tag=="address")return {{"type","object"},{"required",{"name","street","city","postal","country"}}};
+  if(tag=="nullableInt")return {{"type",{"integer","null"}},{"minimum",rule[1]},{"maximum",rule[2]}};
   if (tag == "int" || tag == "optionalInt")
     return {{"type", "integer"}, {"minimum", rule[1]}, {"maximum", rule[2]}};
   if (tag == "bool" || tag == "true") {
@@ -72,7 +76,7 @@ Json Storefront::catalog(bool machine) const {
             (key == "email" || key == "password"))
           continue;
         props[key] = fieldSchema(rule);
-        if (rule[0] != "optionalInt")
+        if (rule[0] != "optionalInt" && rule[0] != "optional")
           required.push_back(key);
       }
     if (form == "passkey.enroll")
@@ -107,7 +111,7 @@ Reply Storefront::perform(const CustomerSession &me, const std::string &name,
     throw RequestError(400, "form");
   if (me.user.empty() &&
       (handler == "cart" || handler == "add" || handler == "signup" ||
-       handler == "login" || handler == "complete"))
+       handler == "login" || handler == "complete" || handler=="setCurrency"))
     preserveGuest(me, peer);
   if (name == "element.list" || name == "element.inspect") {
     Reply r;

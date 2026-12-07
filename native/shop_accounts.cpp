@@ -229,6 +229,10 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
       throw RequestError(409, "accountExists");
   }
   auto owner = "u:" + id;
+  // A deliberate currency choice made in the guest basket follows that basket.
+  Query(c.db,"INSERT INTO shop_currency(owner,iso) SELECT ?,iso FROM shop_currency WHERE owner=? "
+             "ON CONFLICT(owner) DO UPDATE SET iso=excluded.iso",{owner,me.owner}).row();
+  Query(c.db,"DELETE FROM shop_currency WHERE owner=?",{me.owner}).row();
   Query(c.db, "UPDATE shop_events SET owner=? WHERE owner=?", {owner, me.owner})
       .row();
   Query(c.db, "INSERT INTO shop_events(owner,name,detail) VALUES(?,?,'{}')",

@@ -63,7 +63,8 @@ test("localized public pages project the right fields and paginate the complete 
   assert.equal((await page(db,"category",{id:"unknown"})).status,404);
   assert.equal((await page(db,"developers")).state.products.length,1);
   assert.equal((await page(db,"faq")).state.products.length,0);
-  assert.equal((await page(db,"admin")).status,403);
+  assert.equal((await page(db,"admin")).status,401);
+  assert.equal((await page(db,"admin",{identity:user})).status,403);
   const admin=await page(db,"admin",{identity:user,admin:true});
   assert.equal(admin.status,200);
   assert.deepEqual(admin.state.products,[]);
@@ -103,4 +104,19 @@ test("cart, account history and old receipt lookups are scoped to the visitor",a
   assert.equal(old.state.orders[0].street,"Private Street");
   assert.equal((await page(db,"receipt",{identity:{id:"other"},id:"FW-000"})).status,404);
   assert.equal((await page(db,"receipt",{id:"FW-000"})).status,404);
+});
+
+test("accented searches and explicit currency prices work on localized Worker catalog pages",async t=>{
+  const db=setup(t);
+  await db.batch([
+    insert(db,"metal",{name:"Équerre",kind:{de:"Winkel",en:"Square",fr:"Équerre",it:"Squadra",es:"Escuadra"},price:300,usdPrice:991}),
+    insert(db,"glass",{name:"Verre",price:500,usdPrice:390}),
+    insert(db,"local",{name:"Petit vase",price:200,usdPrice:null})
+  ]);
+  assert.equal((await page(db,"search",{lang:"fr",q:{q:"équerre"}})).state.products[0].id,"metal");
+  const list=await page(db,"catalog",{lang:"fr",q:{currency:"USD",sort:"low"}});
+  assert.equal(list.state.currency,"USD");
+  assert.deepEqual(list.state.products.map(p=>[p.id,p.usdPrice]),[["glass",390],["metal",991],["local",null]]);
+  const alpha=await page(db,"catalog",{lang:"fr",q:{sort:"nameSort"}});
+  assert.equal(alpha.state.listing.total,3);
 });

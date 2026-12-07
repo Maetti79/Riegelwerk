@@ -131,6 +131,42 @@ class StorefrontTests(unittest.TestCase):
         self.assertEqual(state["design"]["logo"], "/uploads/existing.svg")
         self.assertFalse(current.exists())
 
+    def test_public_product_images_are_normalized(self):
+        import base64
+        import shutil
+        convert = shutil.which("magick") or shutil.which("convert")
+        self.assertTrue(convert)
+        cfg = self.path / "product-images.json"
+        cfg.write_text(json.dumps({"appSecret":"ab"*32,"imageNormalization":{"format":"webp","maxEdge":32,"quality":82}}))
+        cfg.chmod(0o600)
+        server = Server(self.path, extra_env={"RGL_CONFIG":str(cfg)})
+        self.addCleanup(server.close)
+        client = Client(server)
+        email = "images@example.test"
+        self.assertEqual(client.request("/api/auth/signup",{"name":"Shop Editor","email":email,"password":"media-example-731!"})[0],200)
+        server.grant(email)
+        def upload(image):
+            return client.request("/api/v1/actions/media.upload",{"data":base64.b64encode(image).decode()})
+        for fmt in ("png","jpeg","webp"):
+            image = subprocess.check_output([convert,"-size","64x32","xc:#cc2433","-set","comment","Private camera annotation",fmt+":-"])
+            if fmt == "png": self.assertIn(b"Private camera annotation",image)
+            status, result, _ = upload(image)
+            self.assertEqual(status,200,result)
+            self.assertRegex(result["value"],r"^/media/[a-f0-9]{32}\.webp$")
+            status, stored, _ = client.request(result["value"])
+            self.assertEqual(status,200)
+            self.assertEqual(stored[8:12],b"WEBP")
+            self.assertNotIn(b"Private camera annotation",stored)
+            info = subprocess.check_output([convert,"webp:-","-format","%wx%h","info:"],input=stored)
+            self.assertEqual(info,b"32x16")
+            rgba = subprocess.check_output([convert,"webp:-","-depth","8","rgba:-"],input=stored)
+            self.assertLess(abs(rgba[0]-204),12)
+        with sqlite3.connect(server.data/"rgl.sqlite") as db:
+            count = db.execute("SELECT COUNT(*) FROM published_media").fetchone()
+            self.assertEqual(upload(image[:16])[0],422)
+            self.assertEqual(count,db.execute("SELECT COUNT(*) FROM published_media").fetchone())
+        self.assertEqual(len(list((server.data/"files"/"uploads").iterdir())),3)
+
     def test_native_order_account_admin_persistence_and_ciphertext(self):
         server=self.start();buyer=Client(server);visitor=Client(server)
         for path in ["/de","/en","/en/collection","/de/kategorien","/en/category/light","/en/search?q=arc","/en/object/ripple","/en/cart","/en/checkout","/en/register","/en/login","/en/faq","/en/imprint","/en/terms","/en/privacy"]:
@@ -270,7 +306,9 @@ class StorefrontTests(unittest.TestCase):
         self.assertEqual((public["profile"],public["identity"]["email"],public["orders"]),(None,"",[]))
         account=page(buyer,"/de/konto")
         self.assertEqual(account["products"],[])
-        self.assertEqual(set(account["orders"][0]),{"id","status","total","created"})
+        order=account["orders"][0]
+        self.assertEqual(set(order),{"id","status","total","gross","currency","created"})
+        self.assertEqual((order["currency"],order["gross"]),("EUR",order["total"]))
         self.assertEqual(page(buyer,"/en/order/"+receipt)["orders"][0]["total"],3070)
         self.assertEqual(page(guest,"/en/order/"+receipt,404)["orders"],[])
 

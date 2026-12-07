@@ -3,7 +3,7 @@ import fs from "node:fs";
 import {createHash} from "node:crypto";
 import {compile, runtime} from "../framework/language.mjs";
 import {components, renderComponent} from "../framework/components.mjs";
-import {internationalize} from "../framework/i18n.mjs";
+import {internationalize, languages} from "../framework/i18n.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
@@ -87,7 +87,7 @@ asset("/download/riegelwerk.zip", "application/zip", archive);
 assets["/icon.svg"] = assets["/ui/icon.svg"] = assets["/ui/riegelwerk-mark.svg"];
 async function renderViews(viewProgram, shopMessages) {
   const result = {};
-  for (const lang of ["de", "en"]) {
+  for (const lang of languages) {
     const vm = runtime(viewProgram, {
       ui: components(),
       i18n: {
@@ -95,7 +95,7 @@ async function renderViews(viewProgram, shopMessages) {
       }
     });
     const pages = {};
-    for (const [target, cls, args] of [["hero", "HeroCopy", []], ["faq", "ServicePage", []], ["developers", "DeveloperPage", [false]], ["frameworkStory", "FrameworkStory", [false]], ...["imprint", "terms", "privacy"].map(name => [name, "InfoPage", [name]])]) {
+    for (const [target, cls, args] of [["hero", "HeroCopy", []], ["faq", "ServicePage", []], ["developers", "DeveloperPage", [false]], ...["imprint", "terms", "privacy"].map(name => [name, "InfoPage", [name]])]) {
       pages[target] = renderComponent(await vm.invoke(await vm.object(cls, []), "show", args));
     }
     pages.heroImage = read("shop/hero-image.html").replaceAll("@assets@", "/v/" + jsonFile("shop/assets.json").version)

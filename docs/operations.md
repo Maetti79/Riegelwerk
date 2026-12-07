@@ -47,7 +47,7 @@ Initialization generates a random 256-bit `appSecret`. Complete the private JSON
 | `appSecret` | Keys the HMAC index for session tokens. Replacing it signs out existing sessions. |
 | `services` | Named external APIs with a `base` URL and optional fixed `headers`, including credentials |
 | `smtp` | Set to `null` to disable mail. Accepts `url`, `from`, `username`, `password` and an optional `caFile`. |
-| `invoice` | `issuer`, `address` and `taxId`. The order captures the amount in EUR, seller details and line items. |
+| `invoice` | `issuer`, `address` and `taxId`. The order captures the amount in the order currency, seller details and line items. |
 
 ```json
 {"url":"smtps://smtp.example.org:465","from":"shop@example.org","username":"shop","password":"<SMTP-Secret>"}
@@ -67,11 +67,17 @@ Only the exact URL mappings in `publicFiles` serve project files. Adding a docum
 - Passwords use Argon2id with a fresh 16-byte salt per password, 64 MiB of memory, three passes and four lanes. The application secret serves a separate purpose. For passkeys, libfido2 checks the RP ID, signed challenge and user verification, among other fields. The TLS certificate and configured `publicOrigin` must match the shop domain. Customers re-enter their password to add a passkey. They can enroll a second one before losing a device. This version has no automated account recovery or email ownership verification flow.
 - Back up the database and complete key directory separately. Losing a key makes its ciphertext unreadable. Run `rgl keys rotate DIRECTORY` and restart to use the new key for new writes. Retain the old keys to read existing records. Rotation does not automatically re-encrypt Worker data, old plaintext backups or existing generic collections. Before upgrading an existing generic installation, complete pending legacy jobs and arrange the data migration.
 - Errors receive a stable public code and a random reference number. The private JSON Lines file `error.log` uses mode 0600 and rotates to `error.log.1` at 4 MiB. The browser displays a friendly English or German toast. The server logs transport, time, error code, HTTP status and reference. Passwords, HTTP headers, form contents and media are excluded from the error log.
-- The service can regenerate an invoice from the saved order snapshot. The SMTP job uses TLS with certificate verification, a fixed sender and the customer's stored address. It has a deduplication key and a stable Message-ID. Disconnecting after the mail server accepts a message can still result in duplicate delivery. The shop creates demo orders by default. For one-time EUR payments, configure [Stripe Checkout](payments.md). The shop issues invoices for a Stripe order after payment confirmation.
+- The service can regenerate an invoice from the saved order snapshot. The SMTP job uses TLS with certificate verification, a fixed sender and the customer's stored address. It has a deduplication key and a stable Message-ID. Disconnecting after the mail server accepts a message can still result in duplicate delivery. The shop creates demo orders by default. For one-time EUR or USD payments, configure [Stripe Checkout](payments.md). The shop issues invoices for a Stripe order after payment confirmation.
 - Each signed-in customer can store up to eight private recordings. The browser displays the camera preview and microphone level after the user grants permission. Recording, stopping and deleting each require an explicit action. The browser uploads chunks as it records. FFmpeg reads a pipe and outputs MP4/H.264 or MP3. Limits are 60 seconds per recording, 12 MiB of input and two concurrent conversions. Downloads check ownership.
 - `shop/assets.json` sets the asset version. Increment it for a release and restart the native process or rebuild the Worker. The HTML entry point and module base move together, for example to `/v/15/ui/app.js?v=15`. Relative imports also receive new cache keys.
 
 <a name="http-cache-und-aktualisierung"></a>
+
+### Product images and optional browser preferences
+
+The native shop decodes each uploaded PNG, JPEG or WebP before publishing a new static image. It corrects camera orientation, scales down while preserving the aspect ratio and removes source metadata. The private configuration key `imageNormalization` accepts `{"format":"webp","maxEdge":1600,"quality":82}` (defaults). Choose `webp` or `png`, an edge of 1–2048 pixels and WebP quality of 1–100. The shop accepts files up to 2 MiB. ImageMagick runs under `/usr/bin/prlimit` (util-linux), with at most two image processes, a ten-second CPU limit per process and bounded memory and output. A failed conversion publishes nothing. On the Worker, set `RGL_IMAGE_NORMALIZATION` to the same JSON object to override the defaults. The Worker accepts static raster data up to four megapixels and publishes newly encoded pixels.
+
+Visitors can shop with the necessary session alone. The Cookie preferences page lets them permit or revoke remembering language and appearance. The choice cookie lasts 180 days. Language uses a first-party cookie after opt-in. The theme uses local storage after opt-in. Revoking clears the optional language cookie and saved theme. The current tab uses session storage to finish passkey sign-in and resume requested catalog exports. The shop loads no analytics or marketing scripts. The merchant’s privacy notice also needs to describe its hosting and payment providers.
 
 ### HTTP caching and updates
 

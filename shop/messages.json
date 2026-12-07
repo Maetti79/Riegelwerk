@@ -1,1278 +1,2368 @@
 {
   "heroPhotoAlt": {
     "de": "Chromleuchte und blauer Keramikbecher im Seitenlicht",
-    "en": "Chrome lamp and blue ceramic cup in side light"
+    "en": "Chrome lamp and blue ceramic cup in side light",
+    "fr": "Lampe chromée et tasse en céramique bleue éclairées de côté",
+    "it": "Lampada cromata e tazza in ceramica blu illuminate di lato",
+    "es": "Lámpara cromada y taza de cerámica azul con luz lateral"
   },
   "home": {
     "de": "Startseite",
-    "en": "Home"
+    "en": "Home",
+    "fr": "Accueil",
+    "it": "Home",
+    "es": "Inicio"
   },
   "catalog": {
     "de": "Kollektion",
-    "en": "Collection"
+    "en": "Collection",
+    "fr": "Collection",
+    "it": "Collezione",
+    "es": "Colección"
   },
   "categories": {
     "de": "Kategorien",
-    "en": "Categories"
+    "en": "Categories",
+    "fr": "Catégories",
+    "it": "Categorie",
+    "es": "Categorías"
   },
   "category": {
     "de": "Kategorie",
-    "en": "Category"
+    "en": "Category",
+    "fr": "Catégorie",
+    "it": "Categoria",
+    "es": "Categoría"
   },
   "product": {
     "de": "Produkt",
-    "en": "Product"
+    "en": "Product",
+    "fr": "Produit",
+    "it": "Prodotto",
+    "es": "Producto"
   },
   "search": {
     "de": "Suche",
-    "en": "Search"
+    "en": "Search",
+    "fr": "Recherche",
+    "it": "Ricerca",
+    "es": "Buscar"
   },
   "cart": {
     "de": "Warenkorb",
-    "en": "Cart"
+    "en": "Cart",
+    "fr": "Panier",
+    "it": "Carrello",
+    "es": "Carrito"
   },
   "checkout": {
     "de": "Kasse",
-    "en": "Checkout"
+    "en": "Checkout",
+    "fr": "Paiement",
+    "it": "Cassa",
+    "es": "Finalizar compra"
   },
   "receipt": {
     "de": "Bestellung",
-    "en": "Order"
+    "en": "Order",
+    "fr": "Commande",
+    "it": "Ordine",
+    "es": "Pedido"
   },
   "account": {
     "de": "Mein Konto",
-    "en": "My account"
+    "en": "My account",
+    "fr": "Mon compte",
+    "it": "Il mio account",
+    "es": "Mi cuenta"
   },
   "login": {
     "de": "Anmelden",
-    "en": "Sign in"
+    "en": "Sign in",
+    "fr": "Se connecter",
+    "it": "Accedi",
+    "es": "Iniciar sesión"
   },
   "register": {
     "de": "Registrieren",
-    "en": "Register"
+    "en": "Register",
+    "fr": "Créer un compte",
+    "it": "Registrati",
+    "es": "Crear una cuenta"
   },
   "admin": {
     "de": "Verwaltung",
-    "en": "Admin"
+    "en": "Admin",
+    "fr": "Administration",
+    "it": "Amministrazione",
+    "es": "Administración"
   },
   "editor": {
     "de": "Layout-Editor",
-    "en": "Layout editor"
+    "en": "Layout editor",
+    "fr": "Éditeur de mise en page",
+    "it": "Editor del layout",
+    "es": "Editor de diseño"
   },
   "faq": {
     "de": "Service & FAQ",
-    "en": "Service & FAQ"
+    "en": "Service & FAQ",
+    "fr": "Service et questions fréquentes",
+    "it": "Assistenza e domande frequenti",
+    "es": "Ayuda y preguntas frecuentes"
   },
   "imprint": {
     "de": "Impressum",
-    "en": "Imprint"
+    "en": "Imprint",
+    "fr": "Mentions légales",
+    "it": "Note legali",
+    "es": "Aviso legal"
   },
   "terms": {
     "de": "Bedingungen",
-    "en": "Terms"
+    "en": "Terms",
+    "fr": "Conditions de vente",
+    "it": "Condizioni di vendita",
+    "es": "Condiciones de venta"
   },
   "privacy": {
     "de": "Datenschutz",
-    "en": "Privacy"
+    "en": "Privacy",
+    "fr": "Confidentialité",
+    "it": "Informativa sulla privacy",
+    "es": "Privacidad"
   },
   "menu": {
     "de": "Menü",
-    "en": "Menu"
+    "en": "Menu",
+    "fr": "Menu",
+    "it": "Menu",
+    "es": "Menú"
   },
   "close": {
     "de": "Schließen",
-    "en": "Close"
+    "en": "Close",
+    "fr": "Fermer",
+    "it": "Chiudi",
+    "es": "Cerrar"
   },
   "service": {
     "de": "Service",
-    "en": "Service"
+    "en": "Service",
+    "fr": "Assistance",
+    "it": "Assistenza",
+    "es": "Atención al cliente"
   },
   "all": {
     "de": "Alle Objekte",
-    "en": "All objects"
+    "en": "All objects",
+    "fr": "Tous les objets",
+    "it": "Tutti gli oggetti",
+    "es": "Todos los objetos"
   },
   "light": {
     "de": "Licht",
-    "en": "Lighting"
+    "en": "Lighting",
+    "fr": "Luminaires",
+    "it": "Illuminazione",
+    "es": "Iluminación"
   },
   "table": {
     "de": "Tisch",
-    "en": "Tableware"
+    "en": "Tableware",
+    "fr": "Arts de la table",
+    "it": "Tavola",
+    "es": "Mesa"
   },
   "living": {
     "de": "Wohnen",
-    "en": "Living"
+    "en": "Living",
+    "fr": "Maison",
+    "it": "Casa",
+    "es": "Hogar"
   },
   "desk": {
     "de": "Schreibtisch",
-    "en": "Desk"
+    "en": "Desk",
+    "fr": "Bureau",
+    "it": "Scrivania",
+    "es": "Escritorio"
   },
   "heroSmall": {
     "de": "Die Studiokollektion",
-    "en": "The studio collection"
+    "en": "The studio collection",
+    "fr": "La collection du studio",
+    "it": "La collezione dello studio",
+    "es": "La colección del estudio"
   },
   "heroTitle": {
     "de": "Objekte mit",
-    "en": "Objects with"
+    "en": "Objects with",
+    "fr": "Des objets de",
+    "it": "Oggetti di",
+    "es": "Objetos con"
   },
   "heroItalic": {
     "de": "Charakter.",
-    "en": "character."
+    "en": "character.",
+    "fr": "caractère.",
+    "it": "carattere.",
+    "es": "carácter."
   },
   "heroText": {
     "de": "Leuchten, Keramik und Alltagsobjekte. Ausgewählt für ihre Form, ihr Material und ihren Platz im Alltag.",
-    "en": "Lighting, ceramics and everyday objects. Selected for their form, their material and the place they hold in daily life."
+    "en": "Lighting, ceramics and everyday objects. Selected for their form, their material and the place they hold in daily life.",
+    "fr": "Luminaires, céramiques et objets du quotidien, choisis pour leurs formes, leurs matières et leur place dans la maison.",
+    "it": "Luci, ceramiche e oggetti d’uso quotidiano, scelti per la forma, i materiali e il posto che occupano nella vita di ogni giorno.",
+    "es": "Iluminación, cerámica y objetos cotidianos, elegidos por su forma, sus materiales y el lugar que ocupan en casa."
   },
   "explore": {
     "de": "Kollektion entdecken",
-    "en": "Explore collection"
+    "en": "Explore collection",
+    "fr": "Découvrir la collection",
+    "it": "Scopri la collezione",
+    "es": "Explorar la colección"
   },
   "curated": {
     "de": "Die Kollektion",
-    "en": "The collection"
+    "en": "The collection",
+    "fr": "La collection",
+    "it": "La collezione",
+    "es": "La colección"
   },
   "sort": {
     "de": "Sortieren",
-    "en": "Sort by"
+    "en": "Sort by",
+    "fr": "Trier par",
+    "it": "Ordina per",
+    "es": "Ordenar por"
   },
   "featured": {
     "de": "Kuratierte Auswahl",
-    "en": "Curated selection"
+    "en": "Curated selection",
+    "fr": "Sélection du studio",
+    "it": "Selezione dello studio",
+    "es": "Selección del estudio"
   },
   "low": {
     "de": "Preis aufsteigend",
-    "en": "Price: low to high"
+    "en": "Price: low to high",
+    "fr": "Prix croissant",
+    "it": "Prezzo crescente",
+    "es": "Precio de menor a mayor"
   },
   "high": {
     "de": "Preis absteigend",
-    "en": "Price: high to low"
+    "en": "Price: high to low",
+    "fr": "Prix décroissant",
+    "it": "Prezzo decrescente",
+    "es": "Precio de mayor a menor"
   },
   "nameSort": {
     "de": "Name A–Z",
-    "en": "Name A–Z"
+    "en": "Name A–Z",
+    "fr": "Nom de A à Z",
+    "it": "Nome dalla A alla Z",
+    "es": "Nombre de la A a la Z"
   },
   "objects": {
     "de": "{n} Objekte",
-    "en": "{n} objects"
+    "en": "{n} objects",
+    "fr": "{n} objets",
+    "it": "{n} oggetti",
+    "es": "{n} objetos"
   },
-  "showCollection": {"de":"Gesamte Kollektion ansehen","en":"View full collection"},
-  "catalogPages": {"de":"Katalogseiten","en":"Catalog pages"},
-  "pageOf": {"de":"Seite {page} von {pages}","en":"Page {page} of {pages}"},
-  "nextPage": {"de":"Weiter","en":"Next"},
+  "showCollection": {
+    "de": "Gesamte Kollektion ansehen",
+    "en": "View full collection",
+    "fr": "Voir toute la collection",
+    "it": "Vedi tutta la collezione",
+    "es": "Ver toda la colección"
+  },
+  "catalogPages": {
+    "de": "Katalogseiten",
+    "en": "Catalog pages",
+    "fr": "Pages du catalogue",
+    "it": "Pagine del catalogo",
+    "es": "Páginas del catálogo"
+  },
+  "pageOf": {
+    "de": "Seite {page} von {pages}",
+    "en": "Page {page} of {pages}",
+    "fr": "Page {page} sur {pages}",
+    "it": "Pagina {page} di {pages}",
+    "es": "Página {page} de {pages}"
+  },
+  "nextPage": {
+    "de": "Weiter",
+    "en": "Next",
+    "fr": "Suivante",
+    "it": "Successiva",
+    "es": "Siguiente"
+  },
   "oneObject": {
     "de": "1 Objekt",
-    "en": "1 object"
+    "en": "1 object",
+    "fr": "1 objet",
+    "it": "1 oggetto",
+    "es": "1 objeto"
   },
   "details": {
     "de": "Details ansehen",
-    "en": "View details"
+    "en": "View details",
+    "fr": "Voir les détails",
+    "it": "Vedi i dettagli",
+    "es": "Ver detalles"
   },
   "previous": {
     "de": "Zurück",
-    "en": "Back"
+    "en": "Back",
+    "fr": "Retour",
+    "it": "Indietro",
+    "es": "Volver"
   },
   "more": {
     "de": "Weitere Objekte",
-    "en": "More objects"
+    "en": "More objects",
+    "fr": "Autres objets",
+    "it": "Altri oggetti",
+    "es": "Más objetos"
   },
   "material": {
     "de": "Material",
-    "en": "Material"
+    "en": "Material",
+    "fr": "Matière",
+    "it": "Materiale",
+    "es": "Material"
   },
   "size": {
     "de": "Maße",
-    "en": "Dimensions"
+    "en": "Dimensions",
+    "fr": "Dimensions",
+    "it": "Dimensioni",
+    "es": "Dimensiones"
   },
   "qty": {
     "de": "Anzahl",
-    "en": "Quantity"
+    "en": "Quantity",
+    "fr": "Quantité",
+    "it": "Quantità",
+    "es": "Cantidad"
   },
   "add": {
     "de": "In den Warenkorb",
-    "en": "Add to cart"
+    "en": "Add to cart",
+    "fr": "Ajouter au panier",
+    "it": "Aggiungi al carrello",
+    "es": "Añadir al carrito"
   },
   "added": {
     "de": "Zum Warenkorb hinzugefügt.",
-    "en": "Added to your cart."
+    "en": "Added to your cart.",
+    "fr": "Ajouté au panier.",
+    "it": "Aggiunto al carrello.",
+    "es": "Se ha añadido al carrito."
   },
   "empty": {
     "de": "Dein Warenkorb ist leer.",
-    "en": "Your cart is empty."
+    "en": "Your cart is empty.",
+    "fr": "Votre panier est vide.",
+    "it": "Il carrello è vuoto.",
+    "es": "Tu carrito está vacío."
   },
   "shopAgain": {
     "de": "Zur Kollektion",
-    "en": "Browse collection"
+    "en": "Browse collection",
+    "fr": "Parcourir la collection",
+    "it": "Sfoglia la collezione",
+    "es": "Ver la colección"
   },
   "sum": {
     "de": "Gesamt",
-    "en": "Total"
+    "en": "Total",
+    "fr": "Total",
+    "it": "Totale",
+    "es": "Total"
   },
   "subtotal": {
     "de": "Zwischensumme",
-    "en": "Subtotal"
+    "en": "Subtotal",
+    "fr": "Sous-total",
+    "it": "Subtotale",
+    "es": "Subtotal"
   },
   "remove": {
     "de": "Entfernen",
-    "en": "Remove"
+    "en": "Remove",
+    "fr": "Retirer",
+    "it": "Rimuovi",
+    "es": "Quitar"
   },
   "continue": {
     "de": "Zur Kasse",
-    "en": "Continue to checkout"
+    "en": "Continue to checkout",
+    "fr": "Passer au paiement",
+    "it": "Vai alla cassa",
+    "es": "Tramitar pedido"
   },
   "demoPay": {
     "de": "Testbestellung aufgeben",
-    "en": "Place test order"
+    "en": "Place test order",
+    "fr": "Passer une commande test",
+    "it": "Invia ordine di prova",
+    "es": "Realizar pedido de prueba"
   },
   "demoNote": {
     "de": "Dies ist ein Demoshop. Es erfolgen weder Zahlung noch Versand.",
-    "en": "This is a demo store. No payment is taken and no items are shipped."
+    "en": "This is a demo store. No payment is taken and no items are shipped.",
+    "fr": "Cette boutique est une démonstration. Aucun paiement ne sera prélevé et aucun article ne sera expédié.",
+    "it": "Questo è un negozio dimostrativo. Non verranno addebitati importi né spediti articoli.",
+    "es": "Esta es una tienda de demostración. No se realizará ningún cobro ni se enviarán artículos."
   },
   "payment": {
     "de": "Zahlungsart",
-    "en": "Payment method"
+    "en": "Payment method",
+    "fr": "Mode de paiement",
+    "it": "Metodo di pagamento",
+    "es": "Método de pago"
   },
   "demoMethod": {
     "de": "Testzahlung · 0 € Belastung",
-    "en": "Test payment · no charge"
+    "en": "Test payment · no charge",
+    "fr": "Paiement test sans débit",
+    "it": "Pagamento di prova senza addebito",
+    "es": "Pago de prueba sin cargo"
   },
   "delivery": {
     "de": "Lieferadresse",
-    "en": "Delivery address"
+    "en": "Delivery address",
+    "fr": "Adresse de livraison",
+    "it": "Indirizzo di spedizione",
+    "es": "Dirección de envío"
   },
   "email": {
     "de": "E-Mail-Adresse",
-    "en": "Email address"
+    "en": "Email address",
+    "fr": "Adresse e-mail",
+    "it": "Indirizzo email",
+    "es": "Correo electrónico"
   },
   "name": {
     "de": "Vollständiger Name",
-    "en": "Full name"
+    "en": "Full name",
+    "fr": "Nom complet",
+    "it": "Nome e cognome",
+    "es": "Nombre y apellidos"
   },
   "street": {
     "de": "Straße und Hausnummer",
-    "en": "Street and number"
+    "en": "Street and number",
+    "fr": "Numéro et rue",
+    "it": "Via e numero civico",
+    "es": "Calle y número"
   },
   "postal": {
     "de": "Postleitzahl",
-    "en": "Postal code"
+    "en": "Postal code",
+    "fr": "Code postal",
+    "it": "CAP",
+    "es": "Código postal"
   },
   "city": {
     "de": "Ort",
-    "en": "City"
+    "en": "City",
+    "fr": "Ville",
+    "it": "Città",
+    "es": "Ciudad"
   },
   "country": {
     "de": "Land",
-    "en": "Country"
+    "en": "Country",
+    "fr": "Pays",
+    "it": "Paese",
+    "es": "País"
   },
   "DE": {
     "de": "Deutschland",
-    "en": "Germany"
+    "en": "Germany",
+    "fr": "Allemagne",
+    "it": "Germania",
+    "es": "Alemania"
   },
   "AT": {
     "de": "Österreich",
-    "en": "Austria"
+    "en": "Austria",
+    "fr": "Autriche",
+    "it": "Austria",
+    "es": "Austria"
   },
   "NL": {
     "de": "Niederlande",
-    "en": "Netherlands"
+    "en": "Netherlands",
+    "fr": "Pays-Bas",
+    "it": "Paesi Bassi",
+    "es": "Países Bajos"
   },
   "accept": {
-    "de": "Ich akzeptiere die Bedingungen der Testbestellung.",
-    "en": "I accept the test order terms."
+    "de": "Ich akzeptiere die Verkaufsbedingungen.",
+    "en": "I accept the terms of sale.",
+    "fr": "J’accepte les conditions de vente.",
+    "it": "Accetto le condizioni di vendita.",
+    "es": "Acepto las condiciones de venta."
   },
   "thanks": {
     "de": "Bestellung erfasst.",
-    "en": "Order received."
+    "en": "Order received.",
+    "fr": "Commande reçue.",
+    "it": "Ordine ricevuto.",
+    "es": "Pedido recibido."
   },
   "orderNo": {
     "de": "Bestellnummer",
-    "en": "Order number"
+    "en": "Order number",
+    "fr": "Numéro de commande",
+    "it": "Numero d’ordine",
+    "es": "Número de pedido"
   },
   "orders": {
     "de": "Bestellungen",
-    "en": "Orders"
+    "en": "Orders",
+    "fr": "Commandes",
+    "it": "Ordini",
+    "es": "Pedidos"
   },
   "noOrders": {
     "de": "Bisher liegen keine Bestellungen vor.",
-    "en": "No orders yet."
+    "en": "No orders yet.",
+    "fr": "Vous n’avez pas encore de commande.",
+    "it": "Non hai ancora effettuato ordini.",
+    "es": "Todavía no tienes pedidos."
   },
   "new": {
     "de": "Eingegangen",
-    "en": "Received"
+    "en": "Received",
+    "fr": "Reçue",
+    "it": "Ricevuto",
+    "es": "Recibido"
   },
   "prepared": {
     "de": "Vorbereitet",
-    "en": "Prepared"
+    "en": "Prepared",
+    "fr": "Préparée",
+    "it": "Preparato",
+    "es": "Preparado"
   },
   "complete": {
     "de": "Abgeschlossen",
-    "en": "Completed"
+    "en": "Completed",
+    "fr": "Terminée",
+    "it": "Completato",
+    "es": "Completado"
   },
   "date": {
     "de": "Datum",
-    "en": "Date"
+    "en": "Date",
+    "fr": "Date",
+    "it": "Data",
+    "es": "Fecha"
   },
   "signed": {
     "de": "Angemeldet als",
-    "en": "Signed in as"
+    "en": "Signed in as",
+    "fr": "Connecté avec l’adresse",
+    "it": "Accesso effettuato con",
+    "es": "Sesión iniciada con"
   },
   "signupInfo": {
     "de": "Lege dein Shopprofil mit deiner bestätigten Anmeldeadresse an.",
-    "en": "Create your shop profile using your verified sign-in email."
+    "en": "Create your shop profile using your verified sign-in email.",
+    "fr": "Créez votre profil avec l’adresse e-mail vérifiée de votre compte.",
+    "it": "Crea il tuo profilo usando l’indirizzo email verificato dell’account.",
+    "es": "Crea tu perfil con la dirección de correo verificada de tu cuenta."
   },
   "authInfo": {
     "de": "Verwende dein ChatGPT-Konto für den Zugang zu deinem Shopprofil.",
-    "en": "Use your ChatGPT account to access your shop profile."
+    "en": "Use your ChatGPT account to access your shop profile.",
+    "fr": "Connectez-vous avec votre compte ChatGPT pour accéder à votre profil.",
+    "it": "Accedi con il tuo account ChatGPT per aprire il profilo del negozio.",
+    "es": "Inicia sesión con tu cuenta de ChatGPT para acceder a tu perfil."
   },
   "authGo": {
     "de": "Mit ChatGPT anmelden",
-    "en": "Sign in with ChatGPT"
+    "en": "Sign in with ChatGPT",
+    "fr": "Se connecter avec ChatGPT",
+    "it": "Accedi con ChatGPT",
+    "es": "Iniciar sesión con ChatGPT"
   },
   "saveProfile": {
     "de": "Shopprofil speichern",
-    "en": "Save shop profile"
+    "en": "Save shop profile",
+    "fr": "Enregistrer le profil",
+    "it": "Salva il profilo",
+    "es": "Guardar perfil"
   },
   "signout": {
     "de": "Abmelden",
-    "en": "Sign out"
+    "en": "Sign out",
+    "fr": "Se déconnecter",
+    "it": "Esci",
+    "es": "Cerrar sesión"
   },
   "products": {
     "de": "Produkte",
-    "en": "Products"
+    "en": "Products",
+    "fr": "Produits",
+    "it": "Prodotti",
+    "es": "Productos"
   },
   "ordersTab": {
     "de": "Bestellungen",
-    "en": "Orders"
+    "en": "Orders",
+    "fr": "Commandes",
+    "it": "Ordini",
+    "es": "Pedidos"
   },
   "newProduct": {
     "de": "Produkt anlegen",
-    "en": "New product"
+    "en": "New product",
+    "fr": "Nouveau produit",
+    "it": "Nuovo prodotto",
+    "es": "Nuevo producto"
   },
   "edit": {
     "de": "Bearbeiten",
-    "en": "Edit"
+    "en": "Edit",
+    "fr": "Modifier",
+    "it": "Modifica",
+    "es": "Editar"
   },
   "save": {
     "de": "Speichern",
-    "en": "Save"
+    "en": "Save",
+    "fr": "Enregistrer",
+    "it": "Salva",
+    "es": "Guardar"
   },
   "saved": {
     "de": "Gespeichert.",
-    "en": "Saved."
+    "en": "Saved.",
+    "fr": "Modifications enregistrées.",
+    "it": "Modifiche salvate.",
+    "es": "Cambios guardados."
   },
   "cancel": {
     "de": "Abbrechen",
-    "en": "Cancel"
+    "en": "Cancel",
+    "fr": "Annuler",
+    "it": "Annulla",
+    "es": "Cancelar"
   },
   "image": {
     "de": "Bild",
-    "en": "Image"
+    "en": "Image",
+    "fr": "Image",
+    "it": "Immagine",
+    "es": "Imagen"
   },
   "upload": {
     "de": "Bild hochladen",
-    "en": "Upload image"
+    "en": "Upload image",
+    "fr": "Importer une image",
+    "it": "Carica immagine",
+    "es": "Subir imagen"
   },
   "uploadHint": {
     "de": "JPEG, PNG oder WebP · bis 2 MB",
-    "en": "JPEG, PNG or WebP · up to 2 MB"
+    "en": "JPEG, PNG or WebP · up to 2 MB",
+    "fr": "JPEG, PNG ou WebP, jusqu’à 2 Mo",
+    "it": "JPEG, PNG o WebP, fino a 2 MB",
+    "es": "JPEG, PNG o WebP, hasta 2 MB"
   },
   "brand": {
     "de": "Markenname",
-    "en": "Brand name"
+    "en": "Brand name",
+    "fr": "Nom de marque",
+    "it": "Nome del marchio",
+    "es": "Nombre de la marca"
   },
   "logo": {
     "de": "Logo",
-    "en": "Logo"
+    "en": "Logo",
+    "fr": "Logo",
+    "it": "Logo",
+    "es": "Logotipo"
   },
   "reset": {
     "de": "Standardwerte",
-    "en": "Defaults"
+    "en": "Defaults",
+    "fr": "Valeurs par défaut",
+    "it": "Valori predefiniti",
+    "es": "Valores predeterminados"
   },
   "appearance": {
     "de": "Gestaltung",
-    "en": "Appearance"
+    "en": "Appearance",
+    "fr": "Apparence",
+    "it": "Aspetto",
+    "es": "Apariencia"
   },
   "colors": {
     "de": "Farbpalette",
-    "en": "Colour palette"
+    "en": "Colour palette",
+    "fr": "Palette de couleurs",
+    "it": "Tavolozza dei colori",
+    "es": "Paleta de colores"
   },
   "accent": {
     "de": "Akzent",
-    "en": "Accent"
+    "en": "Accent",
+    "fr": "Couleur d’accent",
+    "it": "Colore d’accento",
+    "es": "Color de acento"
   },
   "ink": {
     "de": "Text",
-    "en": "Text"
+    "en": "Text",
+    "fr": "Texte",
+    "it": "Testo",
+    "es": "Texto"
   },
   "paper": {
     "de": "Seitenfläche",
-    "en": "Page background"
+    "en": "Page background",
+    "fr": "Fond de page",
+    "it": "Sfondo della pagina",
+    "es": "Fondo de página"
   },
   "surface": {
     "de": "Panel",
-    "en": "Panel"
+    "en": "Panel",
+    "fr": "Panneau",
+    "it": "Pannello",
+    "es": "Panel"
   },
   "type": {
     "de": "Typografie",
-    "en": "Typography"
+    "en": "Typography",
+    "fr": "Typographie",
+    "it": "Tipografia",
+    "es": "Tipografía"
   },
   "font": {
     "de": "Schriftfamilie",
-    "en": "Font family"
+    "en": "Font family",
+    "fr": "Police",
+    "it": "Carattere",
+    "es": "Tipo de letra"
   },
   "system": {
     "de": "Sans Serif",
-    "en": "Sans serif"
+    "en": "Sans serif",
+    "fr": "Sans empattement",
+    "it": "Senza grazie",
+    "es": "Sin remates"
   },
   "serif": {
     "de": "Serif",
-    "en": "Serif"
+    "en": "Serif",
+    "fr": "À empattements",
+    "it": "Con grazie",
+    "es": "Con remates"
   },
   "mono": {
     "de": "Monospace",
-    "en": "Monospace"
+    "en": "Monospace",
+    "fr": "À chasse fixe",
+    "it": "Monospazio",
+    "es": "Monoespaciada"
   },
   "fontSize": {
     "de": "Grundschrift",
-    "en": "Body size"
+    "en": "Body size",
+    "fr": "Taille du texte",
+    "it": "Dimensione del testo",
+    "es": "Tamaño del texto"
   },
   "titleSize": {
     "de": "Titelgröße",
-    "en": "Title size"
+    "en": "Title size",
+    "fr": "Taille des titres",
+    "it": "Dimensione dei titoli",
+    "es": "Tamaño de los títulos"
   },
   "spacing": {
     "de": "Abstände & Konturen",
-    "en": "Spacing & corners"
+    "en": "Spacing & corners",
+    "fr": "Espacement et angles",
+    "it": "Spaziatura e angoli",
+    "es": "Espaciado y esquinas"
   },
   "radius": {
     "de": "Eckenradius",
-    "en": "Corner radius"
+    "en": "Corner radius",
+    "fr": "Arrondi des angles",
+    "it": "Raggio degli angoli",
+    "es": "Radio de las esquinas"
   },
   "space": {
     "de": "Elementabstand",
-    "en": "Element gap"
+    "en": "Element gap",
+    "fr": "Espacement des éléments",
+    "it": "Spazio tra gli elementi",
+    "es": "Espacio entre elementos"
   },
   "margin": {
     "de": "Außenabstand",
-    "en": "Outer margin"
+    "en": "Outer margin",
+    "fr": "Marge extérieure",
+    "it": "Margine esterno",
+    "es": "Margen exterior"
   },
   "padding": {
     "de": "Innenabstand",
-    "en": "Inner padding"
+    "en": "Inner padding",
+    "fr": "Marge intérieure",
+    "it": "Spazio interno",
+    "es": "Margen interior"
   },
   "shadow": {
     "de": "Schatten",
-    "en": "Shadow"
+    "en": "Shadow",
+    "fr": "Ombre",
+    "it": "Ombra",
+    "es": "Sombra"
   },
   "none": {
     "de": "Kein",
-    "en": "None"
+    "en": "None",
+    "fr": "Aucune",
+    "it": "Nessuna",
+    "es": "Ninguna"
   },
   "soft": {
     "de": "Sanft",
-    "en": "Soft"
+    "en": "Soft",
+    "fr": "Légère",
+    "it": "Leggera",
+    "es": "Suave"
   },
   "deep": {
     "de": "Kräftig",
-    "en": "Deep"
+    "en": "Deep",
+    "fr": "Prononcée",
+    "it": "Intensa",
+    "es": "Intensa"
   },
   "header": {
     "de": "Seitenkopf",
-    "en": "Header"
+    "en": "Header",
+    "fr": "En-tête",
+    "it": "Intestazione",
+    "es": "Cabecera"
   },
   "sticky": {
     "de": "Sticky",
-    "en": "Sticky"
+    "en": "Sticky",
+    "fr": "Épinglé au défilement",
+    "it": "Ancorata allo scorrimento",
+    "es": "Fija al desplazarse"
   },
   "fixed": {
     "de": "Fixiert",
-    "en": "Fixed"
+    "en": "Fixed",
+    "fr": "Fixe",
+    "it": "Fissa",
+    "es": "Fija"
   },
   "normal": {
     "de": "Im Seitenfluss",
-    "en": "In page flow"
+    "en": "In page flow",
+    "fr": "Dans le flux de la page",
+    "it": "Nel flusso della pagina",
+    "es": "En el flujo de la página"
   },
   "side": {
     "de": "Seitenmenü",
-    "en": "Side menu"
+    "en": "Side menu",
+    "fr": "Menu latéral",
+    "it": "Menu laterale",
+    "es": "Menú lateral"
   },
   "auto": {
     "de": "Automatisch",
-    "en": "Automatic"
+    "en": "Automatic",
+    "fr": "Automatique",
+    "it": "Automatico",
+    "es": "Automático"
   },
   "expanded": {
     "de": "Ausgeklappt",
-    "en": "Expanded"
+    "en": "Expanded",
+    "fr": "Déployé",
+    "it": "Espanso",
+    "es": "Expandido"
   },
   "rail": {
     "de": "Symbolleiste",
-    "en": "Icon rail"
+    "en": "Icon rail",
+    "fr": "Barre d’icônes",
+    "it": "Barra delle icone",
+    "es": "Barra de iconos"
   },
   "drawer": {
     "de": "Schublade",
-    "en": "Drawer"
+    "en": "Drawer",
+    "fr": "Tiroir",
+    "it": "Pannello a scomparsa",
+    "es": "Panel desplegable"
   },
   "preview": {
     "de": "Live-Vorschau",
-    "en": "Live preview"
+    "en": "Live preview",
+    "fr": "Aperçu en direct",
+    "it": "Anteprima in tempo reale",
+    "es": "Vista previa en directo"
   },
   "palette": {
     "de": "Design speichern",
-    "en": "Save design"
+    "en": "Save design",
+    "fr": "Enregistrer le design",
+    "it": "Salva il design",
+    "es": "Guardar diseño"
   },
   "logoReset": {
     "de": "Logo entfernen",
-    "en": "Remove logo"
+    "en": "Remove logo",
+    "fr": "Retirer le logo",
+    "it": "Rimuovi il logo",
+    "es": "Quitar logotipo"
   },
   "rank": {
     "de": "Position",
-    "en": "Position"
+    "en": "Position",
+    "fr": "Position",
+    "it": "Posizione",
+    "es": "Posición"
   },
   "id": {
     "de": "Kennung",
-    "en": "ID"
+    "en": "ID",
+    "fr": "Identifiant",
+    "it": "ID",
+    "es": "Identificador"
   },
   "price": {
     "de": "Preis (€)",
-    "en": "Price (€)"
+    "en": "Price (€)",
+    "fr": "Prix (€)",
+    "it": "Prezzo (€)",
+    "es": "Precio (€)"
   },
   "active": {
     "de": "Im Shop sichtbar",
-    "en": "Visible in store"
+    "en": "Visible in store",
+    "fr": "Visible en boutique",
+    "it": "Visibile in negozio",
+    "es": "Visible en la tienda"
   },
   "kind": {
     "de": "Produkttyp",
-    "en": "Product type"
+    "en": "Product type",
+    "fr": "Type de produit",
+    "it": "Tipo di prodotto",
+    "es": "Tipo de producto"
   },
   "description": {
     "de": "Beschreibung",
-    "en": "Description"
+    "en": "Description",
+    "fr": "Description",
+    "it": "Descrizione",
+    "es": "Descripción"
   },
   "status": {
     "de": "Status",
-    "en": "Status"
+    "en": "Status",
+    "fr": "Statut",
+    "it": "Stato",
+    "es": "Estado"
   },
   "noResults": {
     "de": "Keine passenden Objekte gefunden.",
-    "en": "No matching objects found."
+    "en": "No matching objects found.",
+    "fr": "Aucun objet ne correspond à la recherche.",
+    "it": "Nessun oggetto corrisponde alla ricerca.",
+    "es": "No se han encontrado objetos."
   },
   "searchPrompt": {
     "de": "Objekte, Material oder Kategorie suchen",
-    "en": "Search objects, materials or categories"
+    "en": "Search objects, materials or categories",
+    "fr": "Rechercher un objet, une matière ou une catégorie",
+    "it": "Cerca oggetti, materiali o categorie",
+    "es": "Buscar objetos, materiales o categorías"
   },
   "searchGo": {
     "de": "Suchen",
-    "en": "Search"
+    "en": "Search",
+    "fr": "Rechercher",
+    "it": "Cerca",
+    "es": "Buscar"
   },
   "noAccess": {
     "de": "Dieser Bereich ist für die Shop-Verwaltung reserviert.",
-    "en": "This area is reserved for shop administrators."
+    "en": "This area is reserved for shop administrators.",
+    "fr": "Cet espace est réservé aux administrateurs de la boutique.",
+    "it": "Questa area è riservata agli amministratori del negozio.",
+    "es": "Esta sección está reservada a los administradores de la tienda."
   },
   "missing": {
     "de": "Seite nicht gefunden.",
-    "en": "Page not found."
+    "en": "Page not found.",
+    "fr": "Page introuvable.",
+    "it": "Pagina non trovata.",
+    "es": "Página no encontrada."
   },
   "loading": {
     "de": "Wird geladen …",
-    "en": "Loading…"
+    "en": "Loading…",
+    "fr": "Chargement…",
+    "it": "Caricamento…",
+    "es": "Cargando…"
   },
   "support": {
     "de": "Information",
-    "en": "Information"
+    "en": "Information",
+    "fr": "Informations",
+    "it": "Informazioni",
+    "es": "Información"
   },
   "footerLine": {
     "de": "Designobjekte für den Alltag.",
-    "en": "Design objects for everyday life."
+    "en": "Design objects for everyday life.",
+    "fr": "Des objets design pour le quotidien.",
+    "it": "Oggetti di design per ogni giorno.",
+    "es": "Objetos de diseño para el día a día."
   },
   "language": {
     "de": "Sprache",
-    "en": "Language"
+    "en": "Language",
+    "fr": "Langue",
+    "it": "Lingua",
+    "es": "Idioma"
   },
   "accountNew": {
     "de": "Shopprofil anlegen",
-    "en": "Create shop profile"
+    "en": "Create shop profile",
+    "fr": "Créer mon profil",
+    "it": "Crea il mio profilo",
+    "es": "Crear mi perfil"
   },
   "noProfile": {
     "de": "Du hast noch kein Shopprofil.",
-    "en": "You haven’t created a shop profile yet."
+    "en": "You haven’t created a shop profile yet.",
+    "fr": "Vous n’avez pas encore créé de profil.",
+    "it": "Non hai ancora creato un profilo.",
+    "es": "Todavía no has creado tu perfil."
   },
   "allDesign": {
     "de": "Gestaltung öffnen",
-    "en": "Open layout editor"
+    "en": "Open layout editor",
+    "fr": "Ouvrir l’éditeur de mise en page",
+    "it": "Apri l’editor del layout",
+    "es": "Abrir el editor de diseño"
   },
   "backAdmin": {
     "de": "Zur Verwaltung",
-    "en": "Back to admin"
+    "en": "Back to admin",
+    "fr": "Retour à l’administration",
+    "it": "Torna all’amministrazione",
+    "es": "Volver a la administración"
   },
   "checkoutSummary": {
     "de": "Bestellübersicht",
-    "en": "Order summary"
+    "en": "Order summary",
+    "fr": "Récapitulatif de la commande",
+    "it": "Riepilogo dell’ordine",
+    "es": "Resumen del pedido"
   },
   "catalogSearch": {
     "de": "Kollektion durchsuchen",
-    "en": "Search collection"
+    "en": "Search collection",
+    "fr": "Rechercher dans la collection",
+    "it": "Cerca nella collezione",
+    "es": "Buscar en la colección"
   },
   "legalDemo": {
     "de": "Angaben für diesen Demoshop",
-    "en": "Information for this demo store"
+    "en": "Information for this demo store",
+    "fr": "Informations sur la boutique de démonstration",
+    "it": "Informazioni sul negozio dimostrativo",
+    "es": "Información sobre la tienda de demostración"
   },
   "imprintBody": {
     "de": "Dies ist der Demo-Shop von Riegelwerk. Dieser Shop bietet keine Waren zum Verkauf an. Vor einem öffentlichen Verkaufsstart müssen Betreibername, ladungsfähige Anschrift und Kontaktangaben ergänzt werden.",
-    "en": "This is the Riegelwerk demo shop. This shop does not offer goods for sale. Operator identity, postal address and contact information must be supplied before a commercial launch."
+    "en": "This is the Riegelwerk demo shop. This shop does not offer goods for sale. Operator identity, postal address and contact information must be supplied before a commercial launch.",
+    "fr": "Riegelwerk présente ici une boutique de démonstration. Aucun article n’y est proposé à la vente. Les coordonnées complètes du vendeur doivent être renseignées avant toute ouverture commerciale.",
+    "it": "Questa è la vetrina dimostrativa di Riegelwerk. Non propone articoli in vendita. Prima dell’apertura al pubblico occorre indicare identità, indirizzo e recapiti del venditore.",
+    "es": "Esta es la tienda de demostración de Riegelwerk. No ofrece artículos a la venta. Antes de abrir al público deben indicarse la identidad del vendedor, su dirección y sus datos de contacto."
   },
   "termsBody": {
     "de": "Produkte und Preise sind Beispiele. Die Kasse zeigt an, ob du eine Demobestellung aufgibst oder über Stripe bezahlst. Im Demo- und Testmodus werden keine Beträge eingezogen.",
-    "en": "Product and price data are examples. Checkout shows whether you are placing a demo order or paying with Stripe. Demo and test modes do not collect money."
+    "en": "Product and price data are examples. Checkout shows whether you are placing a demo order or paying with Stripe. Demo and test modes do not collect money.",
+    "fr": "Les produits et les prix sont fournis à titre d’exemple. La caisse indique si vous passez une commande test ou si vous payez avec Stripe. Aucun montant n’est débité en mode test.",
+    "it": "Prodotti e prezzi sono esempi. Alla cassa viene indicato se stai effettuando un ordine di prova o se paghi con Stripe. In modalità di prova non viene addebitato alcun importo.",
+    "es": "Los productos y los precios son ejemplos. Al finalizar la compra se indica si realizas un pedido de prueba o pagas con Stripe. En el modo de prueba no se efectúan cobros."
   },
   "privacyBody": {
     "de": "Der Shop speichert Profil, Warenkorb und eingegebene Testbestellungen. Hochgeladene Produktbilder und Logos werden im Dateispeicher abgelegt. Bitte verwende für Testbestellungen Beispieldaten. Betreiberangaben, Fristen und Kontakt für Datenschutzanfragen sind vor einem Verkaufsstart zu ergänzen.",
-    "en": "The shop stores profiles, carts and submitted test orders. Uploaded product photos and logos are kept in file storage. Please use sample addresses for test orders. Operator details, retention periods and a privacy contact must be supplied before commercial use."
+    "en": "The shop stores profiles, carts and submitted test orders. Uploaded product photos and logos are kept in file storage. Please use sample addresses for test orders. Operator details, retention periods and a privacy contact must be supplied before commercial use.",
+    "fr": "La boutique enregistre les profils, les paniers et les commandes test. Les photos et logos importés sont conservés dans le stockage de fichiers. Utilisez des adresses fictives pour les essais. L’exploitant doit préciser ses coordonnées, les durées de conservation et le contact chargé de la confidentialité avant toute ouverture commerciale.",
+    "it": "Il negozio conserva profili, carrelli e ordini di prova. Foto e loghi caricati vengono conservati nell’archivio dei file. Usa indirizzi fittizi per gli ordini di prova. Prima dell’apertura commerciale occorre indicare il titolare, i tempi di conservazione e un contatto per la privacy.",
+    "es": "La tienda conserva perfiles, carritos y pedidos de prueba. Las fotos y los logotipos se guardan en el almacenamiento de archivos. Usa direcciones ficticias en los pedidos de prueba. Antes de la apertura comercial deben constar los datos del responsable, los plazos de conservación y un contacto de privacidad."
   },
   "q1": {
-    "de": "Kann ich hier echte Produkte bestellen?",
-    "en": "Can I buy real products here?"
+    "de": "Wie bestelle ich?",
+    "en": "How do I place an order?",
+    "fr": "Comment passer commande ?",
+    "it": "Come posso ordinare?",
+    "es": "¿Cómo puedo hacer un pedido?"
   },
   "a1": {
     "de": "Lege ein Produkt in den Warenkorb und melde dich zum Bestellen an. Die Kasse zeigt die verfügbare Zahlungsart. Bei einer Stripe-Zahlung siehst du den aktuellen Status im Kundenkonto.",
-    "en": "Add a product to your basket and sign in to place an order. Checkout shows the available payment method. For Stripe payments, you can follow the payment status in your account."
+    "en": "Add a product to your basket and sign in to place an order. Checkout shows the available payment method. For Stripe payments, you can follow the payment status in your account.",
+    "fr": "Ajoutez un article au panier et connectez-vous pour commander. La caisse indique le mode de paiement disponible. Vous pouvez suivre vos paiements Stripe dans votre compte.",
+    "it": "Aggiungi un articolo al carrello e accedi per ordinare. Alla cassa trovi il metodo di pagamento disponibile. Puoi seguire i pagamenti Stripe dal tuo account.",
+    "es": "Añade un artículo al carrito e inicia sesión para hacer el pedido. En la caja verás el método de pago disponible. Puedes consultar el estado de los pagos con Stripe en tu cuenta."
   },
   "q2": {
     "de": "Wo finde ich meine Bestellungen?",
-    "en": "Where can I find my orders?"
+    "en": "Where can I find my orders?",
+    "fr": "Où trouver mes commandes ?",
+    "it": "Dove trovo i miei ordini?",
+    "es": "¿Dónde puedo ver mis pedidos?"
   },
   "a2": {
-    "de": "Unter „Mein Konto“ findest du die Bestellungen deiner aktuellen Anmeldung. Gäste sehen ihre Bestellungen im selben Browser.",
-    "en": "Open My account to see orders for your current sign-in. Guests can view their orders in the same browser."
+    "de": "Unter „Mein Konto“ findest du deine Bestellungen.",
+    "en": "Open My account to see your orders.",
+    "fr": "Ouvrez « Mon compte » pour consulter vos commandes.",
+    "it": "Apri « Il mio account » per vedere i tuoi ordini.",
+    "es": "Abre « Mi cuenta » para ver tus pedidos."
   },
   "q3": {
     "de": "Wie ändere ich die Sprache?",
-    "en": "How do I change the language?"
+    "en": "How do I change the language?",
+    "fr": "Comment changer de langue ?",
+    "it": "Come cambio lingua?",
+    "es": "¿Cómo cambio el idioma?"
   },
   "a3": {
-    "de": "Oben im Seitenkopf kannst du zwischen Deutsch und Englisch wechseln. Dein Warenkorb bleibt erhalten.",
-    "en": "Use the language switcher in the header to choose German or English. Your cart stays with you."
+    "de": "Wähle die Sprache im Menü oben auf der Seite. Dein Warenkorb bleibt beim Wechsel erhalten.",
+    "en": "Choose a language in the menu at the top of the page. Your cart stays with you.",
+    "fr": "Choisissez la langue dans le menu en haut de page. Votre panier vous suit d’une langue à l’autre.",
+    "it": "Scegli la lingua dal menu in cima alla pagina. Il carrello viene conservato quando cambi lingua.",
+    "es": "Elige el idioma en el menú superior. Al cambiar de idioma conservas el carrito."
   },
   "q4": {
     "de": "Kann ich das Design ändern?",
-    "en": "Can I change the design?"
+    "en": "Can I change the design?",
+    "fr": "Puis-je modifier le design ?",
+    "it": "Posso modificare il design?",
+    "es": "¿Puedo cambiar el diseño?"
   },
   "a4": {
     "de": "Als Administrator kannst du im Layout-Editor Farben, Typografie, Abstände und das Logo anpassen.",
-    "en": "Admins can use the layout editor to change colours, type, spacing and the logo."
+    "en": "Admins can use the layout editor to change colours, type, spacing and the logo.",
+    "fr": "Les administrateurs peuvent modifier les couleurs, la typographie, les espacements et le logo dans l’éditeur de mise en page.",
+    "it": "Gli amministratori possono modificare colori, caratteri, spaziatura e logo nell’editor del layout.",
+    "es": "Los administradores pueden cambiar los colores, la tipografía, el espaciado y el logotipo en el editor de diseño."
   },
   "errGeneric": {
     "de": "Die Aktion konnte nicht abgeschlossen werden.",
-    "en": "This action could not be completed."
+    "en": "This action could not be completed.",
+    "fr": "Cette action n’a pas abouti.",
+    "it": "Impossibile completare l’operazione.",
+    "es": "No se ha podido completar la acción."
   },
   "errField": {
     "de": "Bitte prüfe das Feld „{field}“.",
-    "en": "Please check the {field} field."
+    "en": "Please check the {field} field.",
+    "fr": "Vérifiez le champ « {field} ».",
+    "it": "Controlla il campo «{field}».",
+    "es": "Comprueba el campo «{field}»."
   },
   "errNetwork": {
     "de": "Verbindung unterbrochen. Bitte erneut versuchen.",
-    "en": "Connection interrupted. Please try again."
+    "en": "Connection interrupted. Please try again.",
+    "fr": "Connexion interrompue. Veuillez réessayer.",
+    "it": "Connessione interrotta. Riprova.",
+    "es": "Se ha interrumpido la conexión. Inténtalo de nuevo."
   },
   "errCart": {
     "de": "Der Warenkorb oder ein Produkt wurde geändert. Bitte prüfe die aktuellen Angaben.",
-    "en": "The cart or a product changed. Please check the latest details."
+    "en": "The cart or a product changed. Please check the latest details.",
+    "fr": "Le panier ou un produit a changé. Vérifiez le récapitulatif.",
+    "it": "Il carrello o un prodotto è cambiato. Controlla il riepilogo aggiornato.",
+    "es": "El carrito o un producto ha cambiado. Revisa el resumen actualizado."
   },
   "errImage": {
     "de": "Bitte verwende ein JPEG-, PNG- oder WebP-Bild bis 2 MB.",
-    "en": "Choose a JPEG, PNG or WebP image up to 2 MB."
+    "en": "Choose a JPEG, PNG or WebP image up to 2 MB.",
+    "fr": "Choisissez une image JPEG, PNG ou WebP de 2 Mo maximum.",
+    "it": "Scegli un’immagine JPEG, PNG o WebP fino a 2 MB.",
+    "es": "Elige una imagen JPEG, PNG o WebP de hasta 2 MB."
   },
   "errLogin": {
     "de": "Bitte melde dich zuerst an.",
-    "en": "Please sign in first."
+    "en": "Please sign in first.",
+    "fr": "Connectez-vous pour continuer.",
+    "it": "Accedi per continuare.",
+    "es": "Inicia sesión para continuar."
   },
   "errEmpty": {
     "de": "Dein Warenkorb ist leer.",
-    "en": "Your cart is empty."
+    "en": "Your cart is empty.",
+    "fr": "Votre panier est vide.",
+    "it": "Il carrello è vuoto.",
+    "es": "Tu carrito está vacío."
   },
   "unavailable": {
     "de": "Nicht mehr verfügbar",
-    "en": "No longer available"
+    "en": "No longer available",
+    "fr": "Indisponible",
+    "it": "Non più disponibile",
+    "es": "Ya no está disponible"
   },
   "brandDesign": {
     "de": "Markenauftritt",
-    "en": "Brand identity"
+    "en": "Brand identity",
+    "fr": "Identité visuelle",
+    "it": "Identità visiva",
+    "es": "Identidad visual"
   },
   "goAccount": {
     "de": "Zum Konto",
-    "en": "Open account"
+    "en": "Open account",
+    "fr": "Accéder à mon compte",
+    "it": "Apri il mio account",
+    "es": "Ir a mi cuenta"
   },
   "detailsPanel": {
     "de": "Objektdetails",
-    "en": "Object details"
+    "en": "Object details",
+    "fr": "Détails de l’objet",
+    "it": "Dettagli dell’oggetto",
+    "es": "Detalles del objeto"
   },
   "skip": {
     "de": "Zum Inhalt",
-    "en": "Skip to content"
+    "en": "Skip to content",
+    "fr": "Aller au contenu",
+    "it": "Vai al contenuto",
+    "es": "Saltar al contenido"
   },
   "plus": {
     "de": "Menge erhöhen",
-    "en": "Increase quantity"
+    "en": "Increase quantity",
+    "fr": "Augmenter la quantité",
+    "it": "Aumenta la quantità",
+    "es": "Aumentar cantidad"
   },
   "minus": {
     "de": "Menge verringern",
-    "en": "Decrease quantity"
+    "en": "Decrease quantity",
+    "fr": "Diminuer la quantité",
+    "it": "Riduci la quantità",
+    "es": "Reducir cantidad"
   },
   "productName": {
     "de": "Produktname",
-    "en": "Product name"
+    "en": "Product name",
+    "fr": "Nom du produit",
+    "it": "Nome del prodotto",
+    "es": "Nombre del producto"
   },
   "files": {
     "de": "Dateien",
-    "en": "Files"
+    "en": "Files",
+    "fr": "Fichiers",
+    "it": "File",
+    "es": "Archivos"
   },
   "countryHint": {
     "de": "Testbestellung ohne Versand",
-    "en": "Test order without shipping"
+    "en": "Test order without shipping",
+    "fr": "Commande test sans expédition",
+    "it": "Ordine di prova senza spedizione",
+    "es": "Pedido de prueba sin envío"
   },
   "designMenu": {
     "de": "Ansichten",
-    "en": "Views"
+    "en": "Views",
+    "fr": "Vues",
+    "it": "Viste",
+    "es": "Vistas"
   },
   "source": {
     "de": "Framework-Quellcode",
-    "en": "Framework source"
+    "en": "Framework source",
+    "fr": "Code source du framework",
+    "it": "Codice sorgente del framework",
+    "es": "Código fuente del framework"
   },
   "fit": {
     "de": "Darstellung",
-    "en": "Display"
+    "en": "Display",
+    "fr": "Affichage",
+    "it": "Visualizzazione",
+    "es": "Visualización"
   },
   "invalidForm": {
     "de": "Bitte fülle alle Pflichtfelder gültig aus.",
-    "en": "Please fill in all required fields correctly."
+    "en": "Please fill in all required fields correctly.",
+    "fr": "Vérifiez les champs obligatoires.",
+    "it": "Compila correttamente i campi obbligatori.",
+    "es": "Rellena correctamente los campos obligatorios."
   },
   "pageNav": {
     "de": "Hauptnavigation",
-    "en": "Main navigation"
+    "en": "Main navigation",
+    "fr": "Navigation principale",
+    "it": "Navigazione principale",
+    "es": "Navegación principal"
   },
   "moreInfo": {
     "de": "Details",
-    "en": "Details"
+    "en": "Details",
+    "fr": "Détails",
+    "it": "Dettagli",
+    "es": "Detalles"
   },
   "uploadDone": {
     "de": "Bild hochgeladen. Speichern übernimmt die Änderung.",
-    "en": "Image uploaded. Save to apply the change."
+    "en": "Image uploaded. Save to apply the change.",
+    "fr": "Image importée. Enregistrez pour appliquer la modification.",
+    "it": "Immagine caricata. Salva per applicare la modifica.",
+    "es": "Imagen subida. Guarda para aplicar el cambio."
   },
   "cartChange": {
     "de": "Warenkorb aktualisiert.",
-    "en": "Cart updated."
+    "en": "Cart updated.",
+    "fr": "Panier mis à jour.",
+    "it": "Carrello aggiornato.",
+    "es": "Carrito actualizado."
   },
   "contact": {
     "de": "Kontakt",
-    "en": "Contact"
+    "en": "Contact",
+    "fr": "Contact",
+    "it": "Contatti",
+    "es": "Contacto"
   },
   "reload": {
     "de": "Neu laden",
-    "en": "Reload"
+    "en": "Reload",
+    "fr": "Actualiser",
+    "it": "Ricarica",
+    "es": "Volver a cargar"
   },
   "noMedia": {
     "de": "Kein eigenes Logo",
-    "en": "No custom logo"
+    "en": "No custom logo",
+    "fr": "Aucun logo personnalisé",
+    "it": "Nessun logo personalizzato",
+    "es": "Sin logotipo personalizado"
   },
   "mobileLang": {
-    "de": "English",
-    "en": "Deutsch"
+    "de": "Sprache wählen",
+    "en": "Choose a language",
+    "fr": "Choisir la langue",
+    "it": "Scegli la lingua",
+    "es": "Elegir idioma"
   },
   "book": {
     "de": "Über diese Kollektion",
-    "en": "About the collection"
+    "en": "About the collection",
+    "fr": "À propos de la collection",
+    "it": "La collezione",
+    "es": "Acerca de la colección"
   },
   "footer": {
     "de": "Fußbereich",
-    "en": "Footer"
+    "en": "Footer",
+    "fr": "Pied de page",
+    "it": "Piè di pagina",
+    "es": "Pie de página"
   },
   "catalogExport": {
     "de": "Katalog als ZIP exportieren",
-    "en": "Export catalogue as ZIP"
+    "en": "Export catalogue as ZIP",
+    "fr": "Exporter le catalogue en ZIP",
+    "it": "Esporta il catalogo in ZIP",
+    "es": "Exportar el catálogo como ZIP"
   },
   "archiveReady": {
     "de": "ZIP herunterladen",
-    "en": "Download ZIP"
+    "en": "Download ZIP",
+    "fr": "Télécharger le ZIP",
+    "it": "Scarica lo ZIP",
+    "es": "Descargar ZIP"
   },
   "workingExport": {
     "de": "Katalog wird exportiert …",
-    "en": "Exporting catalogue…"
+    "en": "Exporting catalogue…",
+    "fr": "Exportation du catalogue…",
+    "it": "Esportazione del catalogo…",
+    "es": "Exportando catálogo…"
   },
   "jobFailed": {
     "de": "Export fehlgeschlagen. Bitte erneut versuchen.",
-    "en": "Export failed. Please try again."
+    "en": "Export failed. Please try again.",
+    "fr": "Échec de l’exportation. Veuillez réessayer.",
+    "it": "Esportazione non riuscita. Riprova.",
+    "es": "No se ha podido exportar. Inténtalo de nuevo."
   },
   "jobPending": {
     "de": "Der Export läuft weiter. Status erneut prüfen.",
-    "en": "The export is still running. Check its status again."
+    "en": "The export is still running. Check its status again.",
+    "fr": "L’exportation est en cours. Vérifiez son état dans un instant.",
+    "it": "Esportazione in corso. Controlla lo stato tra poco.",
+    "es": "La exportación sigue en curso. Consulta su estado en un momento."
   },
   "password": {
     "de": "Passwort",
-    "en": "Password"
+    "en": "Password",
+    "fr": "Mot de passe",
+    "it": "Password",
+    "es": "Contraseña"
   },
   "badCredentials": {
     "de": "E-Mail oder Passwort ist falsch.",
-    "en": "Email or password is incorrect."
+    "en": "Email or password is incorrect.",
+    "fr": "Adresse e-mail ou mot de passe incorrect.",
+    "it": "Email o password errata.",
+    "es": "El correo o la contraseña son incorrectos."
   },
   "accountExists": {
     "de": "Konto konnte nicht angelegt werden.",
-    "en": "Could not create the account."
+    "en": "Could not create the account.",
+    "fr": "Impossible de créer le compte.",
+    "it": "Impossibile creare l’account.",
+    "es": "No se ha podido crear la cuenta."
   },
   "tryLater": {
     "de": "Bitte versuche es später erneut.",
-    "en": "Please try again later."
+    "en": "Please try again later.",
+    "fr": "Réessayez plus tard.",
+    "it": "Riprova più tardi.",
+    "es": "Inténtalo más tarde."
   },
   "reference": {
     "en": "Reference",
-    "de": "Referenz"
+    "de": "Referenz",
+    "fr": "Référence",
+    "it": "Riferimento",
+    "es": "Referencia"
   },
   "checkoutLogin": {
     "en": "Sign in or create an account to place your order. Your basket will be saved.",
-    "de": "Melde dich an oder erstelle ein Konto, um zu bestellen. Dein Warenkorb bleibt erhalten."
+    "de": "Melde dich an oder erstelle ein Konto, um zu bestellen. Dein Warenkorb bleibt erhalten.",
+    "fr": "Connectez-vous ou créez un compte pour commander. Votre panier sera conservé.",
+    "it": "Accedi o crea un account per ordinare. Il carrello verrà conservato.",
+    "es": "Inicia sesión o crea una cuenta para hacer el pedido. Tu carrito se conservará."
   },
   "components": {
     "de": "Komponenten",
-    "en": "Components"
+    "en": "Components",
+    "fr": "Composants",
+    "it": "Componenti",
+    "es": "Componentes"
   },
   "cards": {
     "de": "Karten",
-    "en": "Cards"
+    "en": "Cards",
+    "fr": "Cartes",
+    "it": "Schede",
+    "es": "Tarjetas"
   },
   "tableView": {
     "de": "Tabelle",
-    "en": "Table"
+    "en": "Table",
+    "fr": "Tableau",
+    "it": "Tabella",
+    "es": "Tabla"
   },
   "passkey": {
     "en": "Passkey",
-    "de": "Passkey"
+    "de": "Passkey",
+    "fr": "Clé d’accès",
+    "it": "Passkey",
+    "es": "Clave de acceso"
   },
   "invoicePdf": {
     "de": "Rechnung als PDF",
-    "en": "Download invoice PDF"
+    "en": "Download invoice PDF",
+    "fr": "Télécharger la facture PDF",
+    "it": "Scarica la fattura PDF",
+    "es": "Descargar factura en PDF"
   },
   "emailInvoice": {
     "de": "Rechnung per E-Mail",
-    "en": "Email invoice"
+    "en": "Email invoice",
+    "fr": "Envoyer la facture par e-mail",
+    "it": "Invia la fattura via email",
+    "es": "Enviar factura por correo"
   },
   "emailQueued": {
     "de": "Versand eingereiht.",
-    "en": "Email queued."
+    "en": "Email queued.",
+    "fr": "Envoi de l’e-mail programmé.",
+    "it": "Email in coda per l’invio.",
+    "es": "Correo en cola para su envío."
   },
   "addPasskey": {
     "de": "Passkey hinzufügen",
-    "en": "Add passkey"
+    "en": "Add passkey",
+    "fr": "Ajouter une clé d’accès",
+    "it": "Aggiungi una passkey",
+    "es": "Añadir una clave de acceso"
   },
   "passkeyConfirm": {
     "de": "Bestätige die Anmeldung mit deinem Passkey.",
-    "en": "Confirm sign-in with your passkey."
+    "en": "Confirm sign-in with your passkey.",
+    "fr": "Confirmez votre connexion avec votre clé d’accès.",
+    "it": "Conferma l’accesso con la tua passkey.",
+    "es": "Confirma el inicio de sesión con tu clave de acceso."
   },
   "passkeyDone": {
     "de": "Bestätigt. Kehre zum anfragenden Client zurück.",
-    "en": "Confirmed. Return to the client that requested sign-in."
+    "en": "Confirmed. Return to the client that requested sign-in.",
+    "fr": "Connexion confirmée. Revenez au client à l’origine de la demande.",
+    "it": "Accesso confermato. Torna al client che lo ha richiesto.",
+    "es": "Inicio de sesión confirmado. Vuelve al cliente que lo ha solicitado."
   },
   "confirm": {
     "de": "Bestätigen",
-    "en": "Confirm"
+    "en": "Confirm",
+    "fr": "Confirmer",
+    "it": "Conferma",
+    "es": "Confirmar"
   },
   "mailUnverified": {
     "de": "Für den Rechnungsversand muss deine E-Mail-Adresse bestätigt sein. Deine Rechnung kannst du als PDF herunterladen.",
-    "en": "Invoice emails require a confirmed email address. You can download your invoice as a PDF."
+    "en": "Invoice emails require a confirmed email address. You can download your invoice as a PDF.",
+    "fr": "L’envoi de factures nécessite une adresse e-mail confirmée. Vous pouvez télécharger la facture au format PDF.",
+    "it": "Per ricevere le fatture via email occorre un indirizzo verificato. Puoi scaricare la fattura in PDF.",
+    "es": "Para recibir facturas por correo necesitas una dirección verificada. Puedes descargar la factura en PDF."
   },
   "mailUnavailable": {
     "de": "E-Mail-Versand ist derzeit nicht verfügbar. Das PDF kannst du herunterladen.",
-    "en": "Email is currently unavailable. You can download the PDF."
+    "en": "Email is currently unavailable. You can download the PDF.",
+    "fr": "L’envoi d’e-mails est indisponible pour le moment. Vous pouvez télécharger le PDF.",
+    "it": "L’invio di email non è disponibile al momento. Puoi scaricare il PDF.",
+    "es": "El envío de correo no está disponible en este momento. Puedes descargar el PDF."
   },
   "securityFailure": {
     "de": "Die Bestätigung ist fehlgeschlagen oder abgelaufen. Bitte melde dich erneut an.",
-    "en": "Confirmation failed or expired. Please sign in again."
+    "en": "Confirmation failed or expired. Please sign in again.",
+    "fr": "La confirmation a échoué ou a expiré. Reconnectez-vous.",
+    "it": "La conferma non è riuscita o è scaduta. Accedi di nuovo.",
+    "es": "La confirmación ha fallado o ha caducado. Vuelve a iniciar sesión."
   },
   "featureUnavailable": {
     "de": "Diese Funktion ist derzeit nicht verfügbar.",
-    "en": "This feature is currently unavailable."
+    "en": "This feature is currently unavailable.",
+    "fr": "Cette fonction est indisponible pour le moment.",
+    "it": "Questa funzione non è disponibile al momento.",
+    "es": "Esta función no está disponible en este momento."
   },
   "mediaFormat": {
     "de": "Die Aufnahme konnte nicht verarbeitet werden.",
-    "en": "The recording could not be processed."
+    "en": "The recording could not be processed.",
+    "fr": "Impossible de traiter l’enregistrement.",
+    "it": "Impossibile elaborare la registrazione.",
+    "es": "No se ha podido procesar la grabación."
   },
   "recordingLimit": {
     "de": "Das Aufnahmelimit ist erreicht.",
-    "en": "The recording limit has been reached."
+    "en": "The recording limit has been reached.",
+    "fr": "La limite d’enregistrement a été atteinte.",
+    "it": "È stato raggiunto il limite per le registrazioni.",
+    "es": "Se ha alcanzado el límite de grabaciones."
   },
   "developers": {
     "de": "Entwickler",
-    "en": "Developers"
+    "en": "Developers",
+    "fr": "Développeurs",
+    "it": "Sviluppatori",
+    "es": "Desarrolladores"
   },
   "developerIntro": {
     "de": "Mit der HTTP-API und MCP greifen Anwendungen und KI-Clients auf dieselben Shop-Aktionen des nativen Riegelwerk-Servers zu.",
-    "en": "Applications and AI clients can invoke the same shop actions on the native Riegelwerk server through HTTP or MCP."
+    "en": "Applications and AI clients can invoke the same shop actions on the native Riegelwerk server through HTTP or MCP.",
+    "fr": "Les applications et les clients d’IA utilisent les mêmes actions de la boutique sur le serveur natif Riegelwerk, via HTTP ou MCP.",
+    "it": "Le applicazioni e i client di IA possono richiamare le stesse azioni del negozio sul server nativo Riegelwerk tramite HTTP o MCP.",
+    "es": "Las aplicaciones y los clientes de IA pueden invocar las mismas acciones de la tienda en el servidor nativo de Riegelwerk mediante HTTP o MCP."
   },
   "apiGuide": {
     "de": "HTTP-API-Dokumentation",
-    "en": "HTTP API documentation"
+    "en": "HTTP API documentation",
+    "fr": "Documentation de l’API HTTP",
+    "it": "Documentazione API HTTP",
+    "es": "Documentación de la API HTTP"
   },
   "mcpGuide": {
     "de": "MCP-Dokumentation",
-    "en": "MCP documentation"
+    "en": "MCP documentation",
+    "fr": "Documentation MCP",
+    "it": "Documentazione MCP",
+    "es": "Documentación de MCP"
   },
   "apiHow": {
     "de": "Lies den Aktionskatalog mit GET. Um Produkte aufzulisten, sende ein leeres JSON-Objekt mit POST.",
-    "en": "Read the action catalog with GET. To list products, POST an empty JSON object."
+    "en": "Read the action catalog with GET. To list products, POST an empty JSON object.",
+    "fr": "Consultez le catalogue des actions avec GET. Pour lister les produits, envoyez un objet JSON vide avec POST.",
+    "it": "Leggi il catalogo delle azioni con GET. Per elencare i prodotti, invia un oggetto JSON vuoto con POST.",
+    "es": "Consulta el catálogo de acciones con GET. Para listar productos, envía un objeto JSON vacío con POST."
   },
   "mcpHow": {
     "de": "Verbinde einen MCP-Client mit dem Endpunkt. Nach der Initialisierung zeigt tools/list die verfügbaren Werkzeuge. Mit tools/call rufst du eines auf.",
-    "en": "Connect an MCP client to the endpoint. After initialization, tools/list returns the available tools and tools/call invokes one."
+    "en": "Connect an MCP client to the endpoint. After initialization, tools/list returns the available tools and tools/call invokes one.",
+    "fr": "Connectez un client MCP au point d’accès. Après l’initialisation, tools/list liste les outils et tools/call en exécute un.",
+    "it": "Collega un client MCP all’endpoint. Dopo l’inizializzazione, tools/list elenca gli strumenti e tools/call ne esegue uno.",
+    "es": "Conecta un cliente MCP al punto de acceso. Tras la inicialización, tools/list enumera las herramientas y tools/call ejecuta una de ellas."
   },
   "actionCatalog": {
     "de": "Aktionskatalog öffnen",
-    "en": "Open action catalog"
-  },
-  "insideShop": {
-    "de": "Wie dieser Shop funktioniert",
-    "en": "How this shop works"
-  },
-  "frameworkWhy": {
-    "de": "Riegelwerk ist eine kleine Sprache für Webanwendungen. Die Idee dahinter: Ein Shop beschreibt seinen Ablauf einmal in einer lesbaren .rgl-Datei. Oberfläche, HTTP-API und MCP können im nativen Server dieselbe Aktion auslösen.",
-    "en": "Riegelwerk is a small language for web applications. A shop defines a workflow once in a readable .rgl file. On the native server, the storefront, HTTP API and MCP can invoke the same action."
-  },
-  "frameworkClick": {
-    "de": "Ein Klick in den Warenkorb",
-    "en": "What happens when you add an item"
-  },
-  "frameworkTrace": {
-    "de": "Die Shop-Oberfläche sendet Artikel und Menge. Die .rgl-Methode prüft die Eingabe, lässt die Laufzeit den Warenkorb speichern und gibt dem Browser den neuen Zählerstand. Diese Zeile stammt aus der Methode:",
-    "en": "The storefront sends the item and quantity. The .rgl method validates the input, asks the runtime to save the basket and tells the browser the new item count. This line comes from that method:"
-  },
-  "runNative": {
-    "de": "Hier liefert der C++-Server die Seite und führt die .rgl-Dateien direkt aus. Für den Betrieb braucht er keinen Node-Prozess.",
-    "en": "Here the C++ server serves the page and executes the .rgl files directly. The running shop does not require a Node process."
-  },
-  "runHosted": {
-    "de": "Diese gehostete Demo führt die Shop-Regeln mit dem Worker-Adapter aus. Beim Selbsthosting übernimmt der native C++-Server die Ausführung der .rgl-Dateien.",
-    "en": "This hosted demo runs the shop rules through the Worker adapter. In the self-hosted edition the native C++ server executes the .rgl files."
-  },
-  "sourceShop": {
-    "de": "Shop-Code ansehen (.rgl)",
-    "en": "View the shop code (.rgl)"
-  },
-  "sourceViews": {
-    "de": "Code dieser Seite (.rgl)",
-    "en": "This page’s source (.rgl)"
-  },
-  "tryItem": {
-    "de": "Am Produkt ausprobieren",
-    "en": "Try it on a product"
+    "en": "Open action catalog",
+    "fr": "Ouvrir le catalogue des actions",
+    "it": "Apri il catalogo delle azioni",
+    "es": "Abrir el catálogo de acciones"
   },
   "inspector": {
     "de": "Element-Inspektor",
-    "en": "Element inspector"
+    "en": "Element inspector",
+    "fr": "Inspecteur d’éléments",
+    "it": "Ispettore elementi",
+    "es": "Inspector de elementos"
   },
   "inspectStart": {
     "de": "Element auswählen",
-    "en": "Inspect an element"
+    "en": "Inspect an element",
+    "fr": "Inspecter un élément",
+    "it": "Ispeziona un elemento",
+    "es": "Inspeccionar un elemento"
   },
   "inspectHint": {
     "de": "Ein markiertes Shop-Element auswählen.",
-    "en": "Select an outlined shop element."
+    "en": "Select an outlined shop element.",
+    "fr": "Sélectionnez un élément encadré dans la boutique.",
+    "it": "Seleziona un elemento evidenziato nel negozio.",
+    "es": "Selecciona un elemento resaltado en la tienda."
   },
   "inspectStop": {
     "de": "Auswahl beenden",
-    "en": "Stop picking"
+    "en": "Stop picking",
+    "fr": "Arrêter la sélection",
+    "it": "Termina la selezione",
+    "es": "Finalizar selección"
   },
   "inspectLanguage": {
     "de": "Sprache des Textfelds",
-    "en": "Translation language"
+    "en": "Translation language",
+    "fr": "Langue de traduction",
+    "it": "Lingua di traduzione",
+    "es": "Idioma de traducción"
   },
   "inspectText": {
     "de": "Textfeld",
-    "en": "Translation field"
+    "en": "Translation field",
+    "fr": "Champ de traduction",
+    "it": "Campo di traduzione",
+    "es": "Campo de traducción"
   },
   "inspectLogic": {
     "de": "RGL-Methode",
-    "en": "RGL method"
+    "en": "RGL method",
+    "fr": "Méthode RGL",
+    "it": "Metodo RGL",
+    "es": "Método RGL"
   },
   "inspectContext": {
     "de": "Quellkontext",
-    "en": "Source context"
+    "en": "Source context",
+    "fr": "Contexte du code",
+    "it": "Contesto del codice",
+    "es": "Contexto del código"
   },
   "copyContext": {
     "de": "Kontext kopieren",
-    "en": "Copy context"
+    "en": "Copy context",
+    "fr": "Copier le contexte",
+    "it": "Copia il contesto",
+    "es": "Copiar contexto"
   },
   "inspectorCopied": {
     "de": "Kontext kopiert.",
-    "en": "Context copied."
+    "en": "Context copied.",
+    "fr": "Contexte copié.",
+    "it": "Contesto copiato.",
+    "es": "Contexto copiado."
   },
   "inspectorCopyHint": {
     "de": "Text markiert. Jetzt kopieren.",
-    "en": "Text selected. Copy it now."
+    "en": "Text selected. Copy it now.",
+    "fr": "Texte sélectionné. Vous pouvez le copier.",
+    "it": "Testo selezionato. Ora puoi copiarlo.",
+    "es": "Texto seleccionado. Ya puedes copiarlo."
   },
   "inspectorAbout": {
-    "de": "Wähle im Shop ein markiertes Element. Du erhältst sein einzelnes deutsches oder englisches Textfeld oder die zuständige .rgl-Methode. Über MCP stehen element.list und element.inspect bereit.",
-    "en": "Pick an outlined element in the shop to get its German or English translation field or its Riegelwerk method. MCP exposes element.list and element.inspect."
+    "de": "Wähle ein umrandetes Element, um das Übersetzungsfeld in seiner Sprache oder die Riegelwerk-Methode zu sehen. MCP stellt element.list und element.inspect bereit.",
+    "en": "Select an outlined element to see its translation in the chosen language or its Riegelwerk method. MCP exposes element.list and element.inspect.",
+    "fr": "Choisissez un élément encadré pour voir son champ de traduction dans la langue choisie ou sa méthode Riegelwerk. MCP fournit element.list et element.inspect.",
+    "it": "Seleziona un elemento evidenziato per vedere il relativo campo di traduzione nella lingua scelta o il suo metodo Riegelwerk. MCP espone element.list ed element.inspect.",
+    "es": "Selecciona un elemento resaltado para ver su campo de traducción en el idioma elegido o su método de Riegelwerk. MCP ofrece element.list y element.inspect."
   },
   "dashMetrics": {
     "de": "Kennzahlen",
-    "en": "Key figures"
+    "en": "Key figures",
+    "fr": "Chiffres clés",
+    "it": "Indicatori principali",
+    "es": "Indicadores clave"
   },
   "dashRevenue": {
     "de": "Bestellwert gesamt",
-    "en": "Order value"
+    "en": "Order value",
+    "fr": "Valeur des commandes",
+    "it": "Valore degli ordini",
+    "es": "Importe de los pedidos"
   },
   "dashBuyers": {
     "de": "Käufer",
-    "en": "Buyers"
+    "en": "Buyers",
+    "fr": "Acheteurs",
+    "it": "Acquirenti",
+    "es": "Compradores"
   },
   "dashAverage": {
     "de": "Ø Bestellwert",
-    "en": "Average order value"
+    "en": "Average order value",
+    "fr": "Panier moyen",
+    "it": "Valore medio dell’ordine",
+    "es": "Importe medio por pedido"
   },
   "dashTrend": {
     "de": "Umsatzverlauf",
-    "en": "Sales over time"
+    "en": "Sales over time",
+    "fr": "Évolution des ventes",
+    "it": "Andamento delle vendite",
+    "es": "Evolución de ventas"
   },
   "dashStatusChart": {
     "de": "Bestellstatus",
-    "en": "Order status"
+    "en": "Order status",
+    "fr": "État des commandes",
+    "it": "Stato degli ordini",
+    "es": "Estado de los pedidos"
   },
   "dashCustomers": {
     "de": "Kunden",
-    "en": "Customers"
+    "en": "Customers",
+    "fr": "Clients",
+    "it": "Clienti",
+    "es": "Clientes"
   },
   "dashCustomer": {
     "de": "Kunde",
-    "en": "Customer"
+    "en": "Customer",
+    "fr": "Client",
+    "it": "Cliente",
+    "es": "Cliente"
   },
   "dashFilters": {
     "de": "Bestellungen filtern",
-    "en": "Filter orders"
+    "en": "Filter orders",
+    "fr": "Filtrer les commandes",
+    "it": "Filtra gli ordini",
+    "es": "Filtrar pedidos"
   },
   "dashAllStatus": {
     "de": "Alle Status",
-    "en": "All statuses"
+    "en": "All statuses",
+    "fr": "Tous les statuts",
+    "it": "Tutti gli stati",
+    "es": "Todos los estados"
   },
   "dashFrom": {
     "de": "Von",
-    "en": "From"
+    "en": "From",
+    "fr": "Du",
+    "it": "Dal",
+    "es": "Desde"
   },
   "dashTo": {
     "de": "Bis",
-    "en": "To"
+    "en": "To",
+    "fr": "Au",
+    "it": "Al",
+    "es": "Hasta"
   },
   "dashOrderSearch": {
     "de": "Bestellung suchen",
-    "en": "Find an order"
+    "en": "Find an order",
+    "fr": "Rechercher une commande",
+    "it": "Cerca un ordine",
+    "es": "Buscar pedido"
   },
   "dashOrderHint": {
     "de": "Bestellnummer, Kunde oder E-Mail",
-    "en": "Order number, customer or email"
+    "en": "Order number, customer or email",
+    "fr": "Numéro de commande, client ou e-mail",
+    "it": "Numero d’ordine, cliente o email",
+    "es": "Número de pedido, cliente o correo"
   },
   "dashApply": {
     "de": "Anwenden",
-    "en": "Apply"
+    "en": "Apply",
+    "fr": "Appliquer",
+    "it": "Applica",
+    "es": "Aplicar"
   },
   "dashClear": {
     "de": "Filter löschen",
-    "en": "Clear filters"
+    "en": "Clear filters",
+    "fr": "Effacer les filtres",
+    "it": "Cancella filtri",
+    "es": "Borrar filtros"
   },
   "dashSearchCustomers": {
     "de": "Kunden suchen",
-    "en": "Find customers"
+    "en": "Find customers",
+    "fr": "Rechercher des clients",
+    "it": "Cerca clienti",
+    "es": "Buscar clientes"
   },
   "dashCustomerHint": {
     "de": "Name, E-Mail oder Kunden-ID",
-    "en": "Name, email or customer ID"
+    "en": "Name, email or customer ID",
+    "fr": "Nom, e-mail ou identifiant client",
+    "it": "Nome, email o ID cliente",
+    "es": "Nombre, correo o identificador de cliente"
   },
   "dashOrderId": {
     "de": "Bestellnummer",
-    "en": "Order number"
+    "en": "Order number",
+    "fr": "Numéro de commande",
+    "it": "Numero d’ordine",
+    "es": "Número de pedido"
   },
   "dashNoOrders": {
     "de": "Keine Bestellungen für diese Auswahl.",
-    "en": "No orders match this selection."
+    "en": "No orders match this selection.",
+    "fr": "Aucune commande ne correspond à cette sélection.",
+    "it": "Nessun ordine corrisponde ai filtri.",
+    "es": "No hay pedidos que coincidan con los filtros."
   },
   "dashNoCustomers": {
     "de": "Keine passenden Kunden gefunden.",
-    "en": "No matching customers."
+    "en": "No matching customers.",
+    "fr": "Aucun client correspondant.",
+    "it": "Nessun cliente corrispondente.",
+    "es": "No se han encontrado clientes."
   },
   "dashEmptyTrend": {
     "de": "Für diese Auswahl liegen keine Bestellungen vor.",
-    "en": "There are no orders for this selection."
+    "en": "There are no orders for this selection.",
+    "fr": "Aucune commande pour cette sélection.",
+    "it": "Non ci sono ordini per questa selezione.",
+    "es": "No hay pedidos para esta selección."
   },
   "dashUnitDay": {
     "de": "Pro Tag",
-    "en": "Per day"
+    "en": "Per day",
+    "fr": "Par jour",
+    "it": "Al giorno",
+    "es": "Por día"
   },
   "dashUnitDays": {
     "de": "Je {periods} Tage",
-    "en": "Per {periods} days"
+    "en": "Per {periods} days",
+    "fr": "Tous les {periods} jours",
+    "it": "Ogni {periods} giorni",
+    "es": "Cada {periods} días"
   },
   "dashChartData": {
     "de": "Diagrammdaten anzeigen",
-    "en": "View chart data"
+    "en": "View chart data",
+    "fr": "Voir les données du graphique",
+    "it": "Mostra dati del grafico",
+    "es": "Ver los datos del gráfico"
   },
   "dashCount": {
     "de": "{from}–{to} von {total}",
-    "en": "{from}–{to} of {total}"
+    "en": "{from}–{to} of {total}",
+    "fr": "De {from} à {to} sur {total}",
+    "it": "Da {from} a {to} di {total}",
+    "es": "Del {from} al {to} de {total}"
   },
   "dashPrev": {
     "de": "Zurück",
-    "en": "Previous"
+    "en": "Previous",
+    "fr": "Précédent",
+    "it": "Indietro",
+    "es": "Anterior"
   },
   "dashNext": {
     "de": "Weiter",
-    "en": "Next"
+    "en": "Next",
+    "fr": "Suivant",
+    "it": "Avanti",
+    "es": "Siguiente"
   },
   "dashOrderDetail": {
     "de": "Bestelldetails",
-    "en": "Order details"
+    "en": "Order details",
+    "fr": "Détails de la commande",
+    "it": "Dettagli dell’ordine",
+    "es": "Detalles del pedido"
   },
   "dashCustomerDetail": {
     "de": "Kundendetails",
-    "en": "Customer details"
+    "en": "Customer details",
+    "fr": "Fiche client",
+    "it": "Dettagli del cliente",
+    "es": "Ficha del cliente"
   },
   "dashCustomerId": {
     "de": "Kunden-ID",
-    "en": "Customer ID"
+    "en": "Customer ID",
+    "fr": "Identifiant client",
+    "it": "ID cliente",
+    "es": "Identificador de cliente"
   },
   "dashOrderedAt": {
     "de": "Bestellt am",
-    "en": "Ordered on"
+    "en": "Ordered on",
+    "fr": "Date de la commande",
+    "it": "Data dell’ordine",
+    "es": "Fecha del pedido"
   },
   "dashAddress": {
     "de": "Lieferadresse",
-    "en": "Shipping address"
+    "en": "Shipping address",
+    "fr": "Adresse de livraison",
+    "it": "Indirizzo di spedizione",
+    "es": "Dirección de envío"
   },
   "dashItems": {
     "de": "Bestellpositionen",
-    "en": "Order items"
+    "en": "Order items",
+    "fr": "Articles commandés",
+    "it": "Articoli ordinati",
+    "es": "Artículos del pedido"
   },
   "dashUnitPrice": {
     "de": "Stückpreis",
-    "en": "Unit price"
+    "en": "Unit price",
+    "fr": "Prix unitaire",
+    "it": "Prezzo unitario",
+    "es": "Precio unitario"
   },
   "dashOpenCustomer": {
     "de": "Kundenkonto ansehen",
-    "en": "View customer"
+    "en": "View customer",
+    "fr": "Voir le client",
+    "it": "Apri scheda cliente",
+    "es": "Ver cliente"
   },
   "dashRecent": {
     "de": "Letzte Bestellungen",
-    "en": "Recent orders"
+    "en": "Recent orders",
+    "fr": "Commandes récentes",
+    "it": "Ordini recenti",
+    "es": "Pedidos recientes"
   },
   "dashAllOrders": {
     "de": "Alle Bestellungen ansehen",
-    "en": "View all orders"
+    "en": "View all orders",
+    "fr": "Voir toutes les commandes",
+    "it": "Vedi tutti gli ordini",
+    "es": "Ver todos los pedidos"
   },
   "dashNoItems": {
     "de": "Keine Positionen vorhanden.",
-    "en": "No line items."
+    "en": "No line items.",
+    "fr": "Aucun article.",
+    "it": "Nessun articolo.",
+    "es": "No hay artículos."
   },
   "dashDays": {
     "de": "Zeitraum",
-    "en": "Period"
+    "en": "Period",
+    "fr": "Période",
+    "it": "Periodo",
+    "es": "Período"
   },
   "dashReceiptAmount": {
     "de": "Bestellwert",
-    "en": "Order value"
+    "en": "Order value",
+    "fr": "Valeur de la commande",
+    "it": "Importo dell’ordine",
+    "es": "Importe del pedido"
   },
   "dashTableContact": {
     "de": "Kundenkonto",
-    "en": "Customer"
+    "en": "Customer",
+    "fr": "Client",
+    "it": "Cliente",
+    "es": "Cliente"
   },
   "dashOrderNav": {
     "de": "Bestellliste",
-    "en": "Order list"
+    "en": "Order list",
+    "fr": "Liste des commandes",
+    "it": "Elenco ordini",
+    "es": "Lista de pedidos"
   },
   "dashCustomersNav": {
     "de": "Kundenliste",
-    "en": "Customer list"
+    "en": "Customer list",
+    "fr": "Liste des clients",
+    "it": "Elenco clienti",
+    "es": "Lista de clientes"
   },
   "dashUnitMonth": {
     "de": "Pro Monat",
-    "en": "Per month"
+    "en": "Per month",
+    "fr": "Par mois",
+    "it": "Al mese",
+    "es": "Por mes"
   },
   "dashUnitMonths": {
     "de": "Je {periods} Monate",
-    "en": "Per {periods} months"
+    "en": "Per {periods} months",
+    "fr": "Tous les {periods} mois",
+    "it": "Ogni {periods} mesi",
+    "es": "Cada {periods} meses"
   },
   "adminProductList": {
     "de": "Produktverwaltung",
-    "en": "Product management"
+    "en": "Product management",
+    "fr": "Gestion des produits",
+    "it": "Gestione prodotti",
+    "es": "Gestión de productos"
   },
   "adminProductSearch": {
     "de": "Produkte durchsuchen",
-    "en": "Search products"
+    "en": "Search products",
+    "fr": "Rechercher des produits",
+    "it": "Cerca prodotti",
+    "es": "Buscar productos"
   },
   "emptyProducts": {
     "de": "Keine passenden Produkte",
-    "en": "No matching products"
+    "en": "No matching products",
+    "fr": "Aucun produit correspondant",
+    "it": "Nessun prodotto corrispondente",
+    "es": "No se han encontrado productos"
   },
   "dashRetry": {
     "de": "Erneut laden",
-    "en": "Retry"
+    "en": "Retry",
+    "fr": "Réessayer",
+    "it": "Riprova",
+    "es": "Reintentar"
   },
   "dashDateRange": {
     "de": "Das Enddatum muss am oder nach dem Startdatum liegen.",
-    "en": "The end date must be on or after the start date."
+    "en": "The end date must be on or after the start date.",
+    "fr": "La date de fin doit être égale ou postérieure à la date de début.",
+    "it": "La data finale deve coincidere o essere successiva a quella iniziale.",
+    "es": "La fecha final debe ser igual o posterior a la inicial."
   },
   "seoCatalog": {
     "de": "Entdecke Leuchten, Keramik und Designobjekte der Studiokollektion. Vergleiche Materialien und Preise und wähle deine Favoriten.",
-    "en": "Explore lighting, ceramics and design objects in the studio collection. Compare materials and prices and find your favourites."
+    "en": "Explore lighting, ceramics and design objects in the studio collection. Compare materials and prices and find your favourites.",
+    "fr": "Découvrez les luminaires, céramiques et objets design de la collection du studio. Comparez les matières et les prix et repérez vos favoris.",
+    "it": "Scopri luci, ceramiche e oggetti di design della collezione dello studio. Confronta materiali e prezzi e trova i tuoi preferiti.",
+    "es": "Descubre las lámparas, la cerámica y los objetos de diseño de la colección del estudio. Compara materiales y precios y encuentra tus favoritos."
   },
   "seoCategories": {
     "de": "Entdecke die Studiokollektion nach Kategorien. Finde Leuchten, Tischobjekte und Design für Wohnraum und Schreibtisch.",
-    "en": "Browse the studio collection by category. Find lighting, tableware and design objects for the home and desk."
+    "en": "Browse the studio collection by category. Find lighting, tableware and design objects for the home and desk.",
+    "fr": "Explorez les catégories de la collection du studio. Découvrez les luminaires, les arts de la table et les objets design pour la maison et le bureau.",
+    "it": "Sfoglia la collezione dello studio per categoria. Scopri illuminazione, articoli per la tavola e oggetti di design per la casa e la scrivania.",
+    "es": "Explora la colección del estudio por categorías. Descubre iluminación, menaje y objetos de diseño para el hogar y el escritorio."
   },
   "seoCategory": {
     "de": "Entdecke die Designobjekte der Kategorie {category} mit Bildern, Materialien und Preisen.",
-    "en": "Browse the {category} collection with product images, materials and prices."
+    "en": "Browse the {category} collection with product images, materials and prices.",
+    "fr": "Découvrez la collection « {category} » en images, avec les matières et les prix.",
+    "it": "Esplora la collezione «{category}» con immagini, materiali e prezzi.",
+    "es": "Descubre la colección «{category}» con fotos, materiales y precios."
   },
   "seoFaq": {
     "de": "Antworten auf häufige Fragen zu Produkten, Warenkorb, Bestellungen und Benutzerkonto im Designshop.",
-    "en": "Find answers to common questions about products, the basket, orders and your shop account."
+    "en": "Find answers to common questions about products, the basket, orders and your shop account.",
+    "fr": "Trouvez des réponses sur les produits, le panier, les commandes et votre compte.",
+    "it": "Trova le risposte alle domande su prodotti, carrello, ordini e account.",
+    "es": "Encuentra respuestas sobre los productos, el carrito, los pedidos y tu cuenta."
   },
   "seoPage": {
     "de": "Seite {page}",
-    "en": "Page {page}"
+    "en": "Page {page}",
+    "fr": "Page {page}",
+    "it": "Pagina {page}",
+    "es": "Página {page}"
   },
   "stripeOrderReceived": {
     "de": "Bestellung eingegangen",
-    "en": "Order received"
+    "en": "Order received",
+    "fr": "Commande reçue",
+    "it": "Ordine ricevuto",
+    "es": "Pedido recibido"
   },
   "stripeMethod": {
     "de": "Kartenzahlung mit Stripe",
-    "en": "Card payment with Stripe"
+    "en": "Card payment with Stripe",
+    "fr": "Paiement par carte avec Stripe",
+    "it": "Pagamento con carta tramite Stripe",
+    "es": "Pago con tarjeta mediante Stripe"
   },
   "stripeContinue": {
     "de": "Weiter zu Stripe",
-    "en": "Continue to Stripe"
+    "en": "Continue to Stripe",
+    "fr": "Continuer vers Stripe",
+    "it": "Continua su Stripe",
+    "es": "Continuar en Stripe"
   },
   "stripeTestNote": {
     "de": "Testmodus. Verwende eine Stripe-Testkarte.",
-    "en": "Test mode. Use a Stripe test card."
+    "en": "Test mode. Use a Stripe test card.",
+    "fr": "Mode test. Utilisez une carte de test Stripe.",
+    "it": "Modalità di prova. Usa una carta di test Stripe.",
+    "es": "Modo de prueba. Utiliza una tarjeta de prueba de Stripe."
   },
   "stripeNote": {
     "de": "Du gibst deine Kartendaten auf der Zahlungsseite von Stripe ein.",
-    "en": "Enter your card details on Stripe’s checkout page."
+    "en": "Enter your card details on Stripe’s checkout page.",
+    "fr": "Saisissez les coordonnées de votre carte sur la page de paiement de Stripe.",
+    "it": "Inserisci i dati della carta nella pagina di pagamento di Stripe.",
+    "es": "Introduce los datos de tu tarjeta en la página de pago de Stripe."
   },
   "stripeState_pending": {
     "de": "Zahlung ausstehend",
-    "en": "Awaiting payment"
+    "en": "Awaiting payment",
+    "fr": "En attente de paiement",
+    "it": "In attesa di pagamento",
+    "es": "Pendiente de pago"
   },
   "stripeState_expired": {
     "de": "Zahlungslink abgelaufen. Du kannst einen neuen öffnen.",
-    "en": "Payment link expired. You can open a new one."
+    "en": "Payment link expired. You can open a new one.",
+    "fr": "Le lien de paiement a expiré. Vous pouvez en ouvrir un nouveau.",
+    "it": "Il link di pagamento è scaduto. Puoi aprirne uno nuovo.",
+    "es": "El enlace de pago ha caducado. Puedes abrir uno nuevo."
   },
   "stripeState_paid": {
     "de": "Bezahlt",
-    "en": "Paid"
+    "en": "Paid",
+    "fr": "Payée",
+    "it": "Pagato",
+    "es": "Pagado"
   },
   "stripeRefresh": {
     "de": "Zahlungsstatus aktualisieren",
-    "en": "Refresh payment status"
+    "en": "Refresh payment status",
+    "fr": "Actualiser l’état du paiement",
+    "it": "Aggiorna lo stato del pagamento",
+    "es": "Actualizar el estado del pago"
   },
   "stripeUnavailable": {
     "de": "Die Zahlung ist gerade nicht verfügbar. Öffne deine Bestellung für einen neuen Versuch.",
-    "en": "Payment is currently unavailable. Open your order to try again."
+    "en": "Payment is currently unavailable. Open your order to try again.",
+    "fr": "Le paiement est temporairement indisponible. Ouvrez votre commande pour réessayer.",
+    "it": "Il pagamento non è disponibile al momento. Apri l’ordine per riprovare.",
+    "es": "El pago no está disponible en este momento. Abre tu pedido para volver a intentarlo."
   },
   "stripeAmount": {
     "de": "Dieser Bestellwert kann nicht mit Stripe bezahlt werden.",
-    "en": "Stripe cannot process this order amount."
+    "en": "Stripe cannot process this order amount.",
+    "fr": "Stripe ne peut pas traiter ce montant.",
+    "it": "Stripe non può elaborare questo importo.",
+    "es": "Stripe no puede procesar este importe."
+  },
+  "cookies": {
+    "de": "Cookie-Einstellungen",
+    "en": "Cookie settings",
+    "fr": "Paramètres des cookies",
+    "it": "Preferenze cookie",
+    "es": "Preferencias de cookies"
+  },
+  "merchant": {
+    "de": "Shop-Einstellungen",
+    "en": "Shop settings",
+    "fr": "Paramètres de la boutique",
+    "it": "Impostazioni del negozio",
+    "es": "Configuración de la tienda"
+  },
+  "addresses": {
+    "de": "Meine Adressen",
+    "en": "My addresses",
+    "fr": "Mes adresses",
+    "it": "I miei indirizzi",
+    "es": "Mis direcciones"
+  },
+  "shopTour": {
+    "de": "Shop-Tour",
+    "en": "Shop tour",
+    "fr": "Visite de la boutique",
+    "it": "Guida al negozio",
+    "es": "Visita guiada"
+  },
+  "FR": {
+    "de": "Frankreich",
+    "en": "France",
+    "fr": "France",
+    "it": "Francia",
+    "es": "Francia"
+  },
+  "IT": {
+    "de": "Italien",
+    "en": "Italy",
+    "fr": "Italie",
+    "it": "Italia",
+    "es": "Italia"
+  },
+  "ES": {
+    "de": "Spanien",
+    "en": "Spain",
+    "fr": "Espagne",
+    "it": "Spagna",
+    "es": "España"
+  },
+  "US": {
+    "de": "Vereinigte Staaten",
+    "en": "United States",
+    "fr": "États-Unis",
+    "it": "Stati Uniti",
+    "es": "Estados Unidos"
+  },
+  "CH": {
+    "de": "Schweiz",
+    "en": "Switzerland",
+    "fr": "Suisse",
+    "it": "Svizzera",
+    "es": "Suiza"
+  },
+  "BE": {
+    "de": "Belgien",
+    "en": "Belgium",
+    "fr": "Belgique",
+    "it": "Belgio",
+    "es": "Bélgica"
+  },
+  "currency": {
+    "de": "Währung",
+    "en": "Currency",
+    "fr": "Devise",
+    "it": "Valuta",
+    "es": "Moneda"
+  },
+  "invoiceAddress": {
+    "de": "Rechnungsanschrift",
+    "en": "Billing address",
+    "fr": "Adresse de facturation",
+    "it": "Indirizzo di fatturazione",
+    "es": "Dirección de facturación"
+  },
+  "shippingAddress": {
+    "de": "Lieferanschrift",
+    "en": "Shipping address",
+    "fr": "Adresse de livraison",
+    "it": "Indirizzo di spedizione",
+    "es": "Dirección de envío"
+  },
+  "voucher": {
+    "de": "Wertgutschein",
+    "en": "Gift voucher",
+    "fr": "Bon d’achat",
+    "it": "Buono regalo",
+    "es": "Vale regalo"
+  },
+  "shipping": {
+    "de": "Versandkosten",
+    "en": "Shipping cost",
+    "fr": "Frais de livraison",
+    "it": "Spese di spedizione",
+    "es": "Gastos de envío"
+  },
+  "noCurrencyPrice": {
+    "de": "In dieser Währung nicht erhältlich",
+    "en": "Unavailable in this currency",
+    "fr": "Indisponible dans cette devise",
+    "it": "Non disponibile in questa valuta",
+    "es": "No disponible en esta moneda"
+  },
+  "legalPending": {
+    "de": "Der Betreiber hat diesen Text noch nicht veröffentlicht.",
+    "en": "The merchant has not published this information yet.",
+    "fr": "Le vendeur n’a pas encore publié ces informations.",
+    "it": "Il venditore non ha ancora pubblicato queste informazioni.",
+    "es": "El vendedor todavía no ha publicado esta información."
+  },
+  "dashPaymentAmount": {
+    "de": "Zahlungsbetrag",
+    "en": "Amount charged",
+    "fr": "Montant du paiement",
+    "it": "Importo del pagamento",
+    "es": "Importe del pago"
+  },
+  "stripeState_demo": {
+    "de": "Testbestellung",
+    "en": "Test order",
+    "fr": "Commande de test",
+    "it": "Ordine di prova",
+    "es": "Pedido de prueba"
+  },
+  "stripeState_canceled": {
+    "de": "Storniert",
+    "en": "Cancelled",
+    "fr": "Annulée",
+    "it": "Annullato",
+    "es": "Cancelado"
+  },
+  "demoPolicyLabel": {
+    "de": "DEMO · Mustertext",
+    "en": "DEMO · Sample text",
+    "fr": "DÉMO · Texte d’exemple",
+    "it": "DEMO · Testo di esempio",
+    "es": "DEMO · Texto de ejemplo"
+  },
+  "demoImprintPolicy": {
+    "de": "Diese Anbieterkennzeichnung gehört zum Beispielshop von Demo GmbH. Die Produkte und Kaufabläufe dienen der Vorführung.\n\nFür einen Verkaufsstart trägt der Betreiber hier seinen tatsächlichen Firmennamen, seine ladungsfähige Anschrift und seine Kontaktmöglichkeiten ein. Je nach Unternehmensform kommen Vertretungsberechtigte, Registerangaben und steuerliche Kennungen hinzu.",
+    "en": "This example identifies the operator of the Demo GmbH sample shop. Its products and ordering process are provided for demonstration.\n\nBefore opening for sales, the merchant enters its registered name, business address and contact details here. Its legal representatives, registration details and tax identifiers can be added as applicable.",
+    "fr": "Ces mentions légales présentent la boutique de démonstration de Demo GmbH. Les produits et le parcours de commande servent à illustrer son fonctionnement.\n\nAvant l’ouverture à la vente, le commerçant renseigne ici sa dénomination, son adresse et ses coordonnées. Il ajoute, selon sa situation, ses représentants légaux, son immatriculation et ses identifiants fiscaux.",
+    "it": "Queste note legali presentano il negozio dimostrativo di Demo GmbH. I prodotti e la procedura di acquisto hanno finalità dimostrative.\n\nPrima di aprire le vendite, il gestore inserisce qui la ragione sociale, la sede e i recapiti. A seconda della propria forma giuridica, aggiunge i rappresentanti legali, i dati di iscrizione e gli identificativi fiscali.",
+    "es": "Este aviso legal presenta la tienda de demostración de Demo GmbH. Los productos y el proceso de compra sirven para mostrar su funcionamiento.\n\nAntes de abrir la venta, el comerciante indica aquí su razón social, domicilio y datos de contacto. Según corresponda, añade los representantes legales, la inscripción registral y los identificadores fiscales."
+  },
+  "demoTermsPolicy": {
+    "de": "Im Demo-Shop kannst du Artikel in den Warenkorb legen und den Ablauf mit einer Testbestellung oder einem Testgutschein ausprobieren. Demo-Bestellungen lösen weder eine tatsächliche Zahlung noch einen Versand aus.\n\nAn der Kasse siehst du die Artikel, die gewählte Währung, den Versandbetrag, den eingelösten Gutscheinwert und den verbleibenden Zahlbetrag. Im Kundenkonto findest du die gespeicherte Testbestellung. Vor dem echten Verkauf veröffentlicht der Händler hier seine Bedingungen zu Zahlung, Lieferung, Widerruf und Rückgabe.",
+    "en": "You can add items to the sample basket and try a test order or a test voucher. A demo order does not collect real money or dispatch goods.\n\nAt checkout you can review the items, currency, shipping charge, voucher credit and amount due. Saved test orders are available in your account. Before opening for sales, the merchant publishes its payment, delivery, cancellation and returns terms here.",
+    "fr": "Vous pouvez ajouter des articles au panier et essayer une commande ou un bon de test. Une commande de démonstration ne donne lieu à aucun débit réel ni à aucune expédition.\n\nLa caisse affiche les articles, la devise, les frais de livraison, le crédit du bon et le solde à payer. Les commandes de test figurent dans votre compte. Avant toute vente réelle, le commerçant publie ici ses conditions de paiement, de livraison, de rétractation et de retour.",
+    "it": "Puoi aggiungere articoli al carrello e provare un ordine o un buono di prova. Un ordine dimostrativo non comporta addebiti reali né spedizioni.\n\nAlla cassa puoi controllare gli articoli, la valuta, le spese di spedizione, il credito del buono e il saldo da pagare. Gli ordini di prova sono disponibili nel tuo account. Prima delle vendite reali, il gestore pubblica qui le condizioni di pagamento, consegna, recesso e reso.",
+    "es": "Puedes añadir artículos a la cesta y probar un pedido o un vale de prueba. Los pedidos de demostración no generan cobros reales ni envíos.\n\nAl finalizar la compra puedes revisar los artículos, la moneda, los gastos de envío, el saldo aplicado del vale y el importe pendiente. Los pedidos de prueba se guardan en tu cuenta. Antes de vender, el comerciante publica aquí sus condiciones de pago, entrega, desistimiento y devolución."
+  },
+  "demoPrivacyPolicy": {
+    "de": "Für den Einkauf verarbeitet der Shop die gewählten Artikel, die Angaben zum Konto sowie die eingegebenen Liefer- und Rechnungsanschriften. Nach der Anmeldung kannst du deine eigenen Bestellungen aufrufen. Verwende für die Vorführung fiktive Anschriften und Bestelldaten.\n\nIm Verkaufsbetrieb ergänzt der Verantwortliche hier seine Kontaktdaten, Verarbeitungszwecke, Rechtsgrundlagen, Empfänger, Speicherfristen und Informationen zu den Datenschutzrechten. Die Cookie-Seite zeigt die im Shop verwendeten Speichereinstellungen.",
+    "en": "The shop processes the items you choose, your account details and the shipping and billing addresses you enter. You can access your own orders after signing in. Use fictional addresses and order details for demonstrations.\n\nFor a live shop, the controller specifies its contact details, processing purposes, legal bases, recipients, retention periods and privacy rights here. The cookies page describes the storefront’s storage settings.",
+    "fr": "La boutique traite les articles choisis, les données du compte et les adresses de livraison et de facturation saisies. Une fois connecté, vous pouvez consulter vos propres commandes. Utilisez des adresses et des données de commande fictives pour la démonstration.\n\nPour une boutique en activité, le responsable précise ici ses coordonnées, les finalités, les bases juridiques, les destinataires, les durées de conservation et les droits des personnes. La page sur les cookies présente les paramètres de stockage.",
+    "it": "Il negozio tratta gli articoli scelti, i dati dell’account e gli indirizzi di consegna e fatturazione inseriti. Dopo l’accesso puoi consultare i tuoi ordini. Per le dimostrazioni usa indirizzi e dati d’ordine fittizi.\n\nPer un negozio in attività, il titolare indica qui recapiti, finalità, basi giuridiche, destinatari, tempi di conservazione e diritti degli interessati. La pagina sui cookie descrive le impostazioni di archiviazione.",
+    "es": "La tienda trata los artículos elegidos, los datos de la cuenta y las direcciones de envío y facturación introducidas. Tras acceder, puedes consultar tus propios pedidos. Utiliza direcciones y datos de pedido ficticios en las demostraciones.\n\nPara una tienda en funcionamiento, el responsable indica aquí sus datos de contacto, fines, bases jurídicas, destinatarios, plazos de conservación y derechos de las personas. La página de cookies explica las preferencias de almacenamiento."
+  },
+  "demoCookiesPolicy": {
+    "de": "Die Beispielsitzung verbindet Warenkorb und Anmeldung. Du kannst im Cookie-Bereich wählen, ob sich der Browser zusätzliche Anzeigeeinstellungen merken darf, und die Auswahl später ändern.",
+    "en": "The sample shop links your basket and sign-in using its session. In the cookie controls you can choose whether the browser may remember additional display preferences and change that choice later.",
+    "fr": "La session de démonstration relie le panier à la connexion. Les réglages des cookies permettent de choisir si le navigateur peut mémoriser des préférences d’affichage supplémentaires et de modifier ce choix par la suite.",
+    "it": "La sessione dimostrativa collega il carrello e l’accesso. Nelle impostazioni dei cookie puoi scegliere se il browser può ricordare altre preferenze di visualizzazione e modificare la scelta in seguito.",
+    "es": "La sesión de demostración vincula la cesta y el acceso. En los ajustes de cookies puedes elegir si el navegador puede recordar otras preferencias de visualización y cambiar esa elección más adelante."
   }
 }

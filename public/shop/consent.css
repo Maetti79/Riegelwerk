@@ -1,0 +1,14 @@
+.rgl-preference-notice,.rgl-preference-panel {color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius,12px);padding:clamp(16px,2.4vw,27px);line-height:1.55}
+.rgl-preference-notice {display:flex;align-items:center;justify-content:space-between;gap:12px 32px;width:min(1200px,calc(100% - 2 * var(--gutter,20px)));margin:16px auto}
+.rgl-preference-copy {max-width:76ch}
+.rgl-preference-copy strong {font-size:1rem}
+.rgl-preference-copy p,.rgl-preference-status {margin:.3rem 0 0;font-size:.925rem}
+.rgl-preference-controls {display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.rgl-preference-controls button {background:var(--paper);color:var(--ink);border:1px solid var(--line);min-height:40px}
+.rgl-preference-controls button:hover,.rgl-preference-controls button:focus-visible {border-color:var(--ink)}
+.rgl-preference-controls button[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.rgl-preference-controls a {font-size:.875rem}
+.rgl-preference-panel {margin-block:24px}
+.rgl-preference-panel h2 {margin-top:0}
+.rgl-preference-panel .rgl-preference-controls {margin-block:18px 8px}
+@media (max-width:54rem) {.rgl-preference-notice {display:grid}}

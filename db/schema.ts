@@ -14,3 +14,7 @@ export const jobs=sqliteTable('jobs', {
   dedupe:text('dedupe'), due:integer('due').notNull(), state:text('state').notNull(), attempt:integer('attempt').notNull(),
   token:text('token'), lease_until:integer('lease_until'), result:text('result'), error:text('error')
 }, t=>[uniqueIndex('jobs_dedupe').on(t.scope,t.name,t.dedupe),index('jobs_due').on(t.scope,t.state,t.due)]);
+export const shopRoles=sqliteTable("shop_roles",{account:text("account").primaryKey(),admin:integer("admin").notNull().default(0),bootstrap:integer("bootstrap").notNull().default(0)},t=>[uniqueIndex("shop_first_admin").on(t.bootstrap).where(sql.raw("bootstrap=1"))]);
+export const shopAuthenticators=sqliteTable("shop_authenticators",{id:text("id").primaryKey(),account:text("account").notNull(),publicKey:text("public_key").notNull(),counter:integer("counter").notNull()},t=>[index("shop_authenticators_account").on(t.account)]);
+export const shopKeyChallenges=sqliteTable("shop_key_challenges",{ticket:text("ticket").primaryKey(),account:text("account").notNull(),kind:text("kind").notNull(),challenge:text("challenge").notNull(),expires:integer("expires").notNull()},t=>[index("shop_key_challenges_account").on(t.account,t.expires)]);
+export const shopKeySessions=sqliteTable("shop_key_sessions",{token:text("token").primaryKey(),account:text("account").notNull(),expires:integer("expires").notNull()},t=>[index("shop_key_sessions_expire").on(t.expires)]);

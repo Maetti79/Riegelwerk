@@ -47,10 +47,40 @@ std::string fold(std::string s) {
 Json pageOf(Json rows, int count, int page) {
   return {{"rows",std::move(rows)},{"count",count},{"page",page},{"pageSize",pageSize}};
 }
-Json publicDetail(Json item, const std::string &id, const std::string &owner,
-                  const std::string &status, const std::string &created) {
+std::string modeOf(const Json &snapshot, bool stripeLive) {
+  const auto mode = snapshot.value("mode", "demo");
+  return mode == "stripe" ? (stripeLive ? "live" : "test") : mode;
+}
+std::string paymentOf(const std::string &state, const std::string &mode) {
+  return state.empty() ? (mode == "demo" ? "demo" : "pending") : state;
+}
+bool settled(const std::string &payment, const std::string &fulfillment) {
+  return (payment == "paid" || payment == "demo") &&
+         fulfillment != "canceled" && fulfillment != "cancelled";
+}
+Json addressFields(const Json &address) {
+  Json out = Json::object();
+  for (const auto *key : {"name","street","city","country","postal"})
+    out[key] = address.value(key, "");
+  return out;
+}
+Json publicDetail(const Json &item, const std::string &id, const std::string &owner,
+                  const std::string &status, const std::string &created, const std::string &payment) {
   Json out = {{"id",id},{"customerId",owner},{"status",status},{"created",created},{"items",Json::array()}};
   for (const auto *key : {"name","email","street","city","country","postal","total"}) out[key] = item.at(key);
+  const auto total = item.at("total").get<int64_t>();
+  out["subtotal"] = item.value("subtotal",total);
+  out["shipping"] = item.value("shipping",int64_t{0});
+  out["gross"] = item.value("gross",total);
+  out["discount"] = item.value("discount",int64_t{0});
+  out["tax"] = item.value("tax",int64_t{0});
+  out["taxMode"] = item.value("taxMode","unset");
+  out["taxRateBps"] = item.value("taxRateBps",0);
+  out["currency"] = item.value("currency","EUR");
+  out["billing"] = addressFields(item.contains("billing") ? item.at("billing") : item);
+  out["shippingAddress"] = addressFields(item.contains("shippingAddress") ? item.at("shippingAddress") : item);
+  out["paymentStatus"] = payment;
+  out["invoiceAvailable"] = settled(payment,status);
   for (const auto &line : item.at("items")) {
     Json row;
     for (const auto *key : {"id","name","qty","price"}) row[key] = line.at(key);
@@ -69,7 +99,12 @@ Json AdminReports::summary(const Vault &vault, const std::string &key, const std
   }
   const auto data = vault.open(key, Json::parse(encrypted));
   Json result = {{"name",data.at("name")},{"email",data.at("email")}};
-  if (order) result["total"] = data.at("total");
+  if (order) {
+    result["total"] = data.at("total");
+    result["gross"] = data.value("gross",data.at("total").get<int64_t>());
+    result["currency"] = data.value("currency","EUR");
+    result["mode"] = data.value("mode","demo");
+  }
   std::lock_guard lock(mutex);
   if (!cache.contains(key)) {
     if (age.size() == 8192) { cache.erase(age.front()); age.pop_front(); }
@@ -79,8 +114,12 @@ Json AdminReports::summary(const Vault &vault, const std::string &key, const std
   return result;
 }
 
-Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &action, const Json &in) {
+Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &action, const Json &in,
+                        bool liveOnly) {
   if (!in.is_object()) throw RequestError(400,"form");
+  auto currency = field(in,"currency",3);
+  if (currency.empty()) currency = "EUR";
+  if (currency != "EUR" && currency != "USD") throw RequestError(400,"form");
   auto sale = [&](const std::string &id, const std::string &cipher) {
     return summary(vault,"formwerk/order/"+id+"/detail/v1",cipher,true);
   };
@@ -92,26 +131,39 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
     return q.row() ? contact(uid,q.text(0)) : Json(nullptr);
   };
   auto customerRow = [&](const std::string &uid, Json person, bool recent) {
-    Query q(db,"SELECT id,created,status,detail FROM purchases WHERE owner=? ORDER BY created DESC,id DESC",{"u:"+uid});
-    int count = 0; int64_t total = 0;
+    Query q(db,"SELECT p.id,p.created,p.status,p.detail,s.state,s.live FROM purchases p "
+               "LEFT JOIN stripe_payments s ON s.purchase=p.id WHERE p.owner=? ORDER BY p.created DESC,p.id DESC",{"u:"+uid});
+    int count = 0;
+    std::map<std::string,int64_t> revenue{{"EUR",0},{"USD",0}};
     if (recent) person["recent"] = Json::array();
     while (q.row()) {
-      const auto id = q.text(0); auto amount = sale(id,q.text(3)).at("total").get<int64_t>();
+      const auto id = q.text(0);
+      const auto summary = sale(id,q.text(3));
+      const auto mode = modeOf(summary,sqlite3_column_int(q.s,5));
+      if (liveOnly && mode != "live") continue;
+      const auto orderCurrency = summary.at("currency").get<std::string>();
+      const auto state = q.text(2), payment = paymentOf(q.text(4),mode);
+      const bool recognized = settled(payment,state);
+      if (recognized) revenue.at(orderCurrency) += summary.at("gross").get<int64_t>();
       if (recent && count < 10)
-        person["recent"].push_back({{"id",id},{"created",q.text(1)},{"status",q.text(2)},{"total",amount}});
-      ++count; total += amount;
+        person["recent"].push_back({{"id",id},{"created",q.text(1)},{"status",state},{"currency",orderCurrency},
+                                    {"gross",summary.at("gross")},{"total",summary.at("total")},
+                                    {"paymentStatus",payment},{"invoiceAvailable",recognized}});
+      ++count;
     }
-    person.update(Json{{"id",uid},{"orders",count},{"revenue",total}});
+    person.update(Json{{"id",uid},{"orders",count},{"revenue",revenue.at(currency)},
+                       {"currency",currency},{"revenueByCurrency",revenue}});
     return person;
   };
   if (action == "orderDetail") {
     auto id = field(in,"id",160,true);
-    Query q(db,"SELECT substr(owner,3),status,created,detail FROM purchases WHERE id=?",{id});
+    Query q(db,"SELECT substr(p.owner,3),p.status,p.created,p.detail,s.state,s.live FROM purchases p "
+               "LEFT JOIN stripe_payments s ON s.purchase=p.id WHERE p.id=?",{id});
     if (!q.row()) throw RequestError(404,"missing");
-    auto detail = publicDetail(vault.open("formwerk/order/"+id+"/detail/v1", Json::parse(q.text(3))),
-                               id,q.text(0),q.text(1),q.text(2));
-    Query payment(db,"SELECT state FROM stripe_payments WHERE purchase=?",{id});
-    if (payment.row()) detail["paymentStatus"] = payment.text(0);
+    const auto item = vault.open("formwerk/order/"+id+"/detail/v1", Json::parse(q.text(3)));
+    const auto mode = modeOf(item,sqlite3_column_int(q.s,5));
+    auto detail = publicDetail(item,id,q.text(0),q.text(1),q.text(2),paymentOf(q.text(4),mode));
+    detail["mode"] = mode;
     return detail;
   }
   if (action == "customerDetail") {
@@ -167,12 +219,13 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
   if (!from.empty() && !to.empty() && from > to) throw RequestError(400,"form");
   if (!status.empty() && status!="new" && status!="prepared" && status!="complete") throw RequestError(400,"form");
   const bool daily = !from.empty() && !to.empty() && (isoDay(to)-isoDay(from)).count() < 93;
-  std::string sql = "SELECT id,owner,created,status,detail FROM purchases WHERE 1=1";
+  std::string sql = "SELECT p.id,p.owner,p.created,p.status,p.detail,s.state,s.live FROM purchases p "
+                    "LEFT JOIN stripe_payments s ON s.purchase=p.id WHERE 1=1";
   Fields params;
   if (!from.empty()) { sql += " AND created>=?"; params.push_back(from); }
   if (!to.empty()) { sql += " AND created<coalesce(date(?,'+1 day'),'9999-12-32')"; params.push_back(to); }
   if (!customer.empty()) { sql += " AND owner=?"; params.push_back("u:"+customer); }
-  if (!status.empty()) { sql += " AND status=?"; params.push_back(status); }
+  if (!status.empty()) { sql += " AND p.status=?"; params.push_back(status); }
   sql += " ORDER BY created DESC,id DESC";
   Query sales(db,sql.c_str(),params);
   struct Bucket {int count=0; int64_t revenue=0;};
@@ -180,34 +233,43 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
   std::map<std::string,int> statuses;
   std::set<std::string> buyers;
   int64_t revenue=0;
+  int settledOrders=0;
   while (sales.row()) {
     auto id=sales.text(0), owner=sales.text(1), created=sales.text(2), state=sales.text(3);
     const auto uid = owner.starts_with("u:") ? owner.substr(2) : std::string();
     auto summary = sale(id,sales.text(4));
+    const auto mode = modeOf(summary,sqlite3_column_int(sales.s,6));
+    if ((liveOnly && mode != "live") || summary.at("currency") != currency) continue;
     Json person;
     if (!needle.empty() && fold(id).find(needle)==id.npos && fold(uid).find(needle)==id.npos) {
       person = byId(uid);
       if (!searchPerson(person) && !searchPerson(summary)) continue;
     }
-    auto total = summary.at("total").get<int64_t>();
-    revenue += total;
-    buyers.insert(owner);
+    const auto payment = paymentOf(sales.text(5),mode);
+    const bool recognized = settled(payment,state);
+    const auto amount = recognized ? summary.at("gross").get<int64_t>() : 0;
+    revenue += amount;
+    if (recognized) {
+      ++settledOrders;
+      buyers.insert(owner);
+    }
     auto &bin = bins[daily ? created.substr(0,10) : created.substr(0,7)+"-01"];
-    ++bin.count; bin.revenue+=total;
+    ++bin.count; bin.revenue+=amount;
     ++statuses[state];
     ++count;
     if (count > skip && count <= skip+pageSize) {
       if (person.is_null()) person = byId(uid);
       rows.push_back({{"id",id},{"customerId",uid},{"customerName",person.is_null() ? summary.value("name","") : person.value("name","")},
-                      {"created",created},{"status",state},{"total",total}});
+                      {"created",created},{"status",state},{"total",summary.at("total")},{"gross",summary.at("gross")},
+                      {"paymentStatus",payment},{"mode",mode},{"invoiceAvailable",recognized},{"currency",currency}});
     }
   }
   Json trend=Json::array(), distribution=Json::array();
   for (const auto &[date,b] : bins) trend.push_back({{"day",date},{"orders",b.count},{"revenue",b.revenue}});
   for (const char *state : {"new","prepared","complete"}) distribution.push_back({{"status",state},{"count",statuses[state]}});
-  return {{"filters",{{"from",from},{"to",to},{"status",status},{"q",query},{"page",page},{"customerId",customer}}},
+  return {{"currency",currency},{"liveOnly",liveOnly},{"filters",{{"from",from},{"to",to},{"status",status},{"q",query},{"page",page},{"customerId",customer},{"currency",currency}}},
           {"interval",daily?"day":"month"},{"kpis",{{"orders",count},{"buyers",buyers.size()},{"revenue",revenue},
-          {"average",count ? (revenue+count/2)/count : 0}}},{"trend",std::move(trend)},{"statuses",std::move(distribution)},
+          {"average",settledOrders ? (revenue+settledOrders/2)/settledOrders : 0}}},{"trend",std::move(trend)},{"statuses",std::move(distribution)},
           {"orders",pageOf(std::move(rows),count,page)}};
 }
 } // namespace rgl

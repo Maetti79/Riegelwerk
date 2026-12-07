@@ -1,4 +1,5 @@
 #include "seo.hpp"
+#include "shop_locale.hpp"
 #include <algorithm>
 #include <array>
 #include <regex>
@@ -8,10 +9,6 @@
 namespace rgl::seo {
 namespace {
 constexpr std::array<std::string_view,5> sections{"home", "catalog", "categories", "faq", "developers"};
-constexpr std::array<std::string_view,4> categories{"light", "table", "living", "desk"};
-bool isCategory(const std::string &s) {
-  return std::find(categories.begin(), categories.end(), s) != categories.end();
-}
 bool slug(const std::string &s) {
   auto alnum = [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); };
   return !s.empty() && s.size() <= 60 && alnum(s.front()) &&
@@ -56,7 +53,24 @@ std::string scriptJson(const Json &value) {
   }
   return out;
 }
-std::string pathFor(const Json &routes, std::string_view name, const std::string &lang, const std::string &id = {}) {
+std::string tr(const Json &messages, const std::string &key, const std::string &lang) {
+  auto it = messages.find(key);
+  if (it == messages.end()) return key;
+  return shopLocale::text(*it, lang, key);
+}
+std::string price(int64_t cents) {
+  return std::to_string(cents / 100) + (cents % 100 < 10 ? ".0" : ".") + std::to_string(cents % 100);
+}
+std::string categoryLabel(const Json &categories, const Json &messages, const std::string &id, const std::string &lang) {
+  const auto entry = shopLocale::category(categories,id);
+  return entry ? shopLocale::text(entry->at("labels"),lang,id) : tr(messages,id,lang);
+}
+std::string xmlAlternate(std::string_view lang, const std::string &escapedUrl) {
+  return "<xhtml:link rel=\"alternate\" hreflang=\"" + std::string(lang) + "\" href=\"" + escapedUrl + "\"/>";
+}
+} // namespace
+
+std::string pathFor(const Json &routes, std::string_view name, const std::string &lang, const std::string &id) {
   for (const auto &row : routes) {
     if (row.at("name") != name || !row.at("paths").contains(lang)) continue;
     auto part = row.at("paths").at(lang).get<std::string>();
@@ -68,18 +82,6 @@ std::string pathFor(const Json &routes, std::string_view name, const std::string
   }
   return "";
 }
-std::string tr(const Json &messages, const std::string &key, const std::string &lang) {
-  auto it = messages.find(key);
-  if (it == messages.end()) return key;
-  return it->value(lang, it->value("de", key));
-}
-std::string price(int64_t cents) {
-  return std::to_string(cents / 100) + (cents % 100 < 10 ? ".0" : ".") + std::to_string(cents % 100);
-}
-std::string xmlAlternate(std::string_view lang, const std::string &escapedUrl) {
-  return "<xhtml:link rel=\"alternate\" hreflang=\"" + std::string(lang) + "\" href=\"" + escapedUrl + "\"/>";
-}
-} // namespace
 
 Config config(std::string origin, std::string_view enabled, std::string_view offers) {
   std::transform(origin.begin(), origin.end(), origin.begin(), [](char c) {
@@ -114,7 +116,10 @@ Config config(std::string origin, std::string_view enabled, std::string_view off
 std::string head(const Json &page, const Json &routes, const Json &messages,
                  const Config &cfg, int status, std::string_view nonce) {
   const auto &route = page.at("route"), &state = page.at("state");
-  const auto lang = route.value("lang", "") == "en" ? std::string("en") : std::string("de");
+  const auto lang = route.value("lang","de");
+  const auto &merchant = state.at("commerce");
+  const auto &categories = merchant.at("categories");
+  const auto currency = state.value("currency","EUR");
   auto t = [&](const std::string &key) { return tr(messages, key, lang); };
   const auto brand = state.at("design").value("brand", "Riegelwerk");
   auto name = route.value("name", "missing");
@@ -124,14 +129,14 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
     for (const auto &p : state.at("products"))
       if (p.at("id") == id && p.value("active", false)) { product = &p; break; }
   }
-  if (status == 404 || status == 410 || (name == "product" && !product) || (name == "category" && !isCategory(id)))
+  if (status == 404 || status == 410 || (name == "product" && !product) || (name == "category" && !shopLocale::category(categories,id)))
     name = "missing";
   const auto &query = page.contains("query") ? page.at("query") : Json::object();
   const auto key = query.value("q", "");
   bool search = (name == "catalog" || name == "home" || name == "category") &&
                 key.find_first_not_of(" \t\r\n") != key.npos;
   const auto filter = query.value("category", "");
-  if (name == "catalog" && isCategory(filter)) { name = "category"; id = filter; }
+  if (name == "catalog" && shopLocale::category(categories,filter)) { name = "category"; id = filter; }
   int pageNo = 1;
   if ((name == "catalog" || name == "category") && state.contains("listing") && state.at("listing").is_object())
     pageNo = std::max(1, state.at("listing").value("page", 1));
@@ -145,8 +150,8 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
     return path.empty() ? "" : cfg.origin + path;
   };
   auto caption = name == "product"
-    ? product->at("name").get<std::string>() + " – " + product->at("kind").at(lang).get<std::string>()
-    : name == "category" ? t(id) : t(name == "home" ? "heroSmall" : name);
+    ? product->at("name").get<std::string>() + " – " + shopLocale::text(product->at("kind"),lang)
+    : name == "category" ? categoryLabel(categories,messages,id,lang) : t(name == "home" ? "heroSmall" : name);
   if (pageNo > 1) {
     auto number = t("seoPage");
     if (auto p = number.find("{page}"); p != number.npos) number.replace(p,6,std::to_string(pageNo));
@@ -164,14 +169,18 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
   if (!eligible) return out;
   static const std::map<std::string, std::string> descriptions = {{"home","heroText"}, {"catalog","seoCatalog"},
     {"categories","seoCategories"}, {"category","seoCategory"}, {"faq","seoFaq"}, {"developers","developerIntro"}};
-  auto description = name == "product" ? product->at("description").at(lang).get<std::string>() : t(descriptions.at(name));
+  auto description = name == "product" ? shopLocale::text(product->at("description"),lang) : t(descriptions.at(name));
   if (name == "category") {
-    if (auto p = description.find("{category}"); p != description.npos) description.replace(p, 10, t(id));
+    if (auto p = description.find("{category}"); p != description.npos) description.replace(p, 10, categoryLabel(categories,messages,id,lang));
   }
   meta("description", description);
+  const bool collectionPage = name=="catalog" || name=="category" || name=="categories";
   auto canonical = [&](const std::string &l) {
     auto url = link(name,l,id);
-    if (!url.empty() && pageNo > 1) url += "?page=" + std::to_string(pageNo);
+    if (url.empty()) return url;
+    if (pageNo>1) url += "?page=" + std::to_string(pageNo);
+    if ((name=="product" || collectionPage) && currency!=merchant.value("currency","EUR"))
+      url += std::string(pageNo>1 ? "&currency=" : "?currency=") + currency;
     return url;
   };
   auto url = canonical(lang);
@@ -180,17 +189,21 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
   auto imageAlt = name == "product" ? caption : t("heroPhotoAlt");
   if (!url.empty()) {
     out += "<link data-rgl-seo rel=\"canonical\"" + attr("href", url) + ">";
-    for (const std::string l : {"de", "en", "x-default"})
-      out += "<link data-rgl-seo rel=\"alternate\"" + attr("hreflang", l) +
-             attr("href", canonical(l == "x-default" ? "de" : l)) + ">";
+    for (auto language : shopLocale::languages) {
+      auto href = canonical(std::string(language));
+      if (!href.empty()) out += "<link data-rgl-seo rel=\"alternate\"" + attr("hreflang",language) + attr("href",href) + ">";
+    }
+    out += "<link data-rgl-seo rel=\"alternate\"" + attr("hreflang","x-default") + attr("href",canonical("de")) + ">";
     property("og:url", url);
   }
   property("og:type", name == "product" ? "product" : "website");
   property("og:title", title);
   property("og:description", description);
   property("og:site_name", brand);
-  property("og:locale", lang == "en" ? "en_GB" : "de_DE");
-  property("og:locale:alternate", lang == "en" ? "de_DE" : "en_GB");
+  property("og:locale",shopLocale::territory(lang));
+  for (auto other : shopLocale::languages)
+    if (other != lang && !pathFor(routes,name,std::string(other),id).empty())
+      property("og:locale:alternate",shopLocale::territory(std::string(other)));
   meta("twitter:card", media.empty() ? "summary" : "summary_large_image");
   meta("twitter:title", title);
   meta("twitter:description", description);
@@ -202,8 +215,7 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
   }
 
   Json graph = Json::array();
-  bool collection = name == "catalog" || name == "category" || name == "categories";
-  Json webPage = {{"@type", collection ? "CollectionPage" : "WebPage"}, {"name",caption},
+  Json webPage = {{"@type", collectionPage ? "CollectionPage" : "WebPage"}, {"name",caption},
                   {"inLanguage",lang}, {"description",description}};
   if (!url.empty()) {
     webPage["@id"] = url + "#webpage";
@@ -211,8 +223,12 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
     webPage["isPartOf"] = {{"@id",cfg.origin + "/#website"}};
   }
   if (name == "home") {
-    Json website = {{"@type","WebSite"}, {"name",brand}, {"inLanguage",{"de","en"}}};
+    Json website = {{"@type","WebSite"}, {"name",brand}, {"inLanguage",Json::array()}};
+    for (auto language : shopLocale::languages) if (!pathFor(routes,"home",std::string(language)).empty())
+      website["inLanguage"].push_back(std::string(language));
     Json org = {{"@type","Organization"}, {"name",brand}};
+    auto seller = merchant.value("company","");
+    if (!seller.empty()) org["legalName"] = seller;
     if (!url.empty()) {
       website["@id"] = cfg.origin + "/#website"; website["url"] = cfg.origin + "/";
       website["publisher"] = {{"@id",cfg.origin + "/#organization"}};
@@ -232,7 +248,7 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
     if (name == "category" || name == "product") crumb(t("catalog"), link("catalog", lang));
     if (name == "product") {
       const auto category = product->at("category").get<std::string>();
-      if (isCategory(category)) crumb(t(category), link("category", lang, category));
+      if (shopLocale::category(categories,category)) crumb(categoryLabel(categories,messages,category,lang), link("category", lang, category));
     }
     crumb(name == "product" ? product->at("name").get<std::string>() : caption, url);
     webPage["breadcrumb"] = {{"@id",url + "#breadcrumbs"}};
@@ -240,19 +256,20 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
   }
   if (name == "product") {
     Json item = {{"@type","Product"}, {"name",product->at("name")}, {"description",description},
-                 {"productID",id}, {"category",t(product->at("category"))}, {"material",product->at("material").at(lang)},
+                 {"productID",id}, {"category",categoryLabel(categories,messages,product->at("category"),lang)}, {"material",shopLocale::text(product->at("material"),lang)},
                  {"size",product->at("size")}};
     if (!url.empty()) {
       item["@id"] = link("product", "de", id) + "#product"; item["url"] = url;
       webPage["mainEntity"] = {{"@id",item.at("@id")}};
     }
     if (!media.empty()) item["image"] = media;
-    if (cfg.offers && product->at("price").is_number_integer() && product->at("price") >= 0) {
-      auto decimal = price(product->at("price").get<int64_t>());
-      item["offers"] = {{"@type","Offer"}, {"price",decimal}, {"priceCurrency","EUR"}};
+    const auto cents = shopLocale::price(*product,currency);
+    if (cfg.offers && cents) {
+      auto decimal = price(*cents);
+      item["offers"] = {{"@type","Offer"}, {"price",decimal}, {"priceCurrency",currency}};
       if (!url.empty()) item["offers"]["url"] = url;
       property("product:price:amount", decimal);
-      property("product:price:currency", "EUR");
+      property("product:price:currency", currency);
     }
     graph.push_back(std::move(item));
   }
@@ -263,21 +280,22 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
 }
 
 std::string productIntro(const Json &product, const std::string &lang, const Json &routes,
-                         const Json &messages, const std::string &assetPrefix) {
+                         const Json &messages, const Json &state, const std::string &assetPrefix) {
   const auto category = product.at("category").get<std::string>();
-  auto cost = price(product.at("price").get<int64_t>());
-  if (lang == "de") { std::replace(cost.begin(), cost.end(), '.', ','); cost += " €"; }
-  else cost = "€" + cost;
+  const auto &categories = state.at("commerce").at("categories");
+  const auto currency = state.value("currency","EUR");
+  const auto cents = shopLocale::price(product,currency);
+  const auto cost = cents ? shopLocale::money(*cents,currency,lang) : tr(messages,"noCurrencyPrice",lang);
   auto img = imagePath(product.value("image", ""));
   if (img.starts_with("/img/")) img = assetPrefix + img;
   auto name = esc(product.at("name").get<std::string>());
   std::string out = "<div class=\"crumb\"><a" + attr("href", pathFor(routes,"catalog",lang)) + ">" +
       esc(tr(messages,"catalog",lang)) + "</a> / <a" + attr("href",pathFor(routes,"category",lang,category)) +
-      ">" + esc(tr(messages,category,lang)) + "</a></div><div class=\"detail-grid\">";
+      ">" + esc(categoryLabel(categories,messages,category,lang)) + "</a></div><div class=\"detail-grid\">";
   if (!img.empty()) out += "<img class=\"detail-picture\"" + attr("src", img) + attr("alt", product.at("name").get<std::string>()) + ">";
-  return out + "<div class=\"detail-copy\"><div class=\"eyebrow\">" + esc(product.at("kind").at(lang).get<std::string>()) +
+  return out + "<div class=\"detail-copy\"><div class=\"eyebrow\">" + esc(shopLocale::text(product.at("kind"),lang)) +
       "</div><h1>" + name + "</h1><p class=\"detail-price\">" + esc(cost) + "</p><p>" +
-      esc(product.at("description").at(lang).get<std::string>()) + "</p></div></div>";
+      esc(shopLocale::text(product.at("description"),lang)) + "</p></div></div>";
 }
 
 std::string robots(const Config &cfg) {
@@ -287,19 +305,19 @@ std::string robots(const Config &cfg) {
   return rules;
 }
 
-std::string sitemap(const Json &routes, const Json &products, const Config &cfg, size_t part) {
+std::string sitemap(const Json &routes, const Json &products, const Json &categories, const Config &cfg, size_t part) {
   if (!cfg.index) return "";
   using Path = std::pair<std::string,std::string>;
   std::vector<Path> paths;
   for (auto section : sections) paths.emplace_back(section, "");
-  for (auto category : categories) paths.emplace_back("category",category);
+  for (const auto &category : categories) paths.emplace_back("category",category.at("id").get<std::string>());
   std::set<std::string> ids;
   for (const auto &p : products) {
     auto id = p.value("id", "");
     if (p.value("active", false) && slug(id)) ids.insert(std::move(id));
   }
   for (const auto &id : ids) paths.emplace_back("product",id);
-  constexpr size_t pageSize = 4000;
+  constexpr size_t pageSize = 2000; // Five URLs and their hreflang targets per entry.
   auto pages = (paths.size() + pageSize - 1) / pageSize;
   if (part > pages || (pages == 1 && part)) return "";
   std::string out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
@@ -315,11 +333,17 @@ std::string sitemap(const Json &routes, const Json &products, const Config &cfg,
   auto end = std::min(start + pageSize, paths.size());
   for (size_t i = start; i < end; ++i) {
     const auto &[name,id] = paths[i];
-    auto de = pathFor(routes, name, "de", id), en = pathFor(routes, name, "en", id);
-    if (de.empty() || en.empty()) continue;
-    de = esc(cfg.origin + de); en = esc(cfg.origin + en);
-    const auto alts = xmlAlternate("de",de) + xmlAlternate("en",en) + xmlAlternate("x-default",de);
-    out += "<url><loc>" + de + "</loc>" + alts + "</url><url><loc>" + en + "</loc>" + alts + "</url>";
+    std::vector<std::string> urls;
+    std::string alternates;
+    for (auto language : shopLocale::languages) {
+      const auto path = pathFor(routes,name,std::string(language),id);
+      if (path.empty()) continue;
+      urls.push_back(esc(cfg.origin+path));
+      alternates += xmlAlternate(language,urls.back());
+    }
+    if (!urls.empty()) alternates += xmlAlternate("x-default",urls.front());
+    for (const auto &url : urls)
+      out += "<url><loc>"+url+"</loc>"+alternates+"</url>";
   }
   return out + "</urlset>";
 }

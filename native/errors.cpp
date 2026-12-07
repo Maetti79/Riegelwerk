@@ -58,7 +58,7 @@ Json App::failure(const std::exception &e, const char *channel) {
                                               "mailUnverified",
                                               "passkeyFailed",
                                               "passkeyPending",
-                                              "passkeyUnavailable"};
+                                              "passkeyUnavailable","merchantIncomplete","voucherInvalid","categoryInUse","paymentUnavailable","paymentPending","paymentAmount"};
   static const std::set<std::string> fields = {
       "name",   "id",       "key",       "qty",     "email",    "password",
       "street", "city",     "postal",    "country", "terms",    "status",
@@ -66,7 +66,7 @@ Json App::failure(const std::exception &e, const char *channel) {
       "brand",  "logo",     "accent",    "ink",     "paper",    "surface",
       "font",   "fontSize", "titleSize", "radius",  "space",    "padding",
       "margin", "shadow",   "header",    "footer",  "side",     "description",
-      "kind",   "material", "active"};
+      "kind",   "material", "active","currency","address","usdPrice","billing","voucher","expectedTotal"};
   if (!known.contains(reason) &&
       !(reason.starts_with("field.") && fields.contains(reason.substr(6))))
     reason = status >= 500   ? "internal"

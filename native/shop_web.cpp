@@ -1,10 +1,14 @@
 #include "storefront.hpp"
+#include "commerce.hpp"
+#include "shop_locale.hpp"
 #include "input_json.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
 #include <charconv>
 #include <algorithm>
+#include <map>
 #include <regex>
+#include <sstream>
 
 namespace rgl {
 namespace {
@@ -40,13 +44,13 @@ std::string listingLink(const std::string &path, const Json &query, int page) {
     url += url.size()==path.size() ? '?' : '&';
     url += key+"="+encode(value);
   };
-  for (const char *k : {"q","category","sort","view"})
+  for (const char *k : {"q","category","sort","view","currency"})
     if (query.contains(k) && !query.at(k).get_ref<const std::string &>().empty()) add(k,query.at(k));
   if (page>1) add("page",std::to_string(page));
   return esc(url+"#collection");
 }
-Json input(const std::string &s) {
-  if (s.size() > 65536)
+Json input(const std::string &s, size_t limit=65536) {
+  if (s.size() > limit)
     throw RequestError(413, "form");
   auto v = inputJson(s);
   if (!v.is_object())
@@ -66,7 +70,9 @@ Json Storefront::renderContent() const {
       pos += app.assetPrefix.size();
     }
   }
-  for (std::string lang : {"de", "en"}) {
+  for (auto language : shopLocale::languages) {
+    const std::string lang(language);
+    if (seo::pathFor(routes,"home",lang).empty()) continue;
     if (!heroImage.empty()) {
       auto image = heroImage;
       if (auto alt = image.find("@alt@"); alt != image.npos)
@@ -120,11 +126,8 @@ Json Storefront::renderContent() const {
       return html;
     };
     out[lang]["hero"] = show("HeroCopy.show");
-    out[lang]["frameworkStory"] = show("FrameworkStory.show", Json::array({true}));
     out[lang]["developers"] = show("DeveloperPage.show", Json::array({true}));
     out[lang]["faq"] = show("ServicePage.show");
-    for (std::string key : {"imprint", "terms", "privacy"})
-      out[lang][key] = show("InfoPage.show", Json::array({key}));
   }
   return out;
 }
@@ -135,6 +138,13 @@ std::string Storefront::executePage(const Json &ctx,
   auto head = seo::head(ctx, routes, messages, searchSeo, status, nonce);
   const std::string preload = uiContextUrl.empty() ? "" :
       "<link rel=\"preload\" as=\"fetch\" crossorigin href=\"" + uiContextUrl + "\">";
+  // Legal and sign-in destinations remain reachable before the interactive shell loads.
+  std::string footer = "<footer class=\"footer\"><nav class=\"wrap footer-links\">";
+  for (const char *key : {"catalog","account","imprint","terms","privacy","cookies","developers","admin"}) {
+    const auto href = seo::pathFor(routes,key,lang);
+    if (!href.empty()) footer += "<a href=\""+esc(href)+"\">"+esc(shopLocale::text(messages.at(key),lang,key))+"</a> ";
+  }
+  footer += "</nav></footer>";
   return "<!doctype html><html lang=\"" + lang +
          "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" "
          "content=\"width=device-width,initial-scale=1\">" + head + preload + "<link rel=\"icon\" href=\"" + app.assetPrefix + "/ui/riegelwerk-mark.svg\"><link "
@@ -149,7 +159,7 @@ std::string Storefront::executePage(const Json &ctx,
          "</a><div id=\"shop\"><main id=\"main\" tabindex=\"-1\" class=\"wrap "
          "page\">" +
          intro +
-         "</main></div><dialog class=\"window\" id=\"window\"><header><h2 "
+         "</main>" + footer + "</div><dialog class=\"window\" id=\"window\"><header><h2 "
          "data-window-title></h2><button class=\"icon-button\" "
          "data-window-close aria-label=\"" +
          esc(messages.at("close").at(lang)) +
@@ -165,12 +175,14 @@ std::string Storefront::executePage(const Json &ctx,
 }
 Reply Storefront::page(const CustomerSession &me, const std::string &path,
                      const Json &query, bool stateOnly) {
-  std::string lang = path == "/en" || path.starts_with("/en/") ? "en" : "de",
-              id;
+  const auto lang = shopLocale::fromPath(path);
+  if (lang.empty()) throw RequestError(404,"missing");
+  std::string id;
   Json route = {
       {"name", "missing"}, {"lang", lang}, {"params", Json::object()}};
   static const std::regex routeId("[A-Za-z0-9_-]+");
   for (const auto &r : routes) {
+    if (!r.at("paths").contains(lang)) continue;
     std::string partial = r.at("paths").at(lang),
                 p = "/" + lang + (partial.empty() ? "" : "/" + partial);
     auto slot = p.find("/:id");
@@ -179,8 +191,8 @@ Reply Storefront::page(const CustomerSession &me, const std::string &path,
       if (value.size() > 90 ||
           !std::regex_match(value, routeId))
         continue;
-      id = value;
-      p = p.substr(0, slot + 1) + id;
+      p = p.substr(0, slot + 1) + value;
+      if (path == p) id = std::move(value);
     }
     if (path == p) {
       route = r;
@@ -189,20 +201,36 @@ Reply Storefront::page(const CustomerSession &me, const std::string &path,
       break;
     }
   }
-  auto state = pageState(me, route, query);
   auto name = route.at("name").get<std::string>();
+  const bool adminPage = name=="admin" || name=="editor" || name=="merchant";
   Reply result;
+  if (adminPage || name=="addresses") {
+    const bool guest = me.user.empty();
+    if (guest || (adminPage && !me.admin)) {
+      result.headers["Cache-Control"] = "private, no-store";
+      if (stateOnly) {
+        result.status = guest ? 401 : 403;
+        result.value = {{"status",result.status},{"error",guest ? "login" : "adminOnly"}};
+        return result;
+      }
+      if (guest) {
+        // Both components come from the matched route in this shop's manifest.
+        result.status = 303;
+        result.headers["Location"] = seo::pathFor(routes,"login",lang) + "?next=" + seo::pathFor(routes,name,lang);
+        return result;
+      }
+      result.status = 403;
+    }
+  }
+  auto state = pageState(me, route, query);
   auto has = [&](const char *collection) {
     return std::any_of(state.at(collection).begin(), state.at(collection).end(),
                        [&](const Json &item) { return item.at("id") == id; });
   };
   if (name == "missing" || (name == "product" && !has("products")) ||
       (name == "receipt" && !has("orders")) ||
-      (name == "category" &&
-       !(id == "desk" || id == "light" || id == "living" || id == "table")))
+      (name == "category" && !shopLocale::category(state.at("commerce").at("categories"),id)))
     result.status = 404;
-  if ((name == "admin" || name == "editor") && !me.admin)
-    result.status = 403;
   if (stateOnly) {
     result.value = {{"state",std::move(state)},{"status",result.status}};
     result.headers["Cache-Control"] = "private, no-store";
@@ -216,13 +244,40 @@ Reply Storefront::page(const CustomerSession &me, const std::string &path,
     intro = "<section class=\"hero wrap\">" + content.at(lang).at("hero").get<std::string>() +
             "<div class=\"hero-photo\">" + content.at(lang).value("heroImage", "") + "</div></section>";
   }
-  if (name != "home" && content.at(lang).contains(name))
+  if (result.status == 403)
+    intro += "<p>" + esc(shopLocale::text(messages.at("noAccess"),lang)) + "</p>";
+  else if (name != "home" && content.at(lang).contains(name))
     intro += content.at(lang).at(name).get<std::string>();
-  if (name == "home" || name == "catalog" || name == "category" || name == "search")
-    for (auto &product : state.at("products"))
-      intro += "<a href=\"/" + lang + "/" +
-               (lang == "de" ? "objekt/" : "object/") + esc(product.at("id")) +
+  const auto &merchant = state.at("commerce");
+  static const std::map<std::string,std::string> policyMessages{
+    {"imprint","demoImprintPolicy"}, {"terms","demoTermsPolicy"},
+    {"privacy","demoPrivacyPolicy"}, {"cookies","demoCookiesPolicy"}
+  };
+  if (const auto fallback=policyMessages.find(name); fallback!=policyMessages.end()) {
+    if (name=="imprint")
+      for (const char *key : {"company","address","email","vatId"}) {
+        const auto value=merchant.value(key,"");
+        if (!value.empty()) intro+="<p>"+esc(value)+"</p>";
+      }
+    std::string policy;
+    if (merchant.contains("legal") && merchant.at("legal").contains(name))
+      policy=shopLocale::text(merchant.at("legal").at(name),lang);
+    if (policy.empty()) {
+      const auto label=shopLocale::text(messages.value("demoPolicyLabel",Json::object()),lang);
+      if (!label.empty()) intro+="<p><strong>"+esc(label)+"</strong></p>";
+      policy=shopLocale::text(messages.value(fallback->second,Json::object()),lang,
+                              shopLocale::text(messages.value("legalPending",Json::object()),lang));
+    }
+    std::istringstream paragraphs(policy);
+    for (std::string line; std::getline(paragraphs,line);)
+      if (!line.empty()) intro+="<p>"+esc(line)+"</p>";
+  }
+  if (name == "home" || name == "catalog" || name == "category" || name == "search") {
+    const std::string choice = query.contains("currency") ? "?currency="+state.at("currency").get<std::string>() : "";
+    for (const auto &product : state.at("products"))
+      intro += "<a href=\"" + esc(seo::pathFor(routes,"product",lang,product.at("id"))+choice) +
                "\">" + esc(product.at("name")) + "</a> ";
+  }
   if (state.contains("listing") && state.at("listing").at("pages") > 1) {
     const auto &listing=state.at("listing");
     const int current=listing.at("page"), pages=listing.at("pages");
@@ -241,12 +296,10 @@ Reply Storefront::page(const CustomerSession &me, const std::string &path,
     }
     intro += "</nav>";
   }
-  if (name == "home")
-    intro += "<section id=\"riegelwerk\">" + content.at(lang).at("frameworkStory").get<std::string>() + "</section>";
   if (name == "product")
     for (auto &p : state.at("products"))
       if (p.at("id") == id)
-        intro = seo::productIntro(p, lang, routes, messages, app.assetPrefix);
+        intro = seo::productIntro(p, lang, routes, messages, state, app.assetPrefix);
   Json ctx = {{"native", true}, {"scoped", true}, {"route", route}, {"state", std::move(state)},
               {"query", query}, {"management", std::move(management)},
               {"assetBase", app.assetPrefix}, {"uiContext", uiContextUrl}};
@@ -287,7 +340,8 @@ Reply Storefront::request(const std::string &method, const std::string &path,
       Query rows(db.db, "SELECT id FROM records WHERE collection='products' AND json_extract(data,'$.active')=1 ORDER BY id");
       Json products=Json::array();
       while (rows.row()) products.push_back({{"id",rows.text(0)},{"active",true}});
-      auto xml=seo::sitemap(routes,products,searchSeo,part);
+      auto merchant = commerce::settings(db.db,payments);
+      auto xml=seo::sitemap(routes,products,merchant.at("categories"),searchSeo,part);
       if (xml.empty()) throw RequestError(404,"missing");
       r.bytes=std::move(xml);
       r.headers["Content-Type"]="application/xml; charset=utf-8";
@@ -298,7 +352,8 @@ Reply Storefront::request(const std::string &method, const std::string &path,
   if (method == "GET" && path.starts_with(paymentReturn)) {
     const auto id = path.substr(paymentReturn.size());
     if (!std::regex_match(id, std::regex("(?:RGL|FW)-[a-f0-9]{16}"))) throw RequestError(404, "missing");
-    const std::string locale = langHint == "en" ? "en" : "de";
+    const auto preferred = query.value("lang",langHint);
+    const auto locale = shopLocale::supported(preferred) ? preferred : (shopLocale::supported(langHint) ? langHint : std::string("de"));
     for (const auto &route : routes) {
       if (route.at("name") != "receipt") continue;
       auto receipt = route.at("paths").at(locale).get<std::string>();
@@ -312,7 +367,7 @@ Reply Storefront::request(const std::string &method, const std::string &path,
   }
   if (method == "GET" && path == "/") {
     r.status = 302;
-    r.headers["Location"] = langHint == "en" ? "/en" : "/de";
+    r.headers["Location"] = "/" + (shopLocale::supported(langHint) ? langHint : std::string("de"));
     return r;
   }
   if (method == "POST" && path == "/api/client-error") {
@@ -339,7 +394,7 @@ Reply Storefront::request(const std::string &method, const std::string &path,
       throw RequestError(404, "missing");
     if (!app.publishedMedia(id))
       throw RequestError(404, "missing");
-    r = readPublicResource(app.data / "files", "uploads/" + id, 2 * 1024 * 1024, media);
+    r = readPublicResource(app.data / "files", "uploads/" + id, 8 * 1024 * 1024, media);
     r.headers["Content-Type"] = "image/" + id.substr(id.find('.') + 1);
     return r;
   }
@@ -347,15 +402,13 @@ Reply Storefront::request(const std::string &method, const std::string &path,
     r.value = {{"actions", catalog(false)}};
     return r;
   }
-  if (method == "GET" && !path.starts_with("/api/") && path != "/de" &&
-      path != "/en" && !path.starts_with("/de/") && !path.starts_with("/en/"))
+  if (method == "GET" && !path.starts_with("/api/") && shopLocale::fromPath(path).empty())
     throw RequestError(404, "missing");
   if (method == "POST" && (path == "/api/v1/actions/element.list" ||
                            path == "/api/v1/actions/element.inspect"))
     return perform({}, path.substr(16), input(body), secure, peer);
   auto me = session(token, true);
-  if (method == "GET" && (path == "/api/page/de" || path == "/api/page/en" ||
-      path.starts_with("/api/page/de/") || path.starts_with("/api/page/en/"))) {
+  if (method == "GET" && path.starts_with("/api/page/") && !shopLocale::fromPath(std::string_view(path).substr(9)).empty()) {
     r = page(me,path.substr(9),query,true);
     if (me.fresh) r.headers["Set-Cookie"] = cookie(me.token,secure);
     return r;
@@ -366,7 +419,7 @@ Reply Storefront::request(const std::string &method, const std::string &path,
       path.ends_with(".pdf"))
     return invoiceFile(me, path.substr(14, path.size() - 18));
   if (method == "POST" && path.starts_with("/api/v1/actions/")) {
-    r = perform(me, path.substr(16), input(body), secure, peer);
+    r = perform(me, path.substr(16), input(body,path=="/api/v1/actions/merchant.save" && me.admin ? 220*1024 : 65536), secure, peer);
     if (me.fresh && !r.headers.contains("Set-Cookie"))
       r.headers["Set-Cookie"] = cookie(me.token, secure);
     return r;
@@ -378,7 +431,8 @@ Reply Storefront::request(const std::string &method, const std::string &path,
     return r;
   }
   if (method == "POST" && path == "/api/action") {
-    auto m = input(body);
+    auto m = input(body,me.admin ? 220*1024 : 65536);
+    if(body.size()>65536 && (!m.contains("name") || (m["name"]!="merchant.save" && m["name"]!="merchantSave")))throw RequestError(413,"form");
     if (!m.contains("name") || !m.at("name").is_string() ||
         m.at("name") == "upload")
       throw RequestError(400, "form");

@@ -7,7 +7,7 @@ export function management({ctx, call, modal, dialog, t, notify, failure, run}) 
   const filters = {orders:{},customers:{},products:{}};
   const versions = {orders:0,customers:0,products:0};
   const data = {};
-  let host, inventory, detail = 0, inventoryOpen = false;
+  let host, inventory, detail = 0, inventoryOpen = false, merchant, merchantTicket = 0;
   const lang = ctx.route.lang;
   const action = {orders:"dashboard",customers:"customers",products:"adminProducts"};
 
@@ -15,29 +15,38 @@ export function management({ctx, call, modal, dialog, t, notify, failure, run}) 
     return group === "products" ? inventory?.querySelector("[data-products-host]") :
       host?.querySelector(group === "orders" ? "[data-orders-host]" : "[data-customers-host]");
   }
+  const currencyFormats = Object.fromEntries(["EUR","USD"].map(currency => [currency,new Intl.NumberFormat(lang,{style:"currency",currency})]));
   function products(result) {
-    const money = new Intl.NumberFormat(lang,{style:"currency",currency:"EUR"});
+    const images = host.dataset.section === "images";
+    const photo = p => esc(p.image.startsWith("/img/") ? ctx.assetBase+p.image : p.image);
     const q = filters.products.q || "";
-    const rows = result.rows.map(p => '<div class="admin-row"><img loading="lazy" src="'+esc(p.image.startsWith("/img/") ? ctx.assetBase+p.image : p.image)+'" alt=""><div class="grow"><b>'+
-      esc(p.name)+'</b><small>'+esc(p.kind[lang])+(p.active ? "" : " · "+esc(t("unavailable")))+'</small></div><b>'+
-      esc(money.format(p.price/100))+'</b><button type="button" class="btn" data-edit="'+esc(p.id)+'">'+esc(t("edit"))+'</button></div>').join("");
+    const rows = result.rows.map(p => {
+      const button = '<button type="button" class="btn" data-edit="' + esc(p.id) + '"' + (images ? ' data-edit-image' : '') + '>' + esc(t("edit")) + '</button>';
+      if (images) return '<figure class="rgl-admin-image"><img loading="lazy" src="' + photo(p) + '" alt="' + esc(p.name) + '"><figcaption><strong>' +
+        esc(p.name) + '</strong>' + button + '</figcaption></figure>';
+      const prices = [currencyFormats.EUR.format(p.price/100)];
+      if (Number.isSafeInteger(p.usdPrice)) prices.push(currencyFormats.USD.format(p.usdPrice/100));
+      return '<div class="admin-row"><img loading="lazy" src="' + photo(p) + '" alt=""><div class="grow"><b>'+
+        esc(p.name)+'</b><small>'+esc(p.kind?.[lang] || p.kind?.en)+(p.active ? "" : " · "+esc(t("unavailable")))+'</small></div><b>'+
+        esc(prices.join(" · "))+'</b>'+button+'</div>';
+    }).join("");
     const button = (n,k,disabled) => '<button type="button" class="btn" data-admin-page="products" data-page="'+n+'" '+(disabled?"disabled":"")+'>'+esc(t(k))+'</button>';
     return '<form class="rgl-dash-customer-search" data-admin-form="products"><label class="rgl-dash-field"><span>'+esc(t("adminProductSearch"))+
-      '</span><input type="search" name="q" maxlength="120" value="'+esc(q)+'"></label><button class="btn">'+esc(t("search"))+'</button></form><div class="admin-list">'+
+      '</span><input type="search" name="q" maxlength="120" value="'+esc(q)+'"></label><button class="btn">'+esc(t("search"))+'</button></form><div class="'+(images ? "rgl-admin-images" : "admin-list")+'">'+
       (rows || '<p>'+esc(t("emptyProducts"))+'</p>')+'</div><div class="rgl-dash-pager">'+button(result.page-1,"dashPrev",result.page<=1)+
       '<span>'+result.page+' / '+Math.max(1,Math.ceil(result.count/result.pageSize))+'</span>'+button(result.page+1,"dashNext",result.page*result.pageSize>=result.count)+'</div>';
   }
   function paint(group) {
     const target = slot(group), result = data[group];
     if (!target || !result) return;
-    if (group === "orders") target.innerHTML = renderAdminOrders(result,lang,t);
+    if (group === "orders") target.innerHTML = renderAdminOrders(result,lang,t,host.dataset.section || "overview",ctx.native);
     else if (group === "customers") target.innerHTML = renderAdminCustomers({customers:result,customerFilters:result.filters},lang,t);
     else {
       ctx.management = {products:result.rows};
       target.innerHTML = products(result);
     }
     target.removeAttribute("aria-busy");
-    if (data.orders && data.customers) host.removeAttribute("aria-busy");
+    if (visibleGroups().every(name => data[name])) host.removeAttribute("aria-busy");
   }
   async function load(group) {
     const version = ++versions[group];
@@ -83,6 +92,7 @@ export function management({ctx, call, modal, dialog, t, notify, failure, run}) 
     const b=e.target.closest("button");
     if (!b) return;
     const d=b.dataset;
+    if (b.hasAttribute("data-edit-image")) queueMicrotask(() => dialog.querySelector("[data-upload]")?.focus());
     if (d.adminPage) {
       filters[d.adminPage]={...filters[d.adminPage],page:Number(d.page)};
       void load(d.adminPage);
@@ -92,7 +102,13 @@ export function management({ctx, call, modal, dialog, t, notify, failure, run}) 
     else if (d.adminOrder) void run(()=>show("order",d.adminOrder));
     else if (d.adminCustomer) void run(()=>show("customer",d.adminCustomer));
     else if (d.adminCustomerOrders) {
-      dialog.close(); filters.orders={customerId:d.adminCustomerOrders}; void load("orders");
+      dialog.close();
+      filters.orders = {customerId:d.adminCustomerOrders};
+      delete data.orders;
+      if (!slot("orders")) {
+        const ordersLink = document.querySelector('#rgl-admin-navigation a[href*="section=orders"]');
+        ordersLink?.click();
+      } else void load("orders");
       host?.scrollIntoView({block:"start"});
     }
   },options);
@@ -109,21 +125,49 @@ export function management({ctx, call, modal, dialog, t, notify, failure, run}) 
       notify(t("saved"));
     });
   },options);
+  function visibleGroups() {
+    return ["orders","customers","products"].filter(group => slot(group) && (group !== "products" || inventory?.open));
+  }
+  async function attachMerchant(element, ticket) {
+    try {
+      const {merchantAdmin} = await import("./merchant.js");
+      if (events.signal.aborted || ticket !== merchantTicket || !element.isConnected) return;
+      merchant = merchantAdmin({host:element,ctx,call,t,notify,failure,run});
+      await merchant.load();
+    } catch (error) {
+      if (!events.signal.aborted && ticket === merchantTicket) failure(error);
+    }
+  }
   return {
     attach(next) {
       if (host === next) return;
-      host=next;
-      inventory=host.parentElement.querySelector("[data-admin-inventory]");
-      inventory.open=inventoryOpen;
-      inventory.addEventListener("toggle",()=>{
-        inventoryOpen=inventory.open;
-        if (inventoryOpen) { if (data.products) paint("products"); else void load("products"); }
-      },options);
-      for (const group of ["orders","customers",...(inventoryOpen?["products"]:[])]) {
+      merchant?.close(); merchant = undefined;
+      const ticket = ++merchantTicket;
+      host = next;
+      inventory = undefined;
+      if (host.hasAttribute("data-merchant-mount")) {
+        void attachMerchant(host,ticket);
+        return;
+      }
+      inventory = host.parentElement.querySelector("[data-admin-inventory]");
+      if (inventory) {
+        inventory.open = ["products","images"].includes(host.dataset.section) || inventoryOpen;
+        const current = inventory;
+        current.addEventListener("toggle",() => {
+          if (current !== inventory) return;
+          inventoryOpen = current.open;
+          if (current.open) { if (data.products) paint("products"); else void load("products"); }
+        },options);
+      }
+      for (const group of visibleGroups()) {
         if (data[group]) paint(group); else void load(group);
       }
+      if (!visibleGroups().length) host.removeAttribute("aria-busy");
     },
-    refresh() { return Promise.all(["orders","customers",...(inventoryOpen?["products"]:[])].map(load)); },
-    close() { ++detail; events.abort(); }
+    refresh() {
+      if (host?.hasAttribute("data-merchant-mount")) return Promise.resolve();
+      return Promise.all(visibleGroups().map(load));
+    },
+    close() { ++detail; ++merchantTicket; merchant?.close(); events.abort(); }
   };
 }

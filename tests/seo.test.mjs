@@ -65,17 +65,17 @@ test("catalog pagination uses the server-clamped page in every language", () => 
   assert.doesNotMatch(html, /canonical/);
 });
 
-test("public sitemap contains every active product in both languages and supports shards", () => {
+test("public sitemap contains every active product in all five languages and supports shards", () => {
   const rows = Array.from({length:250}, (_,i) => ({id:"p-"+i,active:true}));
   const xml = seoSitemap(routes, [...rows,{id:"hidden",active:false}], cfg);
-  assert.equal((xml.match(/<url>/g) || []).length, 518);
+  assert.equal((xml.match(/<url>/g) || []).length, 1295);
   assert.match(xml, /\/en\/object\/p-249/);
   assert.match(xml, /hreflang="de"/);
   assert.doesNotMatch(xml, /hidden|\/admin|\/checkout|\/account|\/search/);
   assert.match(seoRobots(cfg), /Sitemap: https:\/\/store.example.test\/sitemap.xml/);
-  const large = Array.from({length:3992}, (_,i) => ({active:true,id:"p-"+i}));
+  const large = Array.from({length:1992}, (_,i) => ({active:true,id:"p-"+i}));
   assert.match(seoSitemap(routes,large,cfg), /<sitemapindex[\s\S]*sitemap.xml\?p=2/);
-  assert.equal((seoSitemap(routes,large,cfg,2).match(/<url>/g) || []).length, 2);
+  assert.equal((seoSitemap(routes,large,cfg,2).match(/<url>/g) || []).length, 5);
   assert.equal(seoSitemap(routes,large,cfg,3), "");
 });
 
@@ -89,4 +89,18 @@ test("canonical origins require an explicit origin and indexing opt-in", () => {
   assert.equal(seoConfig("HTTPS://SHOP.EXAMPLE/","true").origin,"https://shop.example");
   assert.equal(seoConfig(cfg.origin,"false","true").index,false);
   assert.equal(seoConfig(cfg.origin, true, true).offers,true);
+});
+
+
+test("Spanish page metadata matches the selected USD offer and all language variants", () => {
+  const view = page("product","es","arc",{currency:"USD"});
+  view.state.currency = "USD";
+  let html = seoHead(view,routes,messages,cfg);
+  assert.match(html,/Lámpara de mesa/);
+  assert.match(html,/property="og:locale" content="es_ES"/);
+  assert.match(html,/hreflang="it" href="https:\/\/store.example.test\/it\/oggetto\/arc\?currency=USD"/);
+  assert.equal(graph(html).find(row=>row["@type"]==="Product").offers.priceCurrency,"USD");
+  view.state.products=[{...products[0],usdPrice:null}];
+  html=seoHead(view,routes,messages,cfg);
+  assert.ok(!graph(html).find(row=>row["@type"]==="Product").offers);
 });
