@@ -196,5 +196,62 @@
     "kind": "action",
     "form": "account.complete",
     "description": "Complete a verified passkey sign-in from its initiating session."
+  },
+  "element.list": {
+    "handler": "element.list",
+    "access": "guest",
+    "kind": "query",
+    "description": "List inspectable shop elements with their page and localized label.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "lang": {
+          "type": "string",
+          "enum": [
+            "de",
+            "en"
+          ]
+        }
+      },
+      "required": [
+        "lang"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "element.inspect": {
+    "handler": "element.inspect",
+    "access": "guest",
+    "kind": "query",
+    "description": "Inspect a public element. text returns one translation field. logic returns its running WebAssembler method.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "lang": {
+          "type": "string",
+          "enum": [
+            "de",
+            "en"
+          ]
+        },
+        "part": {
+          "type": "string",
+          "enum": [
+            "text",
+            "logic"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "lang",
+        "part"
+      ],
+      "additionalProperties": false
+    }
   }
 }

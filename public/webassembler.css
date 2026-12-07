@@ -390,3 +390,15 @@ html:has(dialog[open]) { overflow:hidden; }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important; }
 }
+
+.wa-inspecting [data-wa-element] { outline: 2px dashed var(--wa-brand-blue, #0081ff); outline-offset: 3px; cursor: help; }
+.wa-inspecting [data-wa-element]:is(:hover,:focus-visible) { outline-style: solid; }
+.inspect-bar, .inspect-dialog { color: var(--ink); background: var(--surface); border: 1px solid var(--ink); border-radius: var(--radius, 10px); }
+.inspect-bar:not([hidden]) { position: fixed; z-index: 90; inset: auto max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) auto; max-width: min(29rem, calc(100vw - 2rem)); display: flex; align-items: center; gap: .85rem; padding: .8rem 1rem; box-shadow: var(--elevation); }
+.inspect-dialog { width: min(39rem,calc(100vw - 2rem)); box-sizing: border-box; padding: clamp(1rem,4vw,2rem); max-height: 85dvh; overflow: auto; }
+.inspect-dialog::backdrop { background: rgb(0 0 0 / .4); }
+.inspect-dialog h2 { font-size: 1.5rem; margin: 0 0 1rem; }
+.inspect-dialog label:not([hidden]) { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+.inspect-dialog [aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.inspect-dialog textarea { box-sizing: border-box; width: 100%; font: .9rem/1.5 ui-monospace,monospace; padding: .75rem; resize: vertical; }
+.inspect-dialog [role=status] { margin: 1rem 0 .5rem; }

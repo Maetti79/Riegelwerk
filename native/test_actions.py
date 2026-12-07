@@ -42,6 +42,31 @@ class ActionTests(unittest.TestCase):
             res=conn.getresponse();data=res.read();return res.status,json.loads(data) if data else None,res.getheader("Set-Cookie","").split(";")[0]
         finally:conn.close()
 
+    def test_element_context_for_native_actions(self):
+        status, reply, headers = self.api("element.list",{"lang":"en"})
+        self.assertEqual(status,200)
+        self.assertNotIn("Set-Cookie",headers)
+        listed = reply["value"]
+        translations = json.loads((ROOT/"shop/messages.json").read_text())
+        for entry in listed:
+            element = entry["id"]
+            for lang in ("de","en"):
+                args = {"id":element, "lang":lang, "part":"text"}
+                field = self.api("element.inspect",args)[1]["value"]
+                self.assertEqual(field,{"id":element, "path":"shop/messages.json","key":field["key"],
+                                        "lang":lang, "value":translations[field["key"]][lang]})
+                result = self.mcp("tools/call",{"name":"element.inspect","arguments":args})[1]["result"]
+                self.assertEqual(result["structuredContent"]["value"],field)
+            code = self.api("element.inspect",{"id":element,"lang":"en","part":"logic"})[1]["value"]
+            lines = (ROOT/code["path"]).read_text().splitlines()
+            self.assertEqual(code["source"],"\n".join(lines[code["startLine"]-1:code["endLine"]]))
+            self.assertEqual(code["source"].splitlines()[-1].strip(),"end")
+            if element == "product.add":
+                self.assertEqual(code["method"],"Store.add")
+        self.assertIn("product.add",[e["id"] for e in listed])
+        self.assertEqual(self.api("element.inspect",{"id":"other","lang":"en","part":"logic"})[0],404)
+        self.assertEqual(self.api("element.inspect",{"id":"product.add","lang":"fr","part":"text"})[0],400)
+
     def test_json_budget_for_cli_values(self):
         # A small boundary fixture exercises the shared decoder used at ingress.
         with tempfile.TemporaryDirectory() as directory:

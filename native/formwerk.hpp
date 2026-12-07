@@ -10,6 +10,11 @@ struct CustomerSession {
 class Formwerk {
   App &app;
   Json settings, routes, messages, design, content, schemas, operations;
+  Json elements = Json::object();
+  std::string uiContextUrl;
+  Json inlineUi;
+  void loadElements(const Json &definitions);
+  Json inspectElement(const std::string &name, const Json &args) const;
   Json renderContent() const;
   std::string executePage(const Json &context, const std::string &intro) const;
 

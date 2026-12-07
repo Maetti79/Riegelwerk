@@ -2,7 +2,6 @@ import {shopLayout, sourceRepository} from "./shop/layout.js";
 import {shopCatalog} from "./shop/catalog.js";
 import {shopOrders} from "./shop/orders.js";
 import {shopAdmin} from "./shop/admin.js";
-import { componentPage } from "./components.js";
 import { router } from "../framework/router.mjs";
 import { internationalize } from "../framework/i18n.mjs";
 import {escapeHtml as esc} from "./collection.js";
@@ -35,7 +34,7 @@ export function designVars(d) {
     }[d.shadow]
   };
 }
-export function view(context) {
+export function view(context, componentPage) {
   const {
       state: s,
       route: r,
@@ -77,7 +76,8 @@ export function view(context) {
   function missing() {
     return '<section class="wrap page narrow"><h1>' + t("missing") + '</h1>' + T("catalog", "btn primary") + '</section>';
   }
-  const page = {context,r,s,d,query,lang,items,A,T,L,url,t,money,i18n,formInput,select,missing,cats,management,bag};
+  const asset = path => path.startsWith("/img/") || path.startsWith("/ui/") ? (context.assetBase || "") + path : path;
+  const page = {asset,context,r,s,d,query,lang,items,A,T,L,url,t,money,i18n,formInput,select,missing,cats,management,bag};
   const {wordmark,header,footer,menu} = shopLayout(page);
   const {catalog,hero,searchForm,productPage,categoryPage} = shopCatalog(page);
   const {cart,checkout,receipt,account} = shopOrders(page);
@@ -88,13 +88,17 @@ export function view(context) {
         return hero() + catalog(true) + frameworkStory();
       case "passkey":return '<section class="wrap page narrow"><h1>Passkey</h1><p>'+t("passkeyConfirm")+'</p><button class="btn primary" data-act="confirmPasskey">'+t("confirm")+'</button></section>';
       case "developers": {
+        const sample = items.find(p=>p.active);
+        const inspectPath = sample ? url("product",sample.id) : url("home");
         const docs = sourceRepository + "/blob/main/docs/actions.md";
         return '<section class="wrap page narrow developer-page"><h1>' + esc(t("developers")) + '</h1>' + context.views[lang].developers +
+          '<div class="kit-actions"><button type="button" class="btn primary" data-inspect-toggle data-inspect-path="' + inspectPath + '">' + t("inspectStart") + '</button></div>' +
           '<nav class="kit-actions" aria-label="' + esc(t("developers")) + '"><a class="under" href="' + docs + '#http">' + esc(t("apiGuide")) +
           '</a><a class="under" href="' + docs + '#mcp">' + esc(t("mcpGuide")) +
           '</a><a class="under" href="' + sourceRepository + '">GitHub</a></nav></section>';
       }
-      case "components": return componentPage(lang,context.native&&s.identity.signed);
+      case "components": return componentPage ? componentPage(lang,context.native&&s.identity.signed) :
+        '<section class="wrap page" role="status"><span class="spinner"></span> ' + esc(t("loading")) + '</section>';
       case "catalog":
       case "search":
         return catalog();

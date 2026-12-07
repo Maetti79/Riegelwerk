@@ -31,6 +31,7 @@ struct Method {
   std::vector<std::string> params;
   std::vector<Node> body;
   Position at;
+  int endLine = 0;
 };
 struct Type {
   bool contract;

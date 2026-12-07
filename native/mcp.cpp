@@ -123,6 +123,8 @@ Reply Formwerk::mcp(const std::string &body, const std::string &token,
                         args["email"] = basic.substr(0, pos);
                         args["password"] = basic.substr(pos + 1);
                       }
+                      if (name == "element.list" || name == "element.inspect")
+                        return perform({}, name, args, secure, peer);
                       auto me = session(token, true);
                       auto called = perform(me, name, args, secure, peer);
                       if (me.fresh && !called.headers.contains("Set-Cookie"))

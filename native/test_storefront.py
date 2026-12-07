@@ -129,6 +129,14 @@ class StorefrontTests(unittest.TestCase):
         self.assertEqual(buyer.action("design",new_design),(200,True))
         self.assertEqual(buyer.action("orderStatus",{"id":receipt,"status":"prepared"}),(200,True))
         p=state["products"][0];self.assertEqual(buyer.action("product",{**p,"price":3200}),(200,True))
+        # Public UI files are reusable across sessions. Prices and the saved design are current per request.
+        status, page, hdrs = visitor.request("/de")
+        self.assertEqual(status, 200)
+        self.assertIn("no-store", hdrs["Cache-Control"])
+        live_state = json.loads(page.split(b'id="initial-state">',1)[1].split(b"</script>",1)[0])["state"]
+        self.assertEqual(live_state["design"]["brand"], "Edition Studio")
+        self.assertEqual(next(row["price"] for row in live_state["products"] if row["id"] == p["id"]), 3200)
+        self.assertEqual(live_state["orders"], [])
         job=buyer.action("exportCatalog",{"key":"catalog-test"})[1]
         for _ in range(50):
             if buyer.action("jobStatus",{"id":job})[1]["state"]=="done":break
@@ -189,6 +197,116 @@ class StorefrontTests(unittest.TestCase):
                 self.assertEqual(c.request(uri,headers=headers)[:2], (200,full))
             status, body, h = c.request(uri,method="HEAD",headers={"Range":"bytes=0-1"})
             self.assertEqual((status,body,int(h["Content-Length"])), (200,b"",len(full)))
+
+    def test_asset_negotiation_validators_and_ranges(self):
+        import gzip
+        client = Client(self.start(True))
+        version = json.loads((ROOT / "shop/assets.json").read_text())["version"]
+        path = f"/v/{version}/ui/framework.css"
+        status, original, headers = client.request(path)
+        self.assertEqual(status, 200)
+        self.assertIn("immutable", headers["Cache-Control"])
+        self.assertEqual(headers["Vary"], "Accept-Encoding")
+        identity = headers["ETag"]
+        status, packed, h = client.request(path, headers={"Accept-Encoding": "br;q=0, GZip"})
+        self.assertEqual((status, h["Content-Encoding"], gzip.decompress(packed)), (200, "gzip", original))
+        self.assertLess(len(packed), len(original))
+        self.assertNotEqual(h["ETag"], identity)
+        br = client.request(path, headers={"Accept-Encoding": "gzip;q=0.1, br"})[2]
+        self.assertEqual(br["Content-Encoding"], "br")
+        self.assertNotIn(br["ETag"], [h["ETag"], identity])
+        stale = client.request(path, headers={"Accept-Encoding": "gzip", "If-None-Match": identity})
+        self.assertEqual(stale[0], 200)
+        status, body, same = client.request(path, headers={
+            "Accept-Encoding":"gzip", "If-None-Match":'"old,tag", W/' + h["ETag"], "Range":"bytes=0-5"})
+        self.assertEqual((status, body, same["ETag"]), (304, b"", h["ETag"]))
+        self.assertIsNone(same.get("Content-Length"))
+        partial = client.request(path, headers={"Range":"bytes=0-15","If-Range":identity})
+        self.assertEqual(partial[:2], (206, original[:16]))
+        self.assertEqual(client.request(path, headers={"Range":"bytes=0-15","If-Range":'W/'+identity})[:2], (200,original))
+        head = client.request(path, method="HEAD", headers={"Accept-Encoding":"gzip"})
+        self.assertEqual((head[1],int(head[2]["Content-Length"])), (b"", len(packed)))
+        self.assertEqual(client.request(path, headers={"Accept-Encoding":"*;q=0"})[0], 406)
+        self.assertIn("no-cache", client.request("/ui/framework.css")[2]["Cache-Control"])
+
+    def test_shared_bootstrap_and_session_isolation_on_one_tls_socket(self):
+        import hashlib
+        import re
+        server = self.start(True)
+        buyer, other = Client(server), Client(server)
+        for visitor in [buyer, other]:
+            self.assertEqual(visitor.request("/de")[0],200)
+        self.assertEqual(buyer.action("cart",{"id":"arc","qty":3})[0],200)
+        cookie = "wa_session=" + next(iter(buyer.jar)).value
+        other_cookie = "wa_session=" + next(iter(other.jar)).value
+        ctx = ssl.create_default_context(cafile=str(server.cert))
+        with contextlib.closing(http.client.HTTPSConnection("localhost",server.port,context=ctx)) as conn:
+            def get(path, token):
+                conn.request("GET",path,headers={"Cookie":token,"Accept-Encoding":"gzip, br"})
+                res = conn.getresponse()
+                return res, res.read()
+            res, html = get("/de/warenkorb",cookie)
+            sock = conn.sock
+            self.assertIsNotNone(sock)
+            self.assertEqual(res.status,200)
+            self.assertIn("no-store",res.getheader("Cache-Control"))
+            self.assertIsNone(res.getheader("Content-Encoding"))
+            extract = lambda data: json.loads(re.search(br'id="initial-state">([^<]+)</script>',data)[1])
+            buyer_context = extract(html)
+            self.assertEqual(buyer_context["state"]["cart"],{"arc":3})
+            res, html = get("/de/warenkorb",other_cookie)
+            self.assertIs(conn.sock,sock)
+            visitor_context = extract(html)
+            self.assertEqual(visitor_context["state"]["cart"],{})
+            self.assertEqual(visitor_context["uiContext"],buyer_context["uiContext"])
+            self.assertNotIn("messages",visitor_context)
+            conn.request("GET",visitor_context["uiContext"],headers={"Cookie":cookie})
+            res = conn.getresponse()
+            bootstrap = res.read()
+            self.assertIn(hashlib.sha256(bootstrap).hexdigest(),visitor_context["uiContext"])
+            self.assertIn("immutable",res.getheader("Cache-Control"))
+            self.assertIsNone(res.getheader("Set-Cookie"))
+            self.assertEqual(set(json.loads(bootstrap)),{"messages","views","routes","baseDesign","actionNames"})
+            self.assertIs(conn.sock,sock)
+            conn.request("GET","/ui/app.js",headers={"Connection":"close"})
+            last = conn.getresponse()
+            self.assertEqual(last.status,200)
+            last.read()
+            self.assertTrue(last.will_close)
+
+    def test_public_context_url_changes_when_translation_changes(self):
+        import re
+        import shutil
+        shop = self.path / "shop"
+        shutil.copytree(ROOT / "shop",shop)
+        def context_url():
+            server = Server(self.path,manifest=shop / "app.json")
+            try:
+                status, html, _ = Client(server).request("/de")
+                self.assertEqual(status,200)
+                return re.search(br'"uiContext":"([^"]+)"',html)[1].decode()
+            finally:
+                server.close()
+        first = context_url()
+        translations = shop / "messages.json"
+        messages = json.loads(translations.read_text())
+        messages["add"]["de"] = "Zum Testwarenkorb"
+        translations.write_text(json.dumps(messages))
+        self.assertNotEqual(first,context_url())
+
+    def test_idle_connections_leave_workers_for_another_client(self):
+        server = self.start()
+        with contextlib.ExitStack() as held:
+            # Exceeds the worker pool while staying within each direct IP's limit.
+            for index in range(40):
+                sock = socket.create_connection(("127.0.0.1", server.port), timeout=3,
+                    source_address=(f"127.0.0.{2 + index // 4}",0))
+                held.enter_context(sock)
+            with contextlib.closing(http.client.HTTPConnection("127.0.0.1", server.port, timeout=3)) as client:
+                client.request("GET","/ui/app.js")
+                reply = client.getresponse()
+                self.assertEqual(reply.status,200)
+                self.assertTrue(reply.read())
 
     def test_salts_key_binding_and_authenticated_decryption(self):
         server=self.start()

@@ -87,7 +87,7 @@ Json Formwerk::catalog(bool machine) const {
                     {"kind", op.at("kind")},
                     {"access", op.at("access")},
                     {"description", description},
-                    {"inputSchema", schema}});
+                    {"inputSchema", op.value("inputSchema", schema)}});
   }
   return list;
 }
@@ -109,6 +109,11 @@ Reply Formwerk::perform(const CustomerSession &me, const std::string &name,
       (handler == "cart" || handler == "add" || handler == "signup" ||
        handler == "login" || handler == "complete"))
     preserveGuest(me, peer);
+  if (name == "element.list" || name == "element.inspect") {
+    Reply r;
+    r.value = {{"value", inspectElement(name, args)}, {"commands", Json::array()}};
+    return r;
+  }
   if (name.starts_with("passkey.")) {
     Reply r;
     r.value = {{"value", passkeyAction(me, name, args, peer)},

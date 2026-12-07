@@ -1,4 +1,8 @@
 {
+  "heroPhotoAlt": {
+    "de": "Chromleuchte und blauer Keramikbecher im Seitenlicht",
+    "en": "Chrome lamp and blue ceramic cup in side light"
+  },
   "home": {
     "de": "Startseite",
     "en": "Home"
@@ -950,5 +954,53 @@
   "tryItem": {
     "de": "Am Produkt ausprobieren",
     "en": "Try it on a product"
+  },
+  "inspector": {
+    "de": "Element-Inspektor",
+    "en": "Element inspector"
+  },
+  "inspectStart": {
+    "de": "Element auswählen",
+    "en": "Inspect an element"
+  },
+  "inspectHint": {
+    "de": "Ein markiertes Shop-Element auswählen.",
+    "en": "Select an outlined shop element."
+  },
+  "inspectStop": {
+    "de": "Auswahl beenden",
+    "en": "Stop picking"
+  },
+  "inspectLanguage": {
+    "de": "Sprache des Textfelds",
+    "en": "Translation language"
+  },
+  "inspectText": {
+    "de": "Textfeld",
+    "en": "Translation field"
+  },
+  "inspectLogic": {
+    "de": "WA-Methode",
+    "en": "WA method"
+  },
+  "inspectContext": {
+    "de": "Quellkontext",
+    "en": "Source context"
+  },
+  "copyContext": {
+    "de": "Kontext kopieren",
+    "en": "Copy context"
+  },
+  "inspectorCopied": {
+    "de": "Kontext kopiert.",
+    "en": "Context copied."
+  },
+  "inspectorCopyHint": {
+    "de": "Text markiert. Jetzt kopieren.",
+    "en": "Text selected. Copy it now."
+  },
+  "inspectorAbout": {
+    "de": "Wähle im Shop ein markiertes Element. Du erhältst sein einzelnes deutsches oder englisches Textfeld oder die zuständige .wa-Methode. Über MCP stehen element.list und element.inspect bereit.",
+    "en": "Pick an outlined element in the shop to get its German or English translation field or its WebAssembler method. MCP exposes element.list and element.inspect."
   }
 }

@@ -1,6 +1,7 @@
 #pragma once
 #include "language.hpp"
 #include "byte_range.hpp"
+#include "public_assets.hpp"
 #include <atomic>
 #include <condition_variable>
 #include <deque>
@@ -39,6 +40,7 @@ class App {
 public:
   fs::path root, data;
   std::map<std::string, fs::path> publicFiles;
+  PublicAssets publicAssets;
   Json config, settings;
   std::string assetPrefix;
   std::string sessionIndex(const std::string &) const;

@@ -50,3 +50,17 @@ Die beiden Secrets `WA_MCP_EMAIL` und `WA_MCP_PASSWORD` im Prozesskontext dieses
 ## Eigene native WA-Anwendungen
 
 Auch ein Manifest ohne Shop bekommt HTTP-API, WebSocket und MCP. Jede Operation unter `actions` verweist auf eine WA-Methode mit einem Eingabeobjekt. Optional beschreibt `actionInfo` den Zweck, die Art und die Zugriffsregel. `access: "admin"` setzt die Rollenprüfung vor allen drei Transporten durch. Der Handler prüft die fachlichen Felder. Das Beispiel `examples/catalog/app.json` veröffentlicht `quote` und schützt seine Preisänderung und Exporte.
+
+## Element-Inspektor
+
+Auf der Entwicklerseite, im Layout-Editor und im Footer startet **Element auswählen** den Inspektionsmodus. Die Umrandung kennzeichnet registrierte Elemente. Ein Klick oder Enter auf dem fokussierten Element öffnet dessen Kontext. Die ursprüngliche Aktion wird im Auswahlmodus unterdrückt. **Textfeld** zeigt genau einen deutschen oder englischen Eintrag aus `shop/messages.json`. **WA-Methode** zeigt den kompilierten Methodennamen, den relativen Pfad, die einsbasierten Zeilennummern und den passenden Quellausschnitt. **Kontext kopieren** übernimmt die Auswahl für einen Editor oder KI-Auftrag.
+
+| Werkzeug | Beispielargumente | Antwort |
+| --- | --- | --- |
+| `element.list` | `{"lang":"de"}` | IDs, Seiten und Beschriftungen der registrierten Elemente |
+| `element.inspect` | `{"id":"product.add","lang":"de","part":"text"}` | Ein Sprachfeld mit Pfad, Schlüssel und Wert |
+| `element.inspect` | `{"id":"product.add","lang":"de","part":"logic"}` | Nur die zugehörige Methode der laufenden Version |
+
+Die beiden Abfragen stehen unter `POST /api/v1/actions/NAME` und über MCP `tools/call` zur Verfügung. Beim selbst gehosteten C++-Shop ist der Kaufen-Handler `Store.add`, beim Worker `Store.cart`. Der Worker veröffentlicht unter `POST /mcp` die beiden Inspektor-Werkzeuge. Schreibende Quelltextänderungen erfolgen im Projekt-Checkout. Ein Übersetzungsschlüssel kann von weiteren Ansichten verwendet werden.
+
+Für ein eigenes Element eine stabile ID in `shop/elements.json` mit Seite, Sprachschlüssel und öffentlicher Methode registrieren. Die optionale Eigenschaft `workerMethod` benennt den abweichenden Handler im Worker. Dieselbe ID kommt als `data-wa-element` an den tatsächlichen Auslöser. In einer .wa-Ansicht akzeptiert `ui.link` die ID als viertes Argument. Die Auswahl der Methoden erfolgt aus dem kompilierten Programm beim Start. Der Client übergibt eine registrierte ID.

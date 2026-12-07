@@ -296,6 +296,7 @@ public:
         eol();
         if (!contract) {
           m.body = block();
+          m.endLine = cur().at.line;
           need("end");
           eol();
         }
