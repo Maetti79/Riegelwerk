@@ -47,6 +47,9 @@ class ActionTests(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertNotIn("Set-Cookie",headers)
         listed = reply["value"]
+        admin = Client(self.server)
+        self.assertEqual(admin.request("/api/auth/signup",{**CREDS,"email":"inspector@example.test"})[0],200)
+        self.server.grant("inspector@example.test")
         translations = json.loads((ROOT/"shop/messages.json").read_text())
         for entry in listed:
             element = entry["id"]
@@ -57,15 +60,46 @@ class ActionTests(unittest.TestCase):
                                         "lang":lang, "value":translations[field["key"]][lang]})
                 result = self.mcp("tools/call",{"name":"element.inspect","arguments":args})[1]["result"]
                 self.assertEqual(result["structuredContent"]["value"],field)
-            code = self.api("element.inspect",{"id":element,"lang":"en","part":"logic"})[1]["value"]
+            self.assertEqual(self.api("element.inspect",{"id":element,"lang":"en","part":"logic"})[0],403)
+            code = admin.request("/api/v1/actions/element.inspect",{"id":element,"lang":"en","part":"logic"})[1]["value"]
             lines = (ROOT/code["path"]).read_text().splitlines()
             self.assertEqual(code["source"],"\n".join(lines[code["startLine"]-1:code["endLine"]]))
             self.assertEqual(code["source"].splitlines()[-1].strip(),"end")
             if element == "product.add":
                 self.assertEqual(code["method"],"Store.add")
         self.assertIn("product.add",[e["id"] for e in listed])
-        self.assertEqual(self.api("element.inspect",{"id":"other","lang":"en","part":"logic"})[0],404)
+        self.assertEqual(admin.request("/api/v1/actions/element.inspect",{"id":"other","lang":"en","part":"logic"})[0],404)
+        guest = self.mcp("tools/call",{"name":"element.inspect","arguments":{"id":"product.add","lang":"en","part":"logic"}})[1]["result"]
+        self.assertTrue(guest["isError"])
+        self.assertEqual(guest["structuredContent"]["error"],"adminOnly")
+
+    def test_operators_can_publish_element_source(self):
+        cfg=self.path/"public-source.json";subprocess.run([BIN,"config","init",cfg],check=True)
+        settings=json.loads(cfg.read_text());settings["inspector"]={"publicSource":True};cfg.write_text(json.dumps(settings))
+        (self.path/"public").mkdir()
+        server=Server(self.path/"public",extra_env={"RGL_CONFIG":str(cfg)})
+        self.addCleanup(server.close)
+        status,reply,_=Client(server).request("/api/v1/actions/element.inspect",{"id":"product.add","lang":"en","part":"logic"})
+        self.assertEqual(status,200)
+        self.assertEqual(reply["value"]["method"],"Store.add")
         self.assertEqual(self.api("element.inspect",{"id":"product.add","lang":"nl","part":"text"})[0],400)
+
+    def test_only_failed_passwords_count_against_an_account(self):
+        owner=Client(self.server)
+        self.assertEqual(owner.request("/api/auth/signup",CREDS)[0],200)
+        # Successful sign-ins never lock the owner out.
+        for _ in range(25):
+            self.assertEqual(Client(self.server).request("/api/auth/login",CREDS)[0],200)
+        guesser=Client(self.server)
+        wrong={**CREDS,"password":"wrong-password-guess"}
+        for _ in range(10):
+            self.assertEqual(guesser.request("/api/auth/login",wrong)[0],401)
+        self.assertEqual(guesser.request("/api/auth/login",wrong)[0],429)
+        self.assertEqual(guesser.request("/api/auth/login",CREDS)[0],429)
+        # Other accounts stay available from the same source.
+        other={**CREDS,"email":"other@example.test"}
+        self.assertEqual(Client(self.server).request("/api/auth/signup",other)[0],200)
+        self.assertEqual(Client(self.server).request("/api/auth/login",other)[0],200)
 
     def test_json_budget_for_cli_values(self):
         # A small boundary fixture exercises the shared decoder used at ingress.

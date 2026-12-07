@@ -20,7 +20,9 @@ class Storefront {
   seo::Config searchSeo;
   stripe::Configuration payments;
   void loadElements(const Json &definitions);
-  Json inspectElement(const std::string &name, const Json &args) const;
+  Json inspectElement(const std::string &name, const Json &args, bool admin) const;
+  // A valid session for read-only requests, or an anonymous viewer.
+  CustomerSession viewer(const std::string &token) const;
   Json renderContent() const;
   std::string executePage(const Json &context, const std::string &intro, int status, const std::string &nonce) const;
 

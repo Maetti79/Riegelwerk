@@ -115,7 +115,7 @@ Reply Storefront::perform(const CustomerSession &me, const std::string &name,
     preserveGuest(me, peer);
   if (name == "element.list" || name == "element.inspect") {
     Reply r;
-    r.value = {{"value", inspectElement(name, args)}, {"commands", Json::array()}};
+    r.value = {{"value", inspectElement(name, args, me.admin)}, {"commands", Json::array()}};
     return r;
   }
   if (name.starts_with("passkey.")) {

@@ -124,7 +124,9 @@ def run():
                 inspector.locator("select").select_option("en")
                 expect(inspector.locator("textarea")).to_have_value(re.compile('"lang": "en"'))
                 inspector.get_by_role("button",name="RGL-Methode").click()
-                expect(inspector.locator("textarea")).to_have_value(re.compile("Store.add"))
+                # Guests see translations; RGL source is reserved for administrators by default.
+                expect(inspector).to_contain_text("Shop-Verwaltung reserviert")
+                expect(inspector.locator("textarea")).to_have_value("")
                 inspector.get_by_role("button",name="Schließen").click()
                 expect(page.locator('[data-bind="cart.count"]')).to_have_text("0")
                 page.locator(".inspect-bar button").click()

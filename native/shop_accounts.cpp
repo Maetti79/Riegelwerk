@@ -40,6 +40,18 @@ void throttle(sqlite3 *db, const std::string &key, int limit) {
   if (sqlite3_column_int(q.s, 0) > limit)
     throw RequestError(429, "busy");
 }
+static int attempts(sqlite3 *db, const std::string &key) {
+  Query(db, "DELETE FROM login_limits WHERE until<=unixepoch()").row();
+  Query q(db, "SELECT attempts FROM login_limits WHERE id=?", {key});
+  return q.row() ? sqlite3_column_int(q.s, 0) : 0;
+}
+static void recordFailure(sqlite3 *db, const std::string &key) {
+  Query(db,
+        "INSERT INTO login_limits VALUES(?,1,unixepoch()+300) ON CONFLICT(id) "
+        "DO UPDATE SET attempts=attempts+1",
+        {key})
+      .row();
+}
 std::string Storefront::tokenFromCookie(const std::string &cookie) {
   static const std::regex re("(?:^|; *)rgl_session=([a-f0-9]{64})(?:;|$)");
   std::smatch m;
@@ -107,6 +119,13 @@ CustomerSession Storefront::session(const std::string &token, bool create) const
   me.fresh = true;
   return me;
 }
+CustomerSession Storefront::viewer(const std::string &token) const {
+  try {
+    return session(token, false);
+  } catch (const RequestError &) {
+    return {};
+  }
+}
 void Storefront::reapSessions() const {
   Connection c(app.databaseFile);
   c.exec("DELETE FROM customer_sessions WHERE expires<=unixepoch();"
@@ -162,7 +181,16 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
         (mode == "signup" && password.size() < 12))
       throw RequestError(400, "field.password");
     throttle(c.db, app.vault->index("auth.peer", peer), 80);
-    throttle(c.db, app.vault->index("auth.identifier", idx), 20);
+    // Only failed passwords count against an account, per source and in total.
+    // A single source cannot lock out the owner, and a successful sign-in
+    // costs nothing. The total limit still caps distributed guessing.
+    const auto bySource = app.vault->index("auth.failure.source", idx + "/" + peer),
+               byAccount = app.vault->index("auth.failure.account", idx);
+    if (mode == "login" && (attempts(c.db, bySource) >= 10 ||
+                            attempts(c.db, byAccount) >= 200))
+      throw RequestError(429, "busy");
+    if (mode == "signup")
+      throttle(c.db, app.vault->index("auth.identifier", idx + "/" + peer), 20);
     if (mode == "signup") {
       std::string name = input.value("name", std::string());
       if (name.size() < 2 || name.size() > 100 ||
@@ -185,8 +213,11 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
         }
       }
       static const std::string dummy = hashPassword(randomHex(24));
-      if (!verifyPassword(password, id.empty() ? dummy : encoded) || id.empty())
+      if (!verifyPassword(password, id.empty() ? dummy : encoded) || id.empty()) {
+        recordFailure(c.db, bySource);
+        recordFailure(c.db, byAccount);
         throw RequestError(401, "credentials");
+      }
     }
   }
   Transaction tx(c);
