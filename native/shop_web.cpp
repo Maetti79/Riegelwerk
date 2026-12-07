@@ -49,6 +49,8 @@ Json Formwerk::renderContent() const {
                t(0) + "</div>";
       if (op == "ui.headline")
         return "<h1>" + t(0) + "<br><em>" + t(1) + "</em></h1>";
+      if (op == "ui.code")
+        return "<code>" + t(0) + "</code>";
       if (op == "ui.paragraph")
         return "<p>" + t(0) + "</p>";
       if (op == "ui.link") {
@@ -76,6 +78,7 @@ Json Formwerk::renderContent() const {
       return html;
     };
     out[lang]["hero"] = show("HeroCopy.show");
+    out[lang]["developers"] = show("DeveloperPage.show", Json::array({true}));
     out[lang]["faq"] = show("ServicePage.show");
     for (std::string key : {"imprint", "terms", "privacy"})
       out[lang][key] = show("InfoPage.show", Json::array({key}));
@@ -92,7 +95,7 @@ std::string Formwerk::executePage(const Json &ctx,
          "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" "
          "content=\"width=device-width,initial-scale=1\"><title>" +
          title +
-         "</title><link rel=\"icon\" href=\"/ui/weba-mark.svg\"><link "
+         "</title><link rel=\"icon\" href=\"" + app.assetPrefix + "/ui/weba-mark.svg\"><link "
          "rel=\"stylesheet\" href=\"" +
          app.assetPrefix + "/ui/framework.css?v=" + app.assetPrefix.substr(3) +
          "\"><link rel=\"stylesheet\" href=\"" + app.assetPrefix +

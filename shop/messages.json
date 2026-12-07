@@ -886,5 +886,33 @@
   "recordingLimit": {
     "de": "Das Aufnahmelimit ist erreicht.",
     "en": "The recording limit has been reached."
+  },
+  "developers": {
+    "de": "Entwickler",
+    "en": "Developers"
+  },
+  "developerIntro": {
+    "de": "Mit der HTTP-API und MCP greifen Anwendungen und KI-Clients auf dieselben Shop-Aktionen des nativen WebAssembler-Servers zu.",
+    "en": "Applications and AI clients can invoke the same shop actions on the native WebAssembler server through HTTP or MCP."
+  },
+  "apiGuide": {
+    "de": "HTTP-API-Dokumentation",
+    "en": "HTTP API documentation"
+  },
+  "mcpGuide": {
+    "de": "MCP-Dokumentation",
+    "en": "MCP documentation"
+  },
+  "apiHow": {
+    "de": "Lies den Aktionskatalog mit GET. Um Produkte aufzulisten, sende ein leeres JSON-Objekt mit POST.",
+    "en": "Read the action catalog with GET. To list products, POST an empty JSON object."
+  },
+  "mcpHow": {
+    "de": "Verbinde einen MCP-Client mit dem Endpunkt. Nach der Initialisierung zeigt tools/list die verfügbaren Werkzeuge. Mit tools/call rufst du eines auf.",
+    "en": "Connect an MCP client to the endpoint. After initialization, tools/list returns the available tools and tools/call invokes one."
+  },
+  "actionCatalog": {
+    "de": "Aktionskatalog öffnen",
+    "en": "Open action catalog"
   }
 }

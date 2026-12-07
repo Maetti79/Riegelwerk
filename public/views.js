@@ -1,4 +1,4 @@
-import {shopLayout} from "./shop/layout.js";
+import {shopLayout, sourceRepository} from "./shop/layout.js";
 import {shopCatalog} from "./shop/catalog.js";
 import {shopOrders} from "./shop/orders.js";
 import {shopAdmin} from "./shop/admin.js";
@@ -77,6 +77,13 @@ export function view(context) {
       case "home":
         return hero() + catalog(true);
       case "passkey":return '<section class="wrap page narrow"><h1>Passkey</h1><p>'+t("passkeyConfirm")+'</p><button class="btn primary" data-act="confirmPasskey">'+t("confirm")+'</button></section>';
+      case "developers": {
+        const docs = sourceRepository + "/blob/main/docs/actions.md";
+        return '<section class="wrap page narrow developer-page"><h1>' + esc(t("developers")) + '</h1>' + context.views[lang].developers +
+          '<nav class="kit-actions" aria-label="' + esc(t("developers")) + '"><a class="under" href="' + docs + '#http">' + esc(t("apiGuide")) +
+          '</a><a class="under" href="' + docs + '#mcp">' + esc(t("mcpGuide")) +
+          '</a><a class="under" href="' + sourceRepository + '">GitHub</a></nav></section>';
+      }
       case "components": return componentPage(lang,context.native&&s.identity.signed);
       case "catalog":
       case "search":

@@ -30,7 +30,7 @@ function contentViews() {
         }
       });
       const pages = {};
-      for (const [target, cls, args] of [["hero", "HeroCopy", []], ["faq", "ServicePage", []], ...["imprint", "terms", "privacy"].map(name => [name, "InfoPage", [name]])]) {
+      for (const [target, cls, args] of [["hero", "HeroCopy", []], ["faq", "ServicePage", []], ["developers", "DeveloperPage", [false]], ...["imprint", "terms", "privacy"].map(name => [name, "InfoPage", [name]])]) {
         pages[target] = renderComponent(await vm.invoke(await vm.object(cls, []), "show", args));
       }
       result[lang] = pages;
@@ -244,12 +244,12 @@ export function localLive(env, req, send, subscribe, close, principal = null) {
   checkLiveCapacity(who, peers);
   return attachLive(env, who, send, subscribe, close);
 }
-function html(context) {
+function html(context, nonce) {
   const v = view(context),
     state = JSON.stringify(context).replace(/</g, "\\u003c"),
     title = v.t(context.route.name === "home" ? "heroSmall" : context.route.name) + " · " + context.state.design.brand;
   const styles = Object.entries(designVars(context.state.design)).map(([k, x]) => k + ":" + x).join(";");
-  return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '"><title>' + esc(title) + '</title><link rel="icon" href="/ui/weba-mark.svg"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/framework.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/shop.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/webassembler.css"><script src="/v/' + assetVersion + '/ui/theme.js"></script></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script type="module" src="/v/' + assetVersion + '/ui/app.js?v=' + assetVersion + '"></script></body></html>';
+  return '<!doctype html><html lang="' + context.route.lang + '" style="' + esc(styles) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="' + esc(context.state.design.paper) + '"><title>' + esc(title) + '</title><link rel="icon" href="/v/' + assetVersion + '/ui/weba-mark.svg"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/framework.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/shop.css?v=' + assetVersion + '"><link rel="stylesheet" href="/v/' + assetVersion + '/ui/webassembler.css"><script nonce="' + nonce + '" src="/v/' + assetVersion + '/ui/theme.js"></script></head><body><a class="skip" href="#main">' + v.t("skip") + '</a><div id="shop">' + v.header() + '<main id="main" tabindex="-1">' + v.content() + '</main>' + v.footer() + '</div><dialog class="window" id="window"><header><h2 data-window-title></h2><button class="icon-button" data-window-close aria-label="' + v.t("close") + '">' + icon("close") + '</button></header><div class="window-body" data-window-body></div></dialog><div class="notice" role="status" id="notice" hidden></div><div class="loading-overlay" id="loading" role="status" aria-label="' + v.t("loading") + '" hidden><span class="spinner"></span></div><script type="application/json" id="initial-state">' + state + '</script><script nonce="' + nonce + '" type="module" src="/v/' + assetVersion + '/ui/app.js?v=' + assetVersion + '"></script></body></html>';
 }
 export function upgradeLive(env, who, ctx, listeners = peers) {
   try {
@@ -387,8 +387,10 @@ export async function serveRequest(req, env, ctx, principal) {
     if (route.name === "product" && !state.products.some(p => p.id === route.params.id) || route.name === "receipt" && !state.orders.some(o => o.id === route.params.id) || route.name === "category" && !["light", "table", "living", "desk"].includes(route.params.id)) status = 404;
     if (["admin", "editor"].includes(route.name) && !state.identity.admin) status = 403;
     const management = route.name === "admin" && state.identity.admin ? await shop.call("admin") : null;
+    // The hosting edge reads the document nonce when it inserts its detection script.
+    const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
     const headers = pageHeaders(route, {
-      "Content-Security-Policy": "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'"
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'nonce-" + nonce + "'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'"
     });
     const http = httpContext(req, headers, status);
     const vm = runtime(httpProgram, {
@@ -406,7 +408,7 @@ export async function serveRequest(req, env, ctx, principal) {
       baseDesign: designDefault,
       query: Object.fromEntries(url.searchParams),
       management
-    }), {
+    }, nonce), {
       status,
       headers
     });

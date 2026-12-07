@@ -29,3 +29,15 @@ class InfoPage
     return ui.stack("legal", [heading, body])
   end
 end
+
+class DeveloperPage
+  method show(native)
+    let intro = ui.paragraph(i18n.text("developerIntro"))
+    let api = ui.stack("panel dev-card", [ui.title("HTTP API", 2), ui.paragraph(i18n.text("apiHow")), ui.code("GET /api/v1/actions"), ui.code("POST /api/v1/actions/products.list")])
+    let mcp = ui.stack("panel dev-card", [ui.title("Model Context Protocol (MCP)", 2), ui.paragraph(i18n.text("mcpHow")), ui.code("POST /mcp")])
+    if native then
+      return [intro, api, ui.link(i18n.text("actionCatalog"), "/api/v1/actions", "under"), mcp]
+    end
+    return [intro, api, mcp]
+  end
+end
