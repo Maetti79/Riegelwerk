@@ -7,7 +7,7 @@
 #include <cerrno>
 #include <csignal>
 #include <curl/curl.h>
-#include "tls_policy.hpp"
+#include "egress.hpp"
 #include <fcntl.h>
 #include <fstream>
 #include <libxml/parser.h>
@@ -84,14 +84,19 @@ std::string process(const std::vector<std::string> &command,
   for (const auto &s : command)
     argv.push_back(const_cast<char *>(s.c_str()));
   argv.push_back(nullptr);
-  char lang[] = "LANG=C", path[] = "PATH=/usr/bin:/bin";
-  char *envp[] = {lang, path, nullptr};
+  std::vector<std::string> variables{"LANG=C", "PATH=/usr/bin:/bin"};
+  for (auto &v : egress::childEnvironment())
+    variables.push_back(std::move(v));
+  std::vector<char *> envp;
+  for (auto &v : variables)
+    envp.push_back(v.data());
+  envp.push_back(nullptr);
   pid_t pid;
   posix_spawnattr_t attr;
   posix_spawnattr_init(&attr);
   posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP);
   posix_spawnattr_setpgroup(&attr, 0);
-  int rc = posix_spawn(&pid, argv[0], &actions, &attr, argv.data(), envp);
+  int rc = posix_spawn(&pid, argv[0], &actions, &attr, argv.data(), envp.data());
   posix_spawn_file_actions_destroy(&actions);
   posix_spawnattr_destroy(&attr);
   close(port[1]);
@@ -189,7 +194,7 @@ Response http(Endpoint e, const std::string &method,
   curl_easy_setopt(h, CURLOPT_CUSTOMREQUEST, method.c_str());
   curl_easy_setopt(h, CURLOPT_PROTOCOLS_STR, "http,https");
   curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 0L);
-  tls::configureClient(h);
+  egress::configureClient(h);
   curl_easy_setopt(h, CURLOPT_TIMEOUT, 15L);
   curl_easy_setopt(h, CURLOPT_NOSIGNAL, 1L);
   curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, capture);
