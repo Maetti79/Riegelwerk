@@ -37,6 +37,20 @@ def run():
                 page.wait_for_url("**/de/bestellung/*")
                 expect(page.locator(".total")).to_contain_text("68,00")
                 server.grant(email)
+                page.goto(server.origin+"/en/account")
+                for width in (1440,768,390,320):
+                    page.set_viewport_size({"width":width,"height":850})
+                    panel=page.locator(".account-panel")
+                    expect(panel.locator(".account-email")).to_have_text(email)
+                    expect(panel.locator(".account-management a")).to_have_count(2)
+                    metrics=panel.evaluate("""el => {
+                      const rect = q => el.querySelector(q).getBoundingClientRect();
+                      return [rect('.account-actions').top-rect('.account-identity').bottom,
+                              rect('.account-actions .btn').height,
+                              document.documentElement.scrollWidth-window.innerWidth];
+                    }""")
+                    assert metrics[0] >= 20 and metrics[1] >= 44 and metrics[2] <= 1,(width,metrics)
+                page.set_viewport_size({"width":1280,"height":850})
                 page.goto(server.origin+"/de/gestaltung");design=page.locator('[data-form="design"]')
                 design.locator('[name="brand"]').fill("Native Edition")
                 design.locator('button.btn.primary').click()
