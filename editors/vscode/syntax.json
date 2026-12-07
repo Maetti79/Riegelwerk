@@ -2,34 +2,34 @@
   "scopeName": "source.webassembler",
   "patterns": [
     {
-      "name": "comment.line.number-sign.wa",
+      "name": "comment.line.number-sign.rgl",
       "match": "#.*$"
     },
     {
-      "name": "string.quoted.double.wa",
+      "name": "string.quoted.double.rgl",
       "begin": "\"",
       "end": "\"",
       "patterns": [
         {
-          "name": "constant.character.escape.wa",
+          "name": "constant.character.escape.rgl",
           "match": "\\\\."
         }
       ]
     },
     {
-      "name": "keyword.control.wa",
+      "name": "keyword.control.rgl",
       "match": "\\b(class|implements|interface|method|let|set|end|if|then|else|switch|case|default|for|each|in|while|return|new|not|and|or)\\b"
     },
     {
-      "name": "constant.language.wa",
+      "name": "constant.language.rgl",
       "match": "\\b(true|false|null|self)\\b"
     },
     {
-      "name": "constant.numeric.wa",
+      "name": "constant.numeric.rgl",
       "match": "\\b[0-9]+(?:\\.[0-9]+)?\\b"
     },
     {
-      "name": "entity.name.function.wa",
+      "name": "entity.name.function.rgl",
       "match": "\\b[A-Za-z_]\\w*(?=\\()"
     }
   ]

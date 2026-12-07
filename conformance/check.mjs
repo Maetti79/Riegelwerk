@@ -8,12 +8,12 @@ const read = name => readFileSync(new URL(name,import.meta.url),"utf8");
 const native = fileURLToPath(new URL("../build/wa",import.meta.url));
 const cases=JSON.parse(read("./cases.json"));
 for (const test of cases) {
-  const file=fileURLToPath(new URL(test.id+".wa",import.meta.url));
+  const file=fileURLToPath(new URL(test.id+".rgl",import.meta.url));
   const child=spawnSync(native,test.syntax?["check",file]:["run",file,"Case.run",JSON.stringify(test.args||[])],{encoding:"utf8"});
   if(child.error)throw child.error;
   let value,error;
   try {
-    const vm=runtime(compile(read(test.id+".wa"),file));
+    const vm=runtime(compile(read(test.id+".rgl"),file));
     if(!test.syntax)value=await vm.invoke(await vm.object("Case",[]),"run",test.args||[]);
   }catch(e){error=e;}
   if(test.syntax){

@@ -14,7 +14,7 @@ Name the application's services in the server configuration, `WA_SERVICES`. For 
 export WA_SERVICES='{"github":{"base":"https://api.github.com/repos/Maetti79/","methods":["GET"],"headers":{"User-Agent":"WebAssembler-example","Accept":"application/vnd.github+json"}}}'
 ```
 
-Save this example as `repo.wa` and run `node scripts/wa.mjs run repo.wa Repository.stars '[]'`.
+Save this example as `repo.rgl` and run `node scripts/wa.mjs run repo.rgl Repository.stars '[]'`.
 
 ```text
 class Repository
@@ -102,7 +102,7 @@ A folder path ends in `/`. ZIP creation includes subfolders, filenames and binar
 
 ## Background jobs
 
-A job handler is a WA method with `payload` and `context`. The context contains the stable job ID and current attempt number. Place the class in `shop/jobs.wa` and register it in `shop/jobs.json`. The shop uses this entry for a catalog export.
+A job handler is a WA method with `payload` and `context`. The context contains the stable job ID and current attempt number. Place the class in `shop/jobs.rgl` and register it in `shop/jobs.json`. The shop uses this entry for a catalog export.
 
 ```json
 {"catalog.export":{"class":"CatalogExport","method":"run"}}

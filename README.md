@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md) · [All guides](docs/README.md)
 
-WebAssembler is an **AI-first web framework** with its own `.wa` language and native C++20 server, independent of WebAssembly. Developers decide which operations an application may perform. An AI coding agent can locate and edit one action that the browser, HTTP clients and MCP agents all use.
+WebAssembler is an **AI-first web framework** with its own `.rgl` language and native C++20 server, independent of WebAssembly. Developers decide which operations an application may perform. An AI coding agent can locate and edit one action that the browser, HTTP clients and MCP agents all use.
 
 **Project status.** This open-source project is a reference implementation. The shop records demo orders. Its automated tests and benchmarks are published, and an independent production security assessment has yet to be documented. [Security policy and reporting](SECURITY.md)
 
@@ -10,7 +10,7 @@ WebAssembler is an **AI-first web framework** with its own `.wa` language and na
 
 In the native shop, **Add to cart** invokes `basket.add`. An HTTP client calls `POST /api/v1/actions/basket.add`. An MCP client calls `tools/call` with `name: "basket.add"`. All three use the same input fields, `id`, `qty` and `key`, and run `Store.add`.
 
-~~~wa
+~~~rgl
   method add(input)
     form.check("add", input)
     let cart = shop.add(input)
@@ -19,7 +19,7 @@ In the native shop, **Add to cart** invokes `basket.add`. An HTTP client calls `
   end
 ~~~
 
-The [action catalog](shop/operations.json) grants guests access to `basket.add`. Its [WA handler](shop/shop.wa) validates the input, calls the registered shop service and updates the cart counter. Retrying the same key counts the addition once. `order.place` requires a signed-in customer. The [element inspector](docs/actions.md#element-inspector) can give an editor or agent the exact translation field or running WA method behind a control.
+The [action catalog](shop/operations.json) grants guests access to `basket.add`. Its [WA handler](shop/shop.rgl) validates the input, calls the registered shop service and updates the cart counter. Retrying the same key counts the addition once. `order.place` requires a signed-in customer. The [element inspector](docs/actions.md#element-inspector) can give an editor or agent the exact translation field or running WA method behind a control.
 
 WA executes reviewed project source with registered host functions and an execution budget. A granted function can still change data or send mail. Developers review grants and enforce authorization in the host. For AI-assisted changes, track accepted tasks, regressions and tokens per accepted change. The published [runtime benchmark](docs/shop-scale.md) measures server and browser behavior. On loopback, with 250 products and 2,000 stored buyers, homepage HTML fell from 131,060 to 6,580 bytes. The largest run used 32 parallel clients. [Working rules for contributors and AI agents](AGENTS.md)
 
@@ -71,8 +71,8 @@ Open `http://127.0.0.1:5173/en` for English or `/de` for German. The local serve
 ```sh
 npm run build
 npm test
-node scripts/wa.mjs check shop/shop.wa
-node scripts/wa.mjs run shop/shop.wa CartPrice.total '[[{"price":3400,"qty":2}]]'
+node scripts/wa.mjs check shop/shop.rgl
+node scripts/wa.mjs run shop/shop.rgl CartPrice.total '[[{"price":3400,"qty":2}]]'
 ```
 
 The last command returns `6800` cents. To develop locally as an administrator, set `WA_DEV_EMAIL` and `SHOP_ADMIN_EMAIL` to the same test email address before starting the server. The development identity is scoped to the local adapter. The hosted shop uses a verified platform identity and an explicitly configured admin email address.
@@ -90,7 +90,7 @@ SOAP, media recording and conversion, PDF invoices, SMTP and catalog export demo
 | Path | Start here for |
 | --- | --- |
 | [`shop/app.json`](shop/app.json) | Native shop manifest. Connects WA sources, routes, action contracts, jobs and allowed public assets. |
-| [`shop/operations.json`](shop/operations.json) and [`shop/shop.wa`](shop/shop.wa) | Action names, access rules, schemas and the business methods invoked by the storefront, HTTP API and native MCP endpoint. |
+| [`shop/operations.json`](shop/operations.json) and [`shop/shop.rgl`](shop/shop.rgl) | Action names, access rules, schemas and the business methods invoked by the storefront, HTTP API and native MCP endpoint. |
 | [`native/`](native/) | Primary C++ server and language implementation. Start with [`main.cpp`](native/main.cpp), [`parser.cpp`](native/parser.cpp), [`vm.cpp`](native/vm.cpp) and [`http.cpp`](native/http.cpp). |
 | [`native/shop_store.cpp`](native/shop_store.cpp) and [`native/shop_accounts.cpp`](native/shop_accounts.cpp) | Native SQLite cart, order and account operations. [`admin_reports.cpp`](native/admin_reports.cpp) handles reporting. |
 | [`conformance/`](conformance/) | Shared language fixtures run against both interpreters. |

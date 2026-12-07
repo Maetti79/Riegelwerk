@@ -6,9 +6,9 @@ These instructions apply throughout the repository. WebAssembler is an AI-first 
 
 ## Start with the action
 
-1. Trace the existing path from a control or tool to its action name, access rule, input schema and WA method. For the shop, start with [the registration](shop/operations.json), [forms](shop/forms.json) and [WA methods](shop/shop.wa). The [element inspector](docs/actions.md#element-inspector) can identify a control's translation key and running method.
+1. Trace the existing path from a control or tool to its action name, access rule, input schema and WA method. For the shop, start with [the registration](shop/operations.json), [forms](shop/forms.json) and [WA methods](shop/shop.rgl). The [element inspector](docs/actions.md#element-inspector) can identify a control's translation key and running method.
 2. Express a business rule once. In the native runtime, the UI, HTTP and MCP invoke the same registered handler. Keep public action names, schemas, errors and retry behavior compatible unless the change explicitly requires a new contract. Use short, descriptive names such as `basket.add` and `order.place`.
-3. Put application decisions in `.wa`. Put privileged I/O in narrow, registered host operations. The C++ server is the primary runtime and runs without Node.js. The Worker has its own documented surface. Add a shared [conformance case](conformance/) when changing language semantics and run it against both interpreters.
+3. Put application decisions in `.rgl`. Put privileged I/O in narrow, registered host operations. The C++ server is the primary runtime and runs without Node.js. The Worker has its own documented surface. Add a shared [conformance case](conformance/) when changing language semantics and run it against both interpreters.
 
 ## Keep permissions and data boundaries intact
 

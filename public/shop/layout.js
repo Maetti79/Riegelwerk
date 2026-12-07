@@ -9,7 +9,7 @@ export function shopLayout({asset, r, s, d, query, lang, url, A, T, L, t, bag}) 
   function wordmark() {
     const mark = d.logo
       ? '<img class="custom-logo" src="' + esc(d.logo) + '" alt="">'
-      : '<img class="brand-mark" src="' + esc(asset("/ui/weba-mark.svg")) + '" width="44" height="21" alt="">';
+      : '<img class="brand-mark" src="' + esc(asset("/ui/project-mark.svg")) + '" width="32" height="32" alt="">';
     const label = d.brand === "WebAssembler"
       ? '<span class="wordmark-full">WebAssembler</span><span class="wordmark-short" aria-hidden="true">WebA#</span>'
       : '<span>' + esc(d.brand) + '</span>';

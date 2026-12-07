@@ -46,7 +46,7 @@ The application registers namespaces when it creates a runtime. Business rules c
 
 ## Views and CSS
 
-The view runtime generates HTML using `ui.stack`, `ui.panel`, `ui.title`, `ui.headline`, `ui.label`, `ui.paragraph`, `ui.link` and `ui.disclosure`. It escapes application data when rendering. See `shop/views.wa` for complete examples. The UI and CSS use the same component names, including `panel`, `stack`, `field`, `button`, `window`, `menu` and `spinner`. Default colors and spacing live in `shop/design.json`. Use `icon(name)` for SVG icons or `glyph.add`, `glyph.close`, `glyph.more`, `glyph.check` and `glyph.minus` for text symbols.
+The view runtime generates HTML using `ui.stack`, `ui.panel`, `ui.title`, `ui.headline`, `ui.label`, `ui.paragraph`, `ui.link` and `ui.disclosure`. It escapes application data when rendering. See `shop/views.rgl` for complete examples. The UI and CSS use the same component names, including `panel`, `stack`, `field`, `button`, `window`, `menu` and `spinner`. Default colors and spacing live in `shop/design.json`. Use `icon(name)` for SVG icons or `glyph.add`, `glyph.close`, `glyph.more`, `glyph.check` and `glyph.minus` for text symbols.
 
 The server and client resolve routes from the same catalog. For example, `router.link("product", "en", {id:"arc"})` produces `/en/object/arc`. `router.match` returns the route, language and parameters. A route can specify its page header mode and HTTP response headers. The first request returns HTML, CSS and the client runtime. Navigation, browser history and language switching all use real URLs.
 

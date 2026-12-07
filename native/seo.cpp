@@ -218,7 +218,7 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
       website["publisher"] = {{"@id",cfg.origin + "/#organization"}};
       org["@id"] = cfg.origin + "/#organization"; org["url"] = cfg.origin + "/";
       auto logo = imagePath(state.at("design").value("logo", ""));
-      org["logo"] = cfg.origin + (logo.empty() ? "/ui/weba-mark.svg" : logo);
+      org["logo"] = cfg.origin + (logo.empty() ? "/ui/project-mark.svg" : logo);
     }
     graph.push_back(std::move(website));
     graph.push_back(std::move(org));

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="name">
+  <title id="name">R</title>
+  <rect width="64" height="64" rx="13" fill="#000000"/>
+  <path fill="#0081ff" fill-rule="evenodd" d="M12 10h31l8 8v10l-8 8h-5l14 18H39L25 36h-3v18H12V10Zm20 6-1.8 5.5-6 2 6 2 1.8 5.3 1.8-5.3 6-2-6-2L32 16Z"/>
+</svg>

@@ -68,7 +68,7 @@ test("HTTP render, route headers, product filters, source archive and 404", asyn
   assert.equal(r.headers.get("content-language"), "de");
   const html = await r.text();
   assert.match(html, /<title(?: data-wa-seo)?>[^<]* · WebAssembler<\/title>/);
-  assert.match(html, /class="brand-mark" src="\/v\/\d+\/ui\/weba-mark\.svg"/);
+  assert.match(html, /class="brand-mark" src="\/v\/\d+\/ui\/project-mark\.svg"/);
   assert.match(html, /Objekte mit/);
   const scriptPolicy = r.headers.get("content-security-policy").split(";").find(part => part.trim().startsWith("script-src"));
   const nonce = scriptPolicy.match(/'nonce-([A-Za-z0-9+/]{24})'/)[1];
@@ -87,7 +87,7 @@ test("HTTP render, route headers, product filters, source archive and 404", asyn
     assert.ok(markup.includes("<code>GET /api/v1/actions</code>"));
   }
   assert.match(html, /1 Objekt</);
-  for (const path of ["/en/object/ripple", "/en/faq", "/de/impressum", "/de/datenschutz", "/de/bedingungen", "/de/registrieren", "/en/login", "/en/search?q=steel", "/download/webassembler.zip", "/ui/app.js", "/ui/webassembler.css", "/ui/webassembler.js", "/ui/weba-mark.svg", "/img/arc.webp"]) {
+  for (const path of ["/en/object/ripple", "/en/faq", "/de/impressum", "/de/datenschutz", "/de/bedingungen", "/de/registrieren", "/en/login", "/en/search?q=steel", "/download/webassembler.zip", "/ui/app.js", "/ui/webassembler.css", "/ui/webassembler.js", "/ui/project-mark.svg", "/img/arc.webp"]) {
     assert.equal((await workerFetch(new Request(origin + path), env)).status, 200, path);
   }
   assert.equal((await workerFetch(new Request(origin + "/de/objekt/absent"), env)).status, 404);

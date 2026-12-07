@@ -111,7 +111,7 @@ function headTags(page, routes, messages, config, status) {
     if (url) {
       Object.assign(website, {"@id":config.origin + "/#website", url:config.origin + "/", publisher:{"@id":config.origin + "/#organization"}});
       Object.assign(organization, {"@id":config.origin + "/#organization", url:config.origin + "/",
-        logo:config.origin + (imagePath(page.state.design.logo) || "/ui/weba-mark.svg")});
+        logo:config.origin + (imagePath(page.state.design.logo) || "/ui/project-mark.svg")});
     }
     graph.push(website, organization);
   }

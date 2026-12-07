@@ -1,5 +1,5 @@
 import {showBusy} from "../framework/busy.js";
-// Delegated controls also work with fragments from the native .wa renderer.
+// Delegated controls also work with fragments from the native .rgl renderer.
 export function themeButton(lang) {
   const label = lang === "de" ? "Dunkelmodus" : "Dark mode";
   return `<button type="button" class="wa-theme-toggle" data-wa-theme aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path class="wa-moon" d="M20 14a8 8 0 0 1-10-10 8.3 8.3 0 1 0 10 10Z"/><g class="wa-sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g></svg></button>`;

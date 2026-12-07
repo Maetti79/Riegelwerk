@@ -6,9 +6,9 @@ Diese Regeln gelten für das gesamte Repository. WebAssembler ist ein KI-first-F
 
 ## Bei der Aktion anfangen
 
-1. Verfolge den vorhandenen Weg vom Bedienelement oder Werkzeug über Aktionsname, Zugriffsregel und Eingabeschema bis zur WA-Methode. Im Shop sind die [Registrierung](shop/operations.json), [Formulare](shop/forms.json) und [WA-Methoden](shop/shop.wa) die Einstiegspunkte. Der [Element-Inspektor](docs/actions.de.md#element-inspektor) liefert den Übersetzungsschlüssel und die laufende Methode eines Bedienelements.
+1. Verfolge den vorhandenen Weg vom Bedienelement oder Werkzeug über Aktionsname, Zugriffsregel und Eingabeschema bis zur WA-Methode. Im Shop sind die [Registrierung](shop/operations.json), [Formulare](shop/forms.json) und [WA-Methoden](shop/shop.rgl) die Einstiegspunkte. Der [Element-Inspektor](docs/actions.de.md#element-inspektor) liefert den Übersetzungsschlüssel und die laufende Methode eines Bedienelements.
 2. Beschreibe jede Geschäftsregel einmal. Im nativen Server rufen Oberfläche, HTTP und MCP denselben registrierten Handler auf. Halte öffentliche Aktionsnamen, Eingabeschemata, Fehler und Wiederholungsverhalten kompatibel, sofern der Auftrag den Vertrag nicht ausdrücklich ändert. Nutze kurze, aussagekräftige Namen wie `basket.add` oder `order.place`.
-3. Fachliche Entscheidungen gehören in `.wa`, privilegierte Ein- und Ausgabe in eng begrenzte, registrierte Hostoperationen. Der native C++-Server ist die Hauptlaufzeit und kommt im Betrieb ohne Node.js aus. Der Worker hat einen eigenen dokumentierten Funktionsumfang. Ergänze bei Änderungen der Sprachsemantik einen gemeinsamen [Konformitätstest](conformance/) und führe ihn mit beiden Interpretern aus.
+3. Fachliche Entscheidungen gehören in `.rgl`, privilegierte Ein- und Ausgabe in eng begrenzte, registrierte Hostoperationen. Der native C++-Server ist die Hauptlaufzeit und kommt im Betrieb ohne Node.js aus. Der Worker hat einen eigenen dokumentierten Funktionsumfang. Ergänze bei Änderungen der Sprachsemantik einen gemeinsamen [Konformitätstest](conformance/) und führe ihn mit beiden Interpretern aus.
 
 ## Berechtigungen und Datengrenzen wahren
 

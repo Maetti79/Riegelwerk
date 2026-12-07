@@ -28,6 +28,6 @@ Select a customer to see their contact details and ten most recent orders. For a
 | `admin.order` | `id` | Historical order lines and delivery details |
 | `admin.products` | Optional `q`, `page` | Active and hidden products for editing |
 
-All five queries call `auth.admin()` in `shop/shop.wa`. The native handler also checks authorization before accessing data. Use `POST /api/v1/actions/<action>` over HTTP. The native MCP runtime uses the same action catalog and permissions. Private HTML and JSON responses carry `Cache-Control: private, no-store`.
+All five queries call `auth.admin()` in `shop/shop.rgl`. The native handler also checks authorization before accessing data. Use `POST /api/v1/actions/<action>` over HTTP. The native MCP runtime uses the same action catalog and permissions. Private HTML and JSON responses carry `Cache-Control: private, no-store`.
 
 For historical reports, the C++ server decrypts order and account data inside the process. It caches up to 8,192 summaries keyed by a fingerprint of the encrypted record. Changed records are read again. It decrypts a detailed delivery address when an individual order is opened. This keeps the summaries in memory and avoids an additional plaintext copy of contacts or orders in the database.
