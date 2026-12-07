@@ -1,0 +1,282 @@
+import {escapeHtml as esc} from "../collection.js";
+import {icon} from "../icons.js";
+
+const statuses = ["new", "prepared", "complete"];
+const dayMs = 86400000;
+const formats = new Map();
+
+function labels(lang, translate) {
+  const language = lang === "en" ? "en" : "de";
+  if (!formats.has(language)) {
+    const locale = language === "en" ? "en-GB" : "de-DE";
+    const formatDate = options => new Intl.DateTimeFormat(locale, {...options, timeZone:"UTC"});
+    formats.set(language, {
+      integer: new Intl.NumberFormat(locale),
+      amount: new Intl.NumberFormat(locale, {style:"currency", currency:"EUR"}),
+      short: formatDate({day:"numeric", month:"short"}),
+      month: formatDate({month:"short", year:"numeric"}),
+      date: formatDate({year:"numeric", day:"numeric", month:"short"}),
+      instant: formatDate({dateStyle:"medium", timeStyle:"short"})
+    });
+  }
+  const f = formats.get(language);
+  function date(value, style = "date") {
+    const when = new Date(value);
+    return value != null && Number.isFinite(when.valueOf()) ? f[style].format(when) : "—";
+  }
+  return {
+    t: (key, values) => esc(translate(key, values)),
+    date,
+    money: cents => f.amount.format(Number(cents || 0) / 100),
+    number: value => f.integer.format(Number(value || 0))
+  };
+}
+
+function statusBadge(status, v) {
+  const known = statuses.includes(status);
+  return `<span class="wa-dash-badge wa-dash-badge--${known ? status : "other"}">${known ? v.t(status) : esc(status || "—")}</span>`;
+}
+
+function statusOptions(current, v, includeAll = false) {
+  const all = includeAll ? `<option value="">${v.t("dashAllStatus")}</option>` : "";
+  return all + statuses.map(key => `<option value="${key}" ${key === current ? "selected" : ""}>${v.t(key)}</option>`).join("");
+}
+
+function detailButton(kind, id, label) {
+  if (!id) return esc(label || "—");
+  const attr = kind === "order" ? "data-admin-order" : "data-admin-customer";
+  return `<button type="button" class="wa-dash-link" ${attr}="${esc(id)}">${esc(label || id)}</button>`;
+}
+
+function metric(key, label, value, glyph, v) {
+  const text = String(value);
+  const digits = text.replace(/\D/g, "").length;
+  const width = digits >= 13 ? "extra" : digits >= 10 ? "long" : digits >= 8 ? "medium" : "short";
+  // Keep the numeric amount together. A long amount may wrap at its currency sign.
+  const parts = text.split("€");
+  const amount = input => '<span class="wa-dash-figure">' + esc(input.trim()) + '</span>';
+  const content = parts.length === 2 ?
+    (parts[0] ? amount(parts[0]) + '<wbr> €' : '€<wbr>' + amount(parts[1])) : amount(text);
+  return `<div class="wa-dash-metric" data-admin-kpi="${key}">
+    <dt><span>${v.t(label)}</span><span class="wa-dash-metric-icon">${icon(glyph)}</span></dt>
+    <dd data-figures="${width}">${content}</dd></div>`;
+}
+
+function kpis(values, v) {
+  return `<dl class="wa-dash-metrics" aria-label="${v.t("dashMetrics")}">
+    ${metric("revenue", "dashRevenue", v.money(values.revenue), "file", v)}
+    ${metric("orders", "orders", v.number(values.orders), "bag", v)}
+    ${metric("buyers", "dashBuyers", v.number(values.buyers), "user", v)}
+    ${metric("average", "dashAverage", v.money(values.average), "tableView", v)}
+  </dl>`;
+}
+
+function periodNumber(text, monthly) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text || "")) return NaN;
+  const time = Date.parse(text + "T00:00:00Z");
+  if (!Number.isFinite(time)) return NaN;
+  if (!monthly) return time / dayMs;
+  const date = new Date(time);
+  return date.getUTCFullYear() * 12 + date.getUTCMonth();
+}
+
+// Fill absent periods and preserve each period’s place on the time axis.
+function series(trend, filters, monthly) {
+  const periods = trend.map(row => ({...row, period:periodNumber(row.day, monthly)}))
+    .filter(row => Number.isFinite(row.period));
+  if (!periods.length) return {bins:[], step:1};
+  const earliest = periods.reduce((a, row) => Math.min(a, row.period), Infinity);
+  const latest = periods.reduce((a, row) => Math.max(a, row.period), -Infinity);
+  const from = periodNumber(filters.from, monthly);
+  const to = periodNumber(filters.to, monthly);
+  const first = Number.isFinite(from) ? from : earliest;
+  const last = Number.isFinite(to) ? to : latest;
+  const length = last - first + 1;
+  if (length < 1) return {bins:[], step:1};
+  const step = Math.ceil(length / 32);
+  const time = period => monthly ? Date.UTC(Math.floor(period / 12), period % 12, 1) : period * dayMs;
+  const bins = Array.from({length:Math.ceil(length / step)}, (_, index) => {
+    const start = first + index * step;
+    return {start:time(start), end:time(Math.min(start + step - 1, last)), orders:0, revenue:0};
+  });
+  for (const row of periods) {
+    if (row.period < first || row.period > last) continue;
+    const bin = bins[Math.floor((row.period - first) / step)];
+    bin.revenue += Number(row.revenue) || 0;
+    bin.orders += Number(row.orders) || 0;
+  }
+  return {bins, step};
+}
+
+function trendChart(model, v) {
+  const monthly = model.interval === "month";
+  const {bins, step} = series(model.trend || [], model.filters || {}, monthly);
+  const heading = v.t("dashTrend");
+  const empty = `<p class="wa-dash-empty">${v.t("dashEmptyTrend")}</p>`;
+  if (!bins.some(bin => bin.orders || bin.revenue))
+    return `<section class="wa-dash-panel" data-admin-chart="revenue"><h2>${heading}</h2>${empty}</section>`;
+  const maximum = Math.max(1, ...bins.map(bin => bin.revenue));
+  const unit = step === 1 ? v.t(monthly ? "dashUnitMonth" : "dashUnitDay") :
+    v.t(monthly ? "dashUnitMonths" : "dashUnitDays", {periods:v.number(step)});
+  const width = 512, height = 114, slot = width / bins.length;
+  const barWidth = Math.min(42, slot * .72);
+  function binLabel(bin) {
+    const style = monthly ? "month" : "date";
+    return bin.start === bin.end ? v.date(bin.start, style) : v.date(bin.start, style) + " – " + v.date(bin.end, style);
+  }
+  const bars = bins.map((bin, index) => {
+    const size = Math.max(0, bin.revenue) / maximum * height;
+    const x = slot * (index + .5) - barWidth / 2;
+    return `<rect x="${x.toFixed(2)}" y="${(height - size).toFixed(2)}" width="${barWidth.toFixed(2)}" height="${size.toFixed(2)}" rx="1.5"><title>${esc(binLabel(bin))} · ${esc(v.money(bin.revenue))}</title></rect>`;
+  }).join("");
+  const first = bins[0], last = bins[bins.length - 1];
+  const details = bins.map(bin => `<tr><th scope="row">${esc(binLabel(bin))}</th>
+    <td class="wa-dash-num">${v.number(bin.orders)}</td><td class="wa-dash-num">${v.money(bin.revenue)}</td></tr>`).join("");
+  return `<section class="wa-dash-panel" data-admin-chart="revenue">
+    <div class="wa-dash-panel-head"><h2>${heading}</h2><span>${unit}</span></div>
+    <div class="wa-dash-plot" aria-hidden="true">
+      <div class="wa-dash-y"><span>${v.money(maximum)}</span><span>${v.money(maximum / 2)}</span><span>${v.money(0)}</span></div>
+      <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" focusable="false">
+        <path class="wa-dash-gridline" d="M0 1H512 M0 57H512 M0 113H512"/>${bars}
+      </svg>
+      <div class="wa-dash-x"><span>${v.date(first.start, monthly ? "month" : "short")}</span>${first.start === last.end ? "" : `<span>${v.date(last.end, monthly ? "month" : "short")}</span>`}</div>
+    </div>
+    <details class="wa-dash-chart-data"><summary>${v.t("dashChartData")}</summary><div class="wa-dash-scroll"><table aria-label="${heading}">
+      <thead><tr><th scope="col">${v.t("dashDays")}</th><th scope="col" class="wa-dash-num">${v.t("orders")}</th><th scope="col" class="wa-dash-num">${v.t("dashRevenue")}</th></tr></thead>
+      <tbody>${details}</tbody></table></div></details>
+    </section>`;
+}
+
+function statusChart(counts, v) {
+  const index = new Map(counts.map(row => [row.status, Number(row.count) || 0]));
+  const total = statuses.reduce((n, key) => n + (index.get(key) || 0), 0);
+  let progress = 0;
+  const rings = total ? statuses.map(key => {
+    const length = (index.get(key) || 0) / total * 100;
+    const start = progress;
+    progress += length;
+    return length ? `<circle class="wa-dash-slice--${key}" cx="60" cy="60" r="48" pathLength="100" stroke-dasharray="${length} ${100 - length}" stroke-dashoffset="${-start}"/>` : "";
+  }).join("") : "";
+  const legend = statuses.map(key => `<div><dt><i class="wa-dash-dot--${key}" aria-hidden="true"></i>${v.t(key)}</dt><dd>${v.number(index.get(key) || 0)}</dd></div>`).join("");
+  return `<section class="wa-dash-panel" data-admin-chart="status">
+    <h2>${v.t("dashStatusChart")}</h2><div class="wa-dash-distribution">
+      <div class="wa-dash-ring" aria-hidden="true"><svg viewBox="0 0 120 120" focusable="false"><circle class="wa-dash-ring-track" cx="60" cy="60" r="48"/>${rings}</svg><strong>${v.number(total)}</strong></div>
+      <dl class="wa-dash-legend">${legend}</dl>
+    </div></section>`;
+}
+
+function orderFilters(filters, v) {
+  return `<form class="wa-dash-filters" data-admin-form="orders" aria-label="${v.t("dashFilters")}">
+    <label class="wa-dash-field wa-dash-search"><span>${v.t("dashOrderSearch")}</span><input type="search" name="q" value="${esc(filters.q)}" placeholder="${v.t("dashOrderHint")}" autocomplete="off"></label>
+    <label class="wa-dash-field"><span>${v.t("dashFrom")} <small>UTC</small></span><input type="date" name="from" value="${esc(filters.from)}"></label>
+    <label class="wa-dash-field"><span>${v.t("dashTo")} <small>UTC</small></span><input type="date" name="to" value="${esc(filters.to)}"></label>
+    <label class="wa-dash-field"><span>${v.t("status")}</span><select name="status">${statusOptions(filters.status, v, true)}</select></label>
+    <div class="wa-dash-actions"><button type="submit" class="btn primary">${v.t("dashApply")}</button>
+    <button type="button" class="wa-dash-clear" data-admin-clear="orders">${v.t("dashClear")}</button></div>
+  </form>`;
+}
+
+function pager(group, result, v) {
+  const {count, page, pageSize} = result;
+  if (!count) return "";
+  const from = (page - 1) * pageSize + 1, to = Math.min(page * pageSize, count);
+  const summary = v.t("dashCount", {from:v.number(from), to:v.number(to), total:v.number(count)});
+  const previous = page > 1, next = to < count;
+  const buttons = count > pageSize ? `<span class="wa-dash-page-buttons">
+    <button type="button" class="btn" data-admin-page="${group}" data-page="${previous ? page - 1 : 1}" ${previous ? "" : "disabled"}>${v.t("dashPrev")}</button>
+    <button type="button" class="btn" data-admin-page="${group}" data-page="${next ? page + 1 : page}" ${next ? "" : "disabled"}>${v.t("dashNext")}</button></span>` : "";
+  return `<nav class="wa-dash-pager" aria-label="${v.t(group === "orders" ? "dashOrderNav" : "dashCustomersNav")}"><span role="status">${summary}</span>${buttons}</nav>`;
+}
+
+function cell(label, content, numeric = false) {
+  return `<td${numeric ? ' class="wa-dash-num"' : ""}><span class="wa-dash-mobile-label" aria-hidden="true">${label}</span>${content}</td>`;
+}
+
+function table(label, columns, rows, empty, v) {
+  if (!rows.length) return `<p class="wa-dash-empty">${v.t(empty)}</p>`;
+  const headers = columns.map(([label, numeric]) => `<th scope="col"${numeric ? ' class="wa-dash-num"' : ""}>${v.t(label)}</th>`).join("");
+  return `<div class="wa-dash-scroll"><table class="wa-dash-table" role="table" aria-label="${v.t(label)}"><thead><tr>${headers}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+}
+
+function orderTable(orders, v, withCustomer) {
+  const columns = [["dashOrderId"]];
+  if (withCustomer) columns.push(["dashCustomer"]);
+  columns.push(["date"], ["status"], ["dashReceiptAmount", true]);
+  const rows = orders.map(o => `<tr>
+    <th scope="row" class="wa-dash-id">${detailButton("order", o.id, o.id)}</th>
+    ${withCustomer ? cell(v.t("dashCustomer"), detailButton("customer", o.customerId, o.customerName || o.customerId)) : ""}
+    ${cell(v.t("date"), v.date(o.created))}
+    ${cell(v.t("status"), statusBadge(o.status, v))}
+    ${cell(v.t("dashReceiptAmount"), v.money(o.total), true)}</tr>`);
+  return table("orders", columns, rows, "dashNoOrders", v);
+}
+
+export function renderAdminOrders(model, lang, t) {
+  const v = labels(lang, t);
+  return `<div class="wa-dashboard" data-admin-region="orders">
+    ${orderFilters(model.filters || {}, v)}
+    ${kpis(model.kpis, v)}
+    <div class="wa-dash-charts">${trendChart(model, v)}${statusChart(model.statuses, v)}</div>
+    <section class="wa-dash-panel wa-dash-data"><h2>${v.t("orders")}</h2>
+      ${orderTable(model.orders.rows, v, true)}${pager("orders", model.orders, v)}</section>
+  </div>`;
+}
+
+export function renderAdminCustomers(model, lang, t) {
+  const v = labels(lang, t);
+  const rows = model.customers.rows.map(c => `<tr>
+    <th scope="row"><span class="wa-dash-contact">${detailButton("customer", c.id, c.name || c.email || c.id)}
+    ${c.name && c.email ? `<small>${esc(c.email)}</small>` : ""}</span></th>
+    ${cell(v.t("orders"), v.number(c.orders), true)}
+    ${cell(v.t("dashRevenue"), v.money(c.revenue), true)}</tr>`);
+  return `<section class="wa-dashboard wa-dash-panel wa-dash-data" data-admin-region="customers">
+    <h2>${v.t("dashCustomers")}</h2>
+    <form class="wa-dash-customer-search" data-admin-form="customers" aria-label="${v.t("dashSearchCustomers")}">
+      <label class="wa-dash-field"><span>${v.t("dashSearchCustomers")}</span>
+      <input type="search" name="q" value="${esc(model.customerFilters?.q)}" placeholder="${v.t("dashCustomerHint")}" autocomplete="off"></label>
+      <div class="wa-dash-actions"><button type="submit" class="btn">${icon("search")}${v.t("search")}</button>
+      ${model.customerFilters?.q ? `<button type="button" class="wa-dash-clear" data-admin-clear="customers">${v.t("dashClear")}</button>` : ""}</div>
+    </form>
+    ${table("dashCustomers", [["dashTableContact"],["orders",true],["dashRevenue",true]], rows, "dashNoCustomers", v)}
+    ${pager("customers", model.customers, v)}
+  </section>`;
+}
+
+export function renderAdminDashboard(model, lang, t) {
+  return renderAdminOrders(model, lang, t) + renderAdminCustomers(model, lang, t);
+}
+
+export function renderAdminOrder(order, lang, t) {
+  const v = labels(lang, t);
+  const lines = (order.items || []).map(item => `<tr>
+    <th scope="row">${esc(item.name || item.id)}</th>
+    ${cell(v.t("qty"), v.number(item.qty), true)}
+    ${cell(v.t("dashUnitPrice"), v.money(item.price), true)}
+    ${cell(v.t("sum"), v.money(item.qty * item.price), true)}
+  </tr>`);
+  const address = [order.name, order.street, [order.postal, order.city].filter(Boolean).join(" "), order.country];
+  return `<article class="wa-dashboard wa-dash-detail" data-admin-detail="order">
+    <div class="wa-dash-detail-head"><div class="wa-dash-receipt"><strong>${esc(order.id)}</strong>
+      <span>${v.t("dashOrderedAt")} · ${v.date(order.created, "instant")} UTC</span></div>
+      <label class="wa-dash-field"><span>${v.t("status")}</span><select data-status="${esc(order.id)}">${statusOptions(order.status, v)}</select></label></div>
+    <section><h3>${v.t("dashItems")}</h3>
+      ${table("dashItems", [["product"],["qty",true],["dashUnitPrice",true],["sum",true]], lines, "dashNoItems", v)}
+      <p class="wa-dash-detail-total"><span>${v.t("sum")}</span><strong>${v.money(order.total)}</strong></p></section>
+    <section><h3>${v.t("dashAddress")}</h3><address>${address.filter(Boolean).map(esc).join("<br>")}</address>
+      ${order.email ? `<p class="wa-dash-email">${esc(order.email)}</p>` : ""}
+      ${order.customerId ? `<button type="button" class="btn" data-admin-customer="${esc(order.customerId)}">${v.t("dashOpenCustomer")}</button>` : ""}
+    </section></article>`;
+}
+
+export function renderAdminCustomer(customer, lang, t) {
+  const v = labels(lang, t);
+  return `<article class="wa-dashboard wa-dash-detail" data-admin-detail="customer">
+    <div class="wa-dash-receipt"><strong>${esc(customer.name || customer.email || customer.id)}</strong>
+      ${customer.email ? `<span>${esc(customer.email)}</span>` : ""}
+      <span>${v.t("dashCustomerId")} · ${esc(customer.id)}</span></div>
+    <dl class="wa-dash-customer-totals"><div><dt>${v.t("orders")}</dt><dd>${v.number(customer.orders)}</dd></div>
+      <div><dt>${v.t("dashRevenue")}</dt><dd>${v.money(customer.revenue)}</dd></div></dl>
+    <section><h3>${v.t("dashRecent")}</h3>${orderTable(customer.recent || [], v, false)}
+      ${customer.orders > (customer.recent || []).length ? `<button class="btn" type="button" data-admin-customer-orders="${esc(customer.id)}">${v.t("dashAllOrders")}</button>` : ""}
+    </section></article>`;
+}

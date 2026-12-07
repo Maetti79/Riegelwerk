@@ -19,6 +19,8 @@ build/native/%.o: native/%.cpp
 native-test test: build/wa
 	python3 native/tests.py
 	python3 native/test_storefront.py
+	python3 native/test_admin.py
+	python3 native/test_seo.py
 	python3 native/test_actions.py
 	python3 native/test_services.py
 

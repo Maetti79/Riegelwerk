@@ -56,7 +56,13 @@ function zip(names) {
   return Buffer.concat([...chunks, central, end]);
 }
 const folders = ["public", "framework", "server", "shop", "scripts", "drizzle", "db", "tests", "docs", "native", "examples", "editors", ".github", "deploy", "conformance"];
-const files = ["Makefile", "LICENSE", ".gitignore", "README.md", "package.json", "package-lock.json", ...folders.filter(f => fs.existsSync(f)).flatMap(tree)].filter(n => fs.existsSync(n) && !n.endsWith("assets.generated.mjs"));
+// Benchmark output may contain local databases and keys. Only package the published test inputs and results.
+const benchmarkFiles = [
+  "README.md", "results.json", "bind_hashes.py", "build_helper.py", "dashboard_scale.py", "fixture_auth.py",
+  "hashes.cpp", "measure_scale.py", "prepare_scale.py", "scale_fixture.py", "scaled_catalog.py",
+  "seed.cpp", "sustained.py", "verify_scale.py"
+].map(name => "benchmarks/shop-scale/" + name);
+const files = ["Makefile", "LICENSE", ".gitignore", "README.md", "package.json", "package-lock.json", ...benchmarkFiles, ...folders.filter(f => fs.existsSync(f)).flatMap(tree)].filter(n => fs.existsSync(n) && !n.endsWith("assets.generated.mjs"));
 const archive = zip(files);
 fs.mkdirSync("dist/server", {
   recursive: true

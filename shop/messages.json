@@ -155,6 +155,10 @@
     "de": "{n} Objekte",
     "en": "{n} objects"
   },
+  "showCollection": {"de":"Gesamte Kollektion ansehen","en":"View full collection"},
+  "catalogPages": {"de":"Katalogseiten","en":"Catalog pages"},
+  "pageOf": {"de":"Seite {page} von {pages}","en":"Page {page} of {pages}"},
+  "nextPage": {"de":"Weiter","en":"Next"},
   "oneObject": {
     "de": "1 Objekt",
     "en": "1 object"
@@ -1002,5 +1006,229 @@
   "inspectorAbout": {
     "de": "Wähle im Shop ein markiertes Element. Du erhältst sein einzelnes deutsches oder englisches Textfeld oder die zuständige .wa-Methode. Über MCP stehen element.list und element.inspect bereit.",
     "en": "Pick an outlined element in the shop to get its German or English translation field or its WebAssembler method. MCP exposes element.list and element.inspect."
+  },
+  "dashMetrics": {
+    "de": "Kennzahlen",
+    "en": "Key figures"
+  },
+  "dashRevenue": {
+    "de": "Bestellwert gesamt",
+    "en": "Order value"
+  },
+  "dashBuyers": {
+    "de": "Käufer",
+    "en": "Buyers"
+  },
+  "dashAverage": {
+    "de": "Ø Bestellwert",
+    "en": "Average order value"
+  },
+  "dashTrend": {
+    "de": "Umsatzverlauf",
+    "en": "Sales over time"
+  },
+  "dashStatusChart": {
+    "de": "Bestellstatus",
+    "en": "Order status"
+  },
+  "dashCustomers": {
+    "de": "Kunden",
+    "en": "Customers"
+  },
+  "dashCustomer": {
+    "de": "Kunde",
+    "en": "Customer"
+  },
+  "dashFilters": {
+    "de": "Bestellungen filtern",
+    "en": "Filter orders"
+  },
+  "dashAllStatus": {
+    "de": "Alle Status",
+    "en": "All statuses"
+  },
+  "dashFrom": {
+    "de": "Von",
+    "en": "From"
+  },
+  "dashTo": {
+    "de": "Bis",
+    "en": "To"
+  },
+  "dashOrderSearch": {
+    "de": "Bestellung suchen",
+    "en": "Find an order"
+  },
+  "dashOrderHint": {
+    "de": "Bestellnummer, Kunde oder E-Mail",
+    "en": "Order number, customer or email"
+  },
+  "dashApply": {
+    "de": "Anwenden",
+    "en": "Apply"
+  },
+  "dashClear": {
+    "de": "Filter löschen",
+    "en": "Clear filters"
+  },
+  "dashSearchCustomers": {
+    "de": "Kunden suchen",
+    "en": "Find customers"
+  },
+  "dashCustomerHint": {
+    "de": "Name, E-Mail oder Kunden-ID",
+    "en": "Name, email or customer ID"
+  },
+  "dashOrderId": {
+    "de": "Bestellnummer",
+    "en": "Order number"
+  },
+  "dashNoOrders": {
+    "de": "Keine Bestellungen für diese Auswahl.",
+    "en": "No orders match this selection."
+  },
+  "dashNoCustomers": {
+    "de": "Keine passenden Kunden gefunden.",
+    "en": "No matching customers."
+  },
+  "dashEmptyTrend": {
+    "de": "Für diese Auswahl liegen keine Bestellungen vor.",
+    "en": "There are no orders for this selection."
+  },
+  "dashUnitDay": {
+    "de": "Pro Tag",
+    "en": "Per day"
+  },
+  "dashUnitDays": {
+    "de": "Je {periods} Tage",
+    "en": "Per {periods} days"
+  },
+  "dashChartData": {
+    "de": "Diagrammdaten anzeigen",
+    "en": "View chart data"
+  },
+  "dashCount": {
+    "de": "{from}–{to} von {total}",
+    "en": "{from}–{to} of {total}"
+  },
+  "dashPrev": {
+    "de": "Zurück",
+    "en": "Previous"
+  },
+  "dashNext": {
+    "de": "Weiter",
+    "en": "Next"
+  },
+  "dashOrderDetail": {
+    "de": "Bestelldetails",
+    "en": "Order details"
+  },
+  "dashCustomerDetail": {
+    "de": "Kundendetails",
+    "en": "Customer details"
+  },
+  "dashCustomerId": {
+    "de": "Kunden-ID",
+    "en": "Customer ID"
+  },
+  "dashOrderedAt": {
+    "de": "Bestellt am",
+    "en": "Ordered on"
+  },
+  "dashAddress": {
+    "de": "Lieferadresse",
+    "en": "Shipping address"
+  },
+  "dashItems": {
+    "de": "Bestellpositionen",
+    "en": "Order items"
+  },
+  "dashUnitPrice": {
+    "de": "Stückpreis",
+    "en": "Unit price"
+  },
+  "dashOpenCustomer": {
+    "de": "Kundenkonto ansehen",
+    "en": "View customer"
+  },
+  "dashRecent": {
+    "de": "Letzte Bestellungen",
+    "en": "Recent orders"
+  },
+  "dashAllOrders": {
+    "de": "Alle Bestellungen ansehen",
+    "en": "View all orders"
+  },
+  "dashNoItems": {
+    "de": "Keine Positionen vorhanden.",
+    "en": "No line items."
+  },
+  "dashDays": {
+    "de": "Zeitraum",
+    "en": "Period"
+  },
+  "dashReceiptAmount": {
+    "de": "Bestellwert",
+    "en": "Order value"
+  },
+  "dashTableContact": {
+    "de": "Kundenkonto",
+    "en": "Customer"
+  },
+  "dashOrderNav": {
+    "de": "Bestellliste",
+    "en": "Order list"
+  },
+  "dashCustomersNav": {
+    "de": "Kundenliste",
+    "en": "Customer list"
+  },
+  "dashUnitMonth": {
+    "de": "Pro Monat",
+    "en": "Per month"
+  },
+  "dashUnitMonths": {
+    "de": "Je {periods} Monate",
+    "en": "Per {periods} months"
+  },
+  "adminProductList": {
+    "de": "Produktverwaltung",
+    "en": "Product management"
+  },
+  "adminProductSearch": {
+    "de": "Produkte durchsuchen",
+    "en": "Search products"
+  },
+  "emptyProducts": {
+    "de": "Keine passenden Produkte",
+    "en": "No matching products"
+  },
+  "dashRetry": {
+    "de": "Erneut laden",
+    "en": "Retry"
+  },
+  "dashDateRange": {
+    "de": "Das Enddatum muss am oder nach dem Startdatum liegen.",
+    "en": "The end date must be on or after the start date."
+  },
+  "seoCatalog": {
+    "de": "Entdecke Leuchten, Keramik und Designobjekte der Studiokollektion. Vergleiche Materialien und Preise und wähle deine Favoriten.",
+    "en": "Explore lighting, ceramics and design objects in the studio collection. Compare materials and prices and find your favourites."
+  },
+  "seoCategories": {
+    "de": "Entdecke die Studiokollektion nach Kategorien. Finde Leuchten, Tischobjekte und Design für Wohnraum und Schreibtisch.",
+    "en": "Browse the studio collection by category. Find lighting, tableware and design objects for the home and desk."
+  },
+  "seoCategory": {
+    "de": "Entdecke die Designobjekte der Kategorie {category} mit Bildern, Materialien und Preisen.",
+    "en": "Browse the {category} collection with product images, materials and prices."
+  },
+  "seoFaq": {
+    "de": "Antworten auf häufige Fragen zu Produkten, Warenkorb, Bestellungen und Benutzerkonto im Designshop.",
+    "en": "Find answers to common questions about products, the basket, orders and your shop account."
+  },
+  "seoPage": {
+    "de": "Seite {page}",
+    "en": "Page {page}"
   }
 }

@@ -1,3 +1,4 @@
+import {updateShopHead} from "./shop/seo.js";
 import {installUI, startTour, toast} from "./webassembler.js";
 import {installInspector} from "./inspector.js";
 import {passkeyClient} from "./passkeys.js";
@@ -25,7 +26,7 @@ const routing = router(ctx.routes),
   notice = document.querySelector("#notice");
 let ui = view(ctx),
   checkoutKey = crypto.randomUUID(),
-  adminEpoch = 0;
+  adminEpoch = 0, manager = null, managerLang = "";
 const guard = busyGuard(document.querySelector("#loading"));
 function notify(msg, error = false) {
   toast(notice, msg, error ? "danger" : "ok");
@@ -156,11 +157,12 @@ function render() {
   ui = view(ctx, componentKit?.componentPage);
   refreshInspector();
   document.documentElement.lang = ctx.route.lang;
-  document.title = (ctx.route.name === "home" ? ui.t("heroSmall") : ui.t(ctx.route.name)) + " · " + ctx.state.design.brand;
+  updateShopHead(ctx,ctx.routes,ctx.messages,ctx.seo,ctx.status || 200);
   variables(ctx.state.design);
   root.innerHTML = ui.header() + '<main id="main" tabindex="-1">' + ui.content() + '</main>' + ui.footer();
   installUI();
   mountDemo();
+  void mountAdmin();
   document.querySelector(".skip").textContent = ui.t("skip");
   dialog.querySelector("[data-window-close]").setAttribute("aria-label", ui.t("close"));
   document.querySelector("#loading").setAttribute("aria-label", ui.t("loading"));
@@ -195,22 +197,50 @@ async function call(name, input) {
   apply(response.commands);
   return response.value;
 }
+let renderedPath = location.pathname + location.search, navEpoch = 0, refreshEpoch = 0, pendingNavigation;
+async function pageSnapshot(url, signal) {
+  const response = await fetch("/api/page" + url.pathname + url.search, {cache:"no-store", signal});
+  if (!response.ok && response.status !== 404 && response.status !== 403) throw Error("network");
+  const result = await response.json();
+  if (!result.state || result.status !== response.status) throw Error("network");
+  return result;
+}
 async function refresh() {
-  ctx.state = await call("state");
+  const epoch = ++refreshEpoch, nav = navEpoch;
+  if (ctx.scoped) {
+    if (pendingNavigation) return;
+    const result = await pageSnapshot(new URL(location.href));
+    if (epoch !== refreshEpoch || nav !== navEpoch) return;
+    ctx.state = result.state;
+    ctx.status = result.status;
+  } else ctx.state = await call("state");
   wire.watch(ctx.state.revision);
   render();
 }
-async function loadAdmin() {
-  const tick = ++adminEpoch;
-  if (ctx.route.name !== "admin" || !ctx.state.identity.admin) return;
-  try {
-    const m = await call("admin");
-    if (tick !== adminEpoch) return;
-    ctx.management = m;
-    render();
-  } catch (e) {
-    failure(e);
+async function mountAdmin() {
+  const epoch = ++adminEpoch;
+  const mount = root.querySelector("[data-admin-mount]");
+  if (!mount || !ctx.state.identity.admin || ctx.route.name !== "admin") {
+    manager?.close(); manager = null; managerLang = ""; return;
   }
+  if (!document.querySelector("link[data-admin-style]")) {
+    const style = document.createElement("link");
+    style.rel = "stylesheet"; style.href = ctx.assetBase + "/ui/shop/dashboard.css";
+    style.dataset.adminStyle = ""; document.head.append(style);
+  }
+  try {
+    const {management} = await import("./shop/management.js");
+    if (epoch !== adminEpoch || !mount.isConnected) return;
+    if (!manager || managerLang !== ctx.route.lang) {
+      manager?.close(); managerLang = ctx.route.lang;
+      manager = management({ctx,call,modal,dialog,t:(key,values)=>ui.t(key,values),notify,failure,run});
+    }
+    manager.attach(mount);
+  } catch(e) { if (epoch === adminEpoch) failure(e); }
+}
+async function loadAdmin() {
+  if (manager) await manager.refresh();
+  else await mountAdmin();
 }
 function syncLocation() {
   const page = routing.match(location.pathname);
@@ -220,12 +250,40 @@ function syncLocation() {
     params: {}
   };
   ctx.query = Object.fromEntries(new URLSearchParams(location.search));
+  if (!ctx.scoped) ctx.status = page ? 200 : 404;
   document.cookie = "wa_lang=" + ctx.route.lang + "; Path=/; Max-Age=31536000; SameSite=Lax";
   ctx.management = null;
 }
-function navigate(path, push = true) {
+async function navigate(path, push = true) {
   if (dialog.open) dialog.close();
-  if (push) history.pushState(null, "", path);
+  const url = new URL(path, location.href);
+  const target = url.pathname + url.search;
+  if (ctx.scoped) {
+    const epoch = ++navEpoch;
+    pendingNavigation?.abort();
+    pendingNavigation = undefined;
+    if (target !== renderedPath) {
+      const controller = new AbortController();
+      pendingNavigation = controller;
+      try {
+        const result = await pageSnapshot(url, controller.signal);
+        if (epoch !== navEpoch) return;
+        ctx.state = result.state;
+        ctx.status = result.status;
+        wire.watch(ctx.state.revision);
+      } catch (e) {
+        if (epoch === navEpoch) {
+          if (!push) location.reload();
+          else failure(e);
+        }
+        return;
+      } finally {
+        if (epoch === navEpoch) pendingNavigation = undefined;
+      }
+    }
+  }
+  if (push) history.pushState(null, "", url);
+  renderedPath = target;
   syncLocation();
   render();
   const anchor = document.getElementById(location.hash.slice(1));
@@ -235,7 +293,6 @@ function navigate(path, push = true) {
       preventScroll: true
     });
   }
-  loadAdmin();
 }
 function modal(title, html, move = false) {
   const box = document.createElement("div");
@@ -349,17 +406,10 @@ document.addEventListener("change", e => {
   if (el.matches("[data-sort]")) {
     const u = new URL(location.href);
     u.searchParams.set("sort", el.value);
+    u.searchParams.delete("page");
     navigate(u.pathname + u.search + (ctx.route.name === "home" ? "#collection" : ""));
     return;
   }
-  if (el.matches("[data-status]")) return run(async () => {
-    await call("orderStatus", {
-      id: el.dataset.status,
-      status: el.value
-    });
-    await loadAdmin();
-    notify(ui.t("saved"));
-  });
   if (el.matches("[data-upload]")) {
     const file = el.files[0];
     if (!file) return;
@@ -425,15 +475,15 @@ document.addEventListener("submit", e => {
         terms: f.elements.terms.checked,
         key: checkoutKey
       });
-      await refresh();
+      if (!ctx.scoped) await refresh();
       checkoutKey = crypto.randomUUID();
-      navigate(ui.L("receipt", answer.id));
+      await navigate(ui.L("receipt", answer.id));
     } else if (mode === "register") {
       await call("register", {
         name: v.name
       });
-      await refresh();
-      navigate(ui.L("account"));
+      if (!ctx.scoped) await refresh();
+      await navigate(ui.L("account"));
       notify(ui.t("saved"));
     } else if (mode === "product") {
       const obj = {
@@ -464,7 +514,7 @@ document.addEventListener("submit", e => {
 });
 addEventListener("popstate", () => navigate(location.href, false));
 syncLocation();
-if(ctx.native)render();else mountDemo();
+if(ctx.native)render();else {mountDemo();void mountAdmin();}
 wire.watch(ctx.state.revision);
 variables(ctx.state.design);
 watches();

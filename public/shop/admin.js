@@ -40,14 +40,14 @@ export function shopAdmin({context, r, s, d, management, items, A, T, t, lang, c
   }
   function manage() {
     if (!s.identity.admin) return '<section class="page wrap"><h1>' + t(r.name) + '</h1><p>' + t("noAccess") + '</p>' + T("account", "btn") + '</section>';
-    const g = management;
     let body = "";
     if (r.name === "editor") {
       body = '<p><button class="btn" type="button" data-inspect-toggle>' + t("inspector") + '</button></p><div class="editor-grid">' + editor() + '<div class="preview-panel"><div class="eyebrow">' + t("preview") + '</div><div class="sample panel"><div class="preview-brand" data-preview-brand>' + wordmark() + '</div><img src="/img/ripple.webp" alt=""><h2>Ripple</h2><p>' + t("table") + '</p><span class="btn primary">' + t("add") + '</span></div></div></div>';
-    } else if (!g) body = '<div class="stack"><span class="spinner"></span>' + t("loading") + '</div>';else {
-      body = '<div class="section-title"><h2>' + t("products") + '</h2><button class="btn primary" data-act="new">' + icon("plus") + t("newProduct") + '</button></div><div class="admin-list">' + g.products.map(p => '<div class="admin-row"><img src="' + esc(p.image) + '" alt=""><div class="grow"><b>' + esc(p.name) + '</b><small>' + esc(p.kind[lang]) + (p.active ? "" : " · " + t("unavailable")) + '</small></div><b>' + money(p.price) + '</b><button class="icon-button" aria-label="' + t("edit") + ' ' + esc(p.name) + '" data-edit="' + esc(p.id) + '">' + icon("edit") + '</button></div>').join("") + '</div><h2 class="related-title">' + t("orders") + '</h2>' + (g.orders.length ? g.orders.map(o => '<div class="admin-order"><b>' + esc(o.id) + '</b><span>' + esc(o.name) + ' · ' + money(o.total) + '</span><label>' + t("status") + ' <select data-status="' + esc(o.id) + '">' + ["new", "prepared", "complete"].map(k => '<option value="' + k + '" ' + (o.status === k ? "selected" : "") + '>' + t(k) + '</option>').join("") + '</select></label></div>').join("") : '<p>' + t("noOrders") + '</p>');
+    } else {
+      body = '<div data-admin-mount aria-busy="true"><div data-orders-host><p role="status">' + esc(t("loading")) + '</p></div><div data-customers-host></div></div>' +
+        '<details class="wa-admin-inventory" data-admin-inventory><summary>' + esc(t("adminProductList")) + '</summary><div data-products-host></div></details>' +
+        '<div class="actions export-actions"><button class="btn" data-act="new">'+icon("plus")+esc(t("newProduct"))+'</button><button class="btn" data-act="catalogExport">'+icon("file")+esc(t("catalogExport"))+'</button><span data-export-status role="status"></span></div>';
     }
-    if(r.name==="admin" && g) body+='<div class="actions export-actions"><button class="btn" data-act="catalogExport">'+icon("file")+esc(t("catalogExport"))+'</button><span data-export-status role="status"></span></div>';
     return '<div class="wrap admin-wrap">' + adminMenu() + '<section class="admin-content"><h1>' + t(r.name) + '</h1>' + body + '</section></div>';
   }
   return {manage, productForm};

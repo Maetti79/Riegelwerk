@@ -68,6 +68,10 @@
     "/ui/shop/layout.js": "../public/shop/layout.js",
     "/ui/shop/admin.js": "../public/shop/admin.js",
     "/ui/shop/orders.js": "../public/shop/orders.js",
-    "/ui/inspector.js": "../public/inspector.js"
+    "/ui/inspector.js": "../public/inspector.js",
+    "/ui/shop/dashboard.js": "../public/shop/dashboard.js",
+    "/ui/shop/dashboard.css": "../public/shop/dashboard.css",
+    "/ui/shop/management.js": "../public/shop/management.js",
+    "/ui/shop/seo.js": "../public/shop/seo.js"
   }
 }

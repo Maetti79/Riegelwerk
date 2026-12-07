@@ -67,13 +67,13 @@ test("HTTP render, route headers, product filters, source archive and 404", asyn
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("content-language"), "de");
   const html = await r.text();
-  assert.match(html, /<title>[^<]* · WebAssembler<\/title>/);
+  assert.match(html, /<title(?: data-wa-seo)?>[^<]* · WebAssembler<\/title>/);
   assert.match(html, /class="brand-mark" src="\/v\/\d+\/ui\/weba-mark\.svg"/);
   assert.match(html, /Objekte mit/);
   const scriptPolicy = r.headers.get("content-security-policy").split(";").find(part => part.trim().startsWith("script-src"));
   const nonce = scriptPolicy.match(/'nonce-([A-Za-z0-9+/]{24})'/)[1];
   assert.ok(!scriptPolicy.includes("unsafe-inline"));
-  assert.equal(html.split('nonce="' + nonce + '"').length - 1, 2);
+  assert.equal(html.split('nonce="' + nonce + '"').length - 1, 3);
   const another = await workerFetch(new Request(origin + "/de"), env);
   assert.ok(!another.headers.get("content-security-policy").includes(nonce));
   assert.match(html, /href="\/de\/entwickler"[^>]*>Entwickler</);
@@ -376,4 +376,36 @@ test("immutable UI context excludes session state and versioned assets revalidat
   assert.equal(await head.text(),"");
   assert.match((await get("/ui/app.js")).headers.get("Cache-Control"),/no-cache/);
   assert.equal((await get(customer.assetBase+"/de")).status,404);
+});
+
+test("the hosted admin reporting routes enforce identity and expose the stored order", async t => {
+  const env = setup(t);
+  const post = (name, body, who) => serveRequest(new Request(origin+"/api/v1/actions/admin."+name,{
+    method:"POST",headers:{"Content-Type":"application/json","Origin":origin},body:JSON.stringify(body)
+  }),env,undefined,who);
+  for (const [name,args] of [["dashboard",{}],["customers",{}],["products",{}],["customer",{id:"none"}],["order",{id:"none"}]]) {
+    assert.equal((await post(name,args,{})).status,403);
+    assert.equal((await post(name,args,{id:"someone",email:"someone@example.test"})).status,403);
+  }
+  const who={id:"reportAdmin",email:env.SHOP_ADMIN_EMAIL};
+  const overview=await post("dashboard",{},who);
+  assert.equal(overview.status,200);
+  assert.match(overview.headers.get("cache-control"),/no-store/);
+  assert.deepEqual((await overview.json()).value.kpis,{orders:0,buyers:0,revenue:0,average:0});
+  assert.equal((await (await post("products",{q:"ripple"},who)).json()).value.count,1);
+});
+
+test("Worker emits public locale URLs from trusted configuration and keeps private pages out", async t => {
+  const env=setup(t);
+  Object.assign(env,{WA_SEO_ORIGIN:"https://shop.example.test",WA_SEO_INDEX:"true",WA_SEO_OFFERS:"true"});
+  const get=path=>serveRequest(new Request(origin+path),env,undefined,{});
+  const first=await get("/sitemap.xml");
+  assert.equal(first.status,200);
+  const sitemap=await first.text();
+  assert.ok(sitemap.includes("https://shop.example.test/de/objekt/arc"));
+  assert.ok(!sitemap.includes("/admin") && !sitemap.includes("/kasse"));
+  assert.ok((await (await get("/robots.txt")).text()).includes("https://shop.example.test/sitemap.xml"));
+  const doc=await (await get("/en/object/arc")).text();
+  assert.match(doc,/"@type":"Product"/); assert.match(doc,/"price":"169.00"/);
+  env.WA_SEO_INDEX="false";assert.equal((await get("/sitemap.xml")).status,404);
 });

@@ -198,6 +198,48 @@ class StorefrontTests(unittest.TestCase):
             status, body, h = c.request(uri,method="HEAD",headers={"Range":"bytes=0-1"})
             self.assertEqual((status,body,int(h["Content-Length"])), (200,b"",len(full)))
 
+    def test_scoped_pages_catalog_search_and_private_receipts(self):
+        server=self.start()
+        buyer,guest=Client(server),Client(server)
+        with sqlite3.connect(server.data/"wa.sqlite") as db:
+            template=json.loads(db.execute("SELECT data FROM records WHERE collection='products' AND id='arc'").fetchone()[0])
+            for i in range(36):
+                product={**template,"id":f"test-{i:02}","name":f"Übungslicht {i:02}","price":1500+i,"rank":10+i}
+                db.execute("INSERT INTO records VALUES('products',?,?)",(product["id"],json.dumps(product)))
+
+        def page(client,url,status=200):
+            code,body,headers=client.request("/api/page"+url)
+            self.assertEqual(code,status,url)
+            self.assertIn("no-store",headers["Cache-Control"])
+            return body["state"]
+        home=page(guest,"/de")
+        self.assertEqual((len(home["products"]),home["listing"]["total"]),(6,42))
+        self.assertEqual(page(guest,"/de/hilfe")["products"],[])
+        products=page(guest,"/de/kollektion?sort=high&page=2")
+        self.assertEqual((len(products["products"]),products["listing"]["pages"]),(18,2))
+        costs=[p["price"] for p in products["products"]]
+        self.assertEqual(costs,sorted(costs,reverse=True))
+        found=page(guest,"/de/suche?q=%C3%BCBUNGSlicht%2035")
+        self.assertEqual([p["id"] for p in found["products"]],["test-35"])
+        self.assertEqual(len(page(guest,"/en/object/test-35")["products"]),4)
+        self.assertEqual(page(guest,"/en/categories")["categoryStats"]["light"]["count"],37)
+        self.assertEqual(page(guest,"/en/category/missing",404)["products"],[])
+        self.assertEqual(len(guest.action("state")[1]["products"]),42)
+        self.assertEqual(buyer.request("/de")[0],200)
+        credentials={"email":"projected@example.test","password":"Native-password-731","name":"Projected buyer"}
+        self.assertEqual(buyer.request("/api/auth/signup",credentials)[0],200)
+        self.assertEqual(buyer.action("cart",{"id":"test-35","qty":2})[0],200)
+        self.assertEqual([p["id"] for p in page(buyer,"/en/cart")["products"]],["test-35"])
+        form={"name":"Test","email":"receipt@example.test","street":"Test Street","postal":"41836","city":"Teststadt","country":"DE","terms":True,"key":str(uuid.uuid4())}
+        receipt=buyer.action("checkout",form)[1]["id"]
+        public=page(buyer,"/de")
+        self.assertEqual((public["profile"],public["identity"]["email"],public["orders"]),(None,"",[]))
+        account=page(buyer,"/de/konto")
+        self.assertEqual(account["products"],[])
+        self.assertEqual(set(account["orders"][0]),{"id","status","total","created"})
+        self.assertEqual(page(buyer,"/en/order/"+receipt)["orders"][0]["total"],3070)
+        self.assertEqual(page(guest,"/en/order/"+receipt,404)["orders"],[])
+
     def test_asset_negotiation_validators_and_ranges(self):
         import gzip
         client = Client(self.start(True))
