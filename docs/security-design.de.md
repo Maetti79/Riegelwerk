@@ -11,6 +11,97 @@ Stand: Dezember 2026, nativer Server (`build/rgl`) mit Shop. Jeder Punkt nennt d
 - **Standardmäßig sicher.** Post-Quanten-Schlüsseltausch ist Pflicht, Felder sind verschlüsselt, Fehler verraten keine Interna, externe Programme laufen ohne Shell. Wer lockern will, muss es ausdrücklich konfigurieren.
 - **Prüfbar.** Jede Zusage unten hat einen automatischen Test in `make test` oder in der CI.
 
+## Ebenen und Vertrauensgrenzen
+
+```mermaid
+flowchart TB
+  subgraph Clients["1 · Clients — nicht vertrauenswürdig"]
+    direction LR
+    FE["<b>Frontend</b><br/>Browser: Shop und Backoffice<br/>CSP mit Script-Nonce, escapte Ausgabe"]
+    AG["<b>KI-Agenten und Skripte</b><br/>MCP- und HTTP-Clients"]
+  end
+
+  subgraph Process["rgl-Prozess — Landlock-Sandbox für Dateien und Netz · systemd: eigener Benutzer, keine Capabilities"]
+    subgraph Web["2 · Webserver — HTTP/1.1, kein HTTP/2"]
+      direction LR
+      TLS["<b>TLS 1.3 · X25519MLKEM768</b><br/>16 KiB Header · 2 MiB Body · 10 s<br/>Verbindungslimits pro Adresse"]
+      FILESRV["<b>Dateiserver</b><br/>explizite Freigabeliste, nur lesend<br/>openat O_NOFOLLOW pro Segment"]
+    end
+    subgraph Gateway["3 · Riegelwerk-Action-Gateway — ein Register: operations.json"]
+      direction LR
+      API["<b>Actions API</b><br/>/api/v1/actions · WebSocket"]
+      MCP["<b>MCP</b><br/>/mcp · JSON-RPC tools"]
+    end
+    CHECK["<b>Eine Prüfung für jeden Aufruf</b><br/>Session-Cookie oder rgl_-API-Key<br/>Zugriff · Scope · Step-up · Eingabeschema<br/>Origin-Prüfung · Ratenlimits · Audit-Log"]
+    subgraph Backend["4 · Backend"]
+      direction LR
+      RGL["<b>RGL-Geschäftsregeln</b><br/>VM-Limits<br/>nur registrierte Host-Funktionen"]
+      HOST["<b>Host-Operationen · C++</b><br/>Transaktionen · Outbox · Jobs"]
+      VAULT["<b>Vault</b><br/>ML-KEM-768 · HKDF-SHA384<br/>AES-256-GCM pro Feld<br/>HMAC-Blind-Indizes"]
+    end
+  end
+
+  subgraph Data["5 · Daten — Datenverzeichnis, nur Eigentümer"]
+    direction LR
+    DB[("<b>Datenbank</b><br/>SQLite WAL · synchronous FULL<br/>nur Prepared Statements<br/>verschlüsselte Felder und Download-Chunks")]
+    STORE[("<b>Dateien</b><br/>Produktbilder · öffentliche Assets<br/>Fehlerlog ohne Nutzdaten")]
+    KEYS[("<b>Schlüssel</b><br/>Verzeichnis 0700 · Dateien 0600")]
+  end
+
+  subgraph Outbound["6 · Ausgehend — Port-Allowlist oder Egress-Proxy"]
+    direction LR
+    EXT["<b>Dienste</b><br/>Stripe · SMTP<br/>TLS 1.3, hybrider Schlüsselaustausch"]
+    TOOLS["<b>Konverter</b><br/>ImageMagick · FFmpeg<br/>posix_spawn, feste Argumente, prlimit"]
+  end
+
+  FE -- "HTTPS · WSS" --> TLS
+  AG -- "HTTPS · Bearer rgl_-Key" --> TLS
+  FE -- "assets" --> FILESRV
+  TLS --> API
+  TLS --> MCP
+  API --> CHECK
+  MCP --> CHECK
+  CHECK --> RGL
+  RGL --> HOST
+  HOST --> VAULT
+  VAULT --> DB
+  VAULT -. "Schlüsseldateien" .-> KEYS
+  HOST --> STORE
+  FILESRV -. "nur lesend" .-> STORE
+  HOST -- "TLS · stdin" --> Outbound
+
+  classDef untrusted fill:#fdecea,stroke:#c0392b,color:#1b1b1b
+  classDef edge fill:#fff4e0,stroke:#d68910,color:#1b1b1b
+  classDef gate fill:#e8f1fd,stroke:#2e6fd8,color:#1b1b1b
+  classDef core fill:#eaf7ee,stroke:#1e8449,color:#1b1b1b
+  classDef data fill:#f2f2f2,stroke:#555,color:#1b1b1b
+  class FE,AG untrusted
+  class TLS,FILESRV,TOOLS,EXT edge
+  class API,MCP,CHECK gate
+  class RGL,HOST,VAULT core
+  class DB,STORE,KEYS data
+  style Clients fill:#fffafa,stroke:#c0392b
+  style Process fill:#fcfcfc,stroke:#333,stroke-width:2px
+  style Web fill:#fffdf7,stroke:#d68910
+  style Gateway fill:#f7fbff,stroke:#2e6fd8
+  style Backend fill:#f7fdf9,stroke:#1e8449
+  style Data fill:#fafafa,stroke:#555
+  style Outbound fill:#fffdf7,stroke:#d68910
+```
+
+[Diagramm als Bild](img/security-layers.de.png)
+
+Jede Anfrage durchläuft die Ebenen von oben nach unten, keine lässt sich überspringen:
+
+- **1 · Clients** sind nicht vertrauenswürdig, das Browser-Frontend ebenso wie ein KI-Agent. Keiner hält Geheimnisse des Shops; ein Agent trägt einen `rgl_`-API-Key mit engem Scope.
+- **2 · Webserver.** TLS 1.3 mit hybridem Post-Quanten-Schlüsselaustausch endet am Prozess. Größen- und Zeitlimits greifen vor jedem Parsen. Der Dateiserver liefert nur Dateien aus der expliziten Freigabeliste in [`shop/app.json`](../shop/app.json), nur lesend, ohne Symlinks und ohne Weg aus dem Asset-Verzeichnis.
+- **3 · Action-Gateway.** Actions API und MCP sind zwei Türen zum selben Register, [`shop/operations.json`](../shop/operations.json). Beide durchlaufen dieselbe Prüfung: Identität, Zugriff, Scope, Step-up, Eingabeschema, Origin, Ratenlimit, Audit. MCP hat keine zusätzlichen Rechte.
+- **4 · Backend.** RGL-Regeln laufen in einer VM mit Limits und erreichen die Außenwelt nur über registrierte Host-Funktionen. Schreibzugriffe laufen in Transaktionen, Mails und Jobs über die Outbox. Personenbezogene Felder gehen vor dem Speichern durch den Vault.
+- **5 · Daten.** Nur der `rgl`-Prozess liest das Datenverzeichnis. Die Datenbank enthält verschlüsselte Felder und Blind-Indizes, nie Kontaktdaten im Klartext; Schlüsseldateien liegen getrennt davon mit Modus 0600. Der Webserver erreicht hier nur die öffentlichen Assets.
+- **6 · Ausgehend.** Der Prozess darf sich nur mit erlaubten Ports oder dem Egress-Proxy verbinden (Landlock-Netz-ABI 4). Konverter starten ohne Shell, mit festen Argumenten und Ressourcenlimits, und bekommen ihre Eingabe über stdin.
+
+Der fette Rahmen ist die Grenze des Betriebssystems: Landlock schränkt Datei- und Netzzugriff für den ganzen Prozess ein, systemd startet ihn als eigenen Benutzer ohne Capabilities. Ein Fehler in einer Ebene bleibt deshalb innerhalb dieses Rahmens.
+
 ## Verschlüsselung
 
 **Transport**

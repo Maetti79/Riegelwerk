@@ -11,6 +11,97 @@ As of December 2026, native server (`build/rgl`) with the shop. Each point names
 - **Secure defaults.** Post-quantum key exchange is required, fields are encrypted, errors reveal no internals, external programs run without a shell. Loosening any of this takes explicit configuration.
 - **Verifiable.** Every claim below has an automated test in `make test` or in CI.
 
+## Layers and trust boundaries
+
+```mermaid
+flowchart TB
+  subgraph Clients["1 · Clients — untrusted"]
+    direction LR
+    FE["<b>Frontend</b><br/>browser: storefront and back office<br/>CSP with script nonce, escaped output"]
+    AG["<b>AI agents and scripts</b><br/>MCP and HTTP clients"]
+  end
+
+  subgraph Process["rgl process — Landlock file and network sandbox · systemd: own user, no capabilities"]
+    subgraph Web["2 · Web server — HTTP/1.1, no HTTP/2"]
+      direction LR
+      TLS["<b>TLS 1.3 · X25519MLKEM768</b><br/>16 KiB headers · 2 MiB bodies · 10 s<br/>connection limits per address"]
+      FILESRV["<b>File server</b><br/>explicit public list, read only<br/>openat O_NOFOLLOW per segment"]
+    end
+    subgraph Gateway["3 · Riegelwerk action gateway — one registry: operations.json"]
+      direction LR
+      API["<b>Actions API</b><br/>/api/v1/actions · WebSocket"]
+      MCP["<b>MCP</b><br/>/mcp · JSON-RPC tools"]
+    end
+    CHECK["<b>One check for every call</b><br/>session cookie or rgl_ API key<br/>access · scope · step-up · input schema<br/>Origin check · rate limits · audit log"]
+    subgraph Backend["4 · Backend"]
+      direction LR
+      RGL["<b>RGL business rules</b><br/>VM limits<br/>registered host functions only"]
+      HOST["<b>Host operations · C++</b><br/>transactions · outbox · jobs"]
+      VAULT["<b>Vault</b><br/>ML-KEM-768 · HKDF-SHA384<br/>AES-256-GCM per field<br/>HMAC blind indexes"]
+    end
+  end
+
+  subgraph Data["5 · Data — data directory, owner only"]
+    direction LR
+    DB[("<b>Database</b><br/>SQLite WAL · synchronous FULL<br/>prepared statements only<br/>encrypted fields and download chunks")]
+    STORE[("<b>Files</b><br/>product images · public assets<br/>error log without payloads")]
+    KEYS[("<b>Keys</b><br/>directory 0700 · files 0600")]
+  end
+
+  subgraph Outbound["6 · Outbound — port allowlist or egress proxy"]
+    direction LR
+    EXT["<b>Services</b><br/>Stripe · SMTP<br/>TLS 1.3, hybrid key exchange"]
+    TOOLS["<b>Converters</b><br/>ImageMagick · FFmpeg<br/>posix_spawn, fixed arguments, prlimit"]
+  end
+
+  FE -- "HTTPS · WSS" --> TLS
+  AG -- "HTTPS · Bearer rgl_ key" --> TLS
+  FE -- "assets" --> FILESRV
+  TLS --> API
+  TLS --> MCP
+  API --> CHECK
+  MCP --> CHECK
+  CHECK --> RGL
+  RGL --> HOST
+  HOST --> VAULT
+  VAULT --> DB
+  VAULT -. "key files" .-> KEYS
+  HOST --> STORE
+  FILESRV -. "read only" .-> STORE
+  HOST -- "TLS · stdin" --> Outbound
+
+  classDef untrusted fill:#fdecea,stroke:#c0392b,color:#1b1b1b
+  classDef edge fill:#fff4e0,stroke:#d68910,color:#1b1b1b
+  classDef gate fill:#e8f1fd,stroke:#2e6fd8,color:#1b1b1b
+  classDef core fill:#eaf7ee,stroke:#1e8449,color:#1b1b1b
+  classDef data fill:#f2f2f2,stroke:#555,color:#1b1b1b
+  class FE,AG untrusted
+  class TLS,FILESRV,TOOLS,EXT edge
+  class API,MCP,CHECK gate
+  class RGL,HOST,VAULT core
+  class DB,STORE,KEYS data
+  style Clients fill:#fffafa,stroke:#c0392b
+  style Process fill:#fcfcfc,stroke:#333,stroke-width:2px
+  style Web fill:#fffdf7,stroke:#d68910
+  style Gateway fill:#f7fbff,stroke:#2e6fd8
+  style Backend fill:#f7fdf9,stroke:#1e8449
+  style Data fill:#fafafa,stroke:#555
+  style Outbound fill:#fffdf7,stroke:#d68910
+```
+
+[Diagram as image](img/security-layers.en.png)
+
+Every request crosses the layers from top to bottom, and no layer can be skipped:
+
+- **1 · Clients** are untrusted, the browser frontend as much as an AI agent. Neither holds secrets of the shop; an agent carries an `rgl_` API key with a narrow scope.
+- **2 · Web server.** TLS 1.3 with hybrid post-quantum key exchange ends at the process. Size and time limits apply before any parsing. The file server only serves files on the explicit public list from [`shop/app.json`](../shop/app.json), read only, with no symlinks and no path out of the asset directory.
+- **3 · Action gateway.** Actions API and MCP are two doors into the same registry, [`shop/operations.json`](../shop/operations.json). Both pass the same check: identity, access, scope, step-up, input schema, Origin, rate limit, audit. MCP has no extra rights.
+- **4 · Backend.** RGL rules run in a VM with limits and reach the outside only through registered host functions. Writes run in transactions; mail and jobs go through the outbox. Personal fields pass the vault before they are stored.
+- **5 · Data.** Only the `rgl` process reads the data directory. The database holds encrypted fields and blind indexes, never plain contact data; key files lie apart from it with mode 0600. The web server reaches nothing here except the public assets.
+- **6 · Outbound.** The process may only connect to allowed ports or the egress proxy (Landlock network ABI 4). Converters start without a shell, with fixed arguments and resource limits, and receive their input on stdin.
+
+The bold frame is the operating-system boundary: Landlock restricts file and network access for the whole process, and systemd runs it as its own user without capabilities. An error in one layer therefore stays inside that frame.
+
 ## Encryption
 
 **Transport**
