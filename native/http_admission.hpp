@@ -40,7 +40,9 @@ private:
   Start start;
   std::map<std::string, Peer> peers;
   unsigned open = 0;
-  static constexpr unsigned maxOpen = 128, perPeer = 5;
+  static constexpr unsigned maxOpen = 128, activePerPeer = 5;
+  // Allow a fresh browser context to queue its parallel downloads before TLS.
+  static constexpr unsigned pendingPerPeer = 6;
 
   void reject(Socket &socket, bool busy) const {
     // An unnegotiated TLS socket cannot carry an HTTP status.
@@ -84,9 +86,9 @@ public:
     if (open == maxOpen) return reject(socket, true);
     auto address = endpoint.address().to_string();
     auto &peer = peers[address];
-    if (peer.queue.size() == perPeer) return reject(socket, false);
+    if (peer.queue.size() == pendingPerPeer) return reject(socket, false);
     ++open;
-    if (peer.active < perPeer) return admit(std::move(socket), address, peer);
+    if (peer.active < activePerPeer) return admit(std::move(socket), address, peer);
     auto p = std::make_shared<Pending>(Pending{std::move(socket), Timer(io, std::chrono::seconds(2))});
     peer.queue.push_back(p);
     peer.waiting->store(true);
