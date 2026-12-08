@@ -38,6 +38,9 @@ test("private, missing and internal search pages expose no personal metadata", (
     assert.match(html, /noindex,nofollow/);
     assert.doesNotMatch(html, /canonical|application\/ld\+json|private-order/);
   }
+  const recovery = seoHead(page("reset","de"), routes, messages, cfg);
+  assert.match(recovery, /Passwort vergessen\? · Riegelwerk/);
+  assert.match(recovery, /noindex,nofollow/);
   const filtered = seoHead(page("catalog","en","",{category:"desk",sort:"low",view:"table"}), routes, messages, cfg);
   assert.match(filtered, /rel="canonical" href="https:\/\/store.example.test\/en\/category\/desk"/);
   assert.doesNotMatch(filtered, /view=|sort=/);

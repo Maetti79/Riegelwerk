@@ -94,6 +94,7 @@ def guest_and_customer(browser, origin):
             other = recovery.new_page()
             other.goto(origin + "/de/anmelden")
             other.get_by_role("link", name="Passwort vergessen?").click()
+            expect(other).to_have_title("Passwort vergessen? · Riegelwerk")
             reset = other.locator('form[data-form="shopResetCode"]')
             for field, value in {"email": email, "recoveryCode": code, "password": renewed}.items():
                 reset.locator(f'[name="{field}"]').fill(value)
