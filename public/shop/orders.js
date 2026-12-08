@@ -156,9 +156,32 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
         '<div class="receipt-line"><span>' + esc(line.name) + ' × ' + line.qty + '</span>' + price(line.price*line.qty,code) + '</div>').join("") +
       totals + '<p role="status">' + esc(status) + '</p>' + pay + invoice + A("account",esc(t("goAccount")),"btn") + '</section></section>';
   }
+  function passwordReset() {
+    const email = () => formInput("email","email","email","","required autocomplete=email");
+    const password = () => formInput("password","newPassword","password","","required minlength=12 autocomplete=new-password");
+    const submit = key => '<button class="btn primary">' + esc(t(key)) + '</button>';
+    const mail = s.resetMail === true ? '<form data-form="shopResetMail" class="stack" method="post" action="/api/v1/actions/password.reset.request"><p>' + esc(t("resetIntro")) +
+      '</p>' + email() + submit("resetSend") + '</form>' : "";
+    const code = '<form data-form="shopResetCode" class="stack" method="post" action="/api/v1/actions/password.reset.complete"><p>' + esc(t("recoveryUse")) + '</p>' + email() +
+      formInput("recoveryCode","recoveryCode","text","","required autocomplete=off autocapitalize=none spellcheck=false") +
+      password() + submit("resetSave") + '</form>';
+    return '<section class="wrap page narrow account-page" data-shop-reset><h1>' + esc(t("forgotPassword")) +
+      '</h1><div class="panel account-panel"><div class="stack" data-reset-options>' + mail +
+      (mail ? '<details><summary>' + esc(t("recoveryCode")) + '</summary>' + code + '</details>' : code) +
+      '</div><form data-form="shopResetToken" class="stack" method="post" action="/api/v1/actions/password.reset.complete" hidden>' + password() + submit("resetSave") +
+      '</form></div></section>';
+  }
+  function recoveryBackup(title) {
+    return '<div class="panel account-panel"><h2 id="recovery-title">' + esc(t(title)) +
+      '</h2><p id="recovery-instructions">' + esc(t("recoverySave")) +
+      '</p><label class="field"><span>' + esc(t("recoveryCode")) +
+      '</span><input type="text" readonly autocomplete="off" spellcheck="false" aria-describedby="recovery-instructions"></label>' +
+      '<button class="btn primary" type="button" data-code-saved>' + esc(t("recoverySaved")) + '</button></div>';
+  }
   function account(protectedRoute) {
     const {signed, email} = s.identity;
     const signup = r.name === "register";
+    const shopAuth = !context.native && s.shopAuth === true;
     const next = internalReturn(protectedRoute || query.next,matchRoute,lang);
     const suffix = next !== "account" ? "?next=" + next : "";
     const adminLogin = ["admin","merchant","editor"].includes(next);
@@ -166,7 +189,8 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
     const accountParams = new URLSearchParams();
     if (keyNext !== "account") accountParams.set("next", keyNext);
     if (currency === "USD") accountParams.set("currency", currency);
-    const accountURL = esc((s.passkeyOrigin || "") + L("account") + (accountParams.size ? "?" + accountParams : ""));
+    const accountQuery = accountParams.size ? "?" + accountParams : "";
+    const accountURL = esc((s.passkeyOrigin || "") + L("account") + accountQuery);
     const directLink = (attribute, visible) => '<a class="btn" ' + attribute + ' target="_blank" rel="noopener noreferrer" href="' +
       accountURL + '"' + (visible ? "" : " hidden") + '>' + esc(t("passkeyOpenAccount")) + '</a>';
     function keyPanel(title,mode,controls) {
@@ -177,14 +201,14 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
     const actions = content => '<div class="account-actions">' + content + '</div>';
     let body;
     if (signed && signup) {
-      body = '<p>' + t("signupInfo") + '</p><form data-form="register" class="stack">' +
+      body = (shopAuth ? "" : '<p>' + t("signupInfo") + '</p>') + '<form data-form="register" class="stack">' +
         formInput("name", "name", "text", s.profile?.name || "", 'required minlength="2" autocomplete="name"') +
         '<p class="account-email">' + esc(email) + '</p><button class="btn primary" data-rgl-element="profile.save">' + t("saveProfile") + '</button></form>';
     } else if (signed) {
       const profile = s.profile?.name ? '<h2>' + esc(s.profile.name) + '</h2>' : "";
-      const edit = context.native ? A("register",t("saveProfile"),"btn") :
+      const edit = context.native || shopAuth ? A("register",t("saveProfile"),"btn") :
         s.profile ? "" : A("register", t("accountNew"), "btn primary");
-      const signout = context.native ? '<button class="btn" data-act="logout">' + t("signout") + '</button>' :
+      const signout = context.native || shopAuth ? '<button class="btn" data-act="logout">' + t("signout") + '</button>' :
         '<a class="btn" target="_top" href="/signout-with-chatgpt?return_to=' + encodeURIComponent(L("home")) + '">' + t("signout") + '</a>';
       body = '<div class="account-identity">' + profile + '<p>' + t("signed") +
         ' <strong class="account-email">' + esc(email) + '</strong></p></div>' + actions(edit + signout);
@@ -204,20 +228,34 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
       }
       if (!context.native && (s.hostedKeys || s.passkeyOrigin) && r.name === "account") {
         const needsKey = s.hostedKeys?.count > 0 && !s.hostedKeys.verified;
-        const controls = s.hostedKeys ? '<div class="kit-actions">' +
+        const setup = shopAuth && s.hostedKeys?.ownerSetup === true;
+        const setupURL = s.hostedKeys?.setupURL;
+        const approval = typeof setupURL === "string" && /^\/[a-z0-9]/i.test(setupURL) && !setupURL.includes("\\")
+          ? '<a class="btn primary" target="_top" href="' + esc(setupURL) + '">' + esc(t("ownerSetupGo")) + '</a>' : "";
+        const controls = setup ? '<p>' + esc(t("ownerSetupInfo")) + '</p>' + approval :
+          s.hostedKeys ? '<div class="kit-actions">' +
           (needsKey ? '<button type="button" class="btn primary" data-act="verifyHostedKey">' + esc(c("verifyKey")) + '</button>' : "") +
           '<button type="button" class="btn" data-act="enrollHostedKey"' + (needsKey ? " disabled" : "") + '>' +
           esc(c("addKey")) + '</button></div>' : "";
         body += keyPanel(c("keySettings"),needsKey ? "verify" : "register",controls);
       }
-    } else if (context.native) {
-      body = '<form data-form="' + (signup ? "signup" : "login") + '" class="stack">' +
-        (signup ? formInput("name","name","text","","required minlength=2 maxlength=100 autocomplete=name") : "") +
+      if (shopAuth && r.name === "account" && s.recoveryAllowed === true) {
+        body += '<details class="account-security"><summary>' + esc(t("recoveryManage")) +
+          '</summary><form data-form="shopRecoveryRotate" class="stack" method="post" action="/api/v1/actions/account.recovery.rotate">' +
+          '<p>' + esc(t("recoveryRotateInfo")) + '</p>' +
+          formInput("password","currentPassword","password","","required autocomplete=current-password") +
+          '<button class="btn">' + esc(t("recoveryGenerate")) + '</button></form></details>';
+      }
+    } else if (context.native || shopAuth) {
+      const post = shopAuth ? ' method="post" action="/api/v1/actions/' + (signup ? "account.register" : "account.login") + '"' : "";
+      body = '<form data-form="' + (signup ? "signup" : "login") + '" class="stack"' + post + '>' +
+        (signup && !shopAuth ? formInput("name","name","text","","required minlength=2 maxlength=100 autocomplete=name") : "") +
         formInput("email","email","email","","required autocomplete=email") +
         formInput("password","password","password","",signup ? "required minlength=12 autocomplete=new-password" : "required autocomplete=current-password") +
         '<button class="btn primary">' + t(signup ? "register" : "login") + '</button></form>' +
-        (adminLogin ? "" : '<p><a class="under" href="' + L(signup ? "login" : "register") + suffix +
-        '">' + t(signup ? "login" : "register") + '</a></p>');
+        (adminLogin ? "" : '<p><a class="under" href="' + esc(L(signup ? "login" : "register") + (shopAuth ? accountQuery : suffix)) +
+        '">' + t(signup ? "login" : "register") + '</a></p>') +
+        (shopAuth ? '<p><a class="under" href="' + esc(L("reset") + accountQuery) + '">' + esc(t("forgotPassword")) + '</a></p>' : "");
     } else {
       const signin = '<a class="btn primary" target="_top" href="/signin-with-chatgpt?return_to=' +
         encodeURIComponent(priceLink(next)) + '">' + t("authGo") + '</a>';
@@ -227,7 +265,7 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
       const direct = r.name === "account" && s.passkeyOrigin ? directLink("data-account-direct",false) : "";
       body = '<p>' + t("authInfo") + '</p>' + actions(signin + (adminLogin ? "" : switchForm) + direct);
     }
-    if (!context.native && s.chatgptAuth === true && ["account","login","register"].includes(r.name)) {
+    if (!context.native && !shopAuth && s.chatgptAuth === true && ["account","login","register"].includes(r.name)) {
       body += '<p><a class="under" target="_blank" rel="noopener noreferrer" href="https://help.openai.com/' +
         (helpLocales[lang] || "en") + '/articles/4936828-resetting-or-changing-your-chatgpt-password">' +
         esc(t("forgotPassword")) + '</a></p>';
@@ -239,5 +277,5 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
     return '<section class="wrap page narrow account-page"><h1>' + t(protectedRoute ? "login" : r.name) + '</h1><div class="panel account-panel">' +
       body + '</div>' + savedAddresses + orders + '</section>';
   }
-  return {cart, checkout, receipt, account, addresses};
+  return {cart, checkout, receipt, account, addresses, passwordReset, recoveryBackup};
 }

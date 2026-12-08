@@ -19,16 +19,19 @@ export async function accountRole(env,who) {
   if (!who.id) return false;
   const row=await env.DB.prepare("SELECT admin FROM shop_roles WHERE account=?").bind(who.id).first();
   if (row) return row.admin===1;
-  if (!env.SHOP_ADMIN_EMAIL || !who.email || who.email.toLowerCase()!==env.SHOP_ADMIN_EMAIL.toLowerCase()) return false;
+  if (who.shopSession || !env.SHOP_ADMIN_EMAIL || !who.email || who.email.toLowerCase()!==env.SHOP_ADMIN_EMAIL.toLowerCase()) return false;
   // Both entry points authenticate the principal before invoking shop code. Pin the
   // bootstrap grant to its provider subject. Revoking the account flag is persistent.
   await env.DB.prepare("INSERT OR IGNORE INTO shop_roles(account,admin,bootstrap) VALUES(?,1,1)").bind(who.id).run();
   const flag=await env.DB.prepare("SELECT admin FROM shop_roles WHERE account=?").bind(who.id).first();
   return flag?.admin===1;
 }
-export async function deviceProof(req) {
+function sessionDigest(value, session) {
+  return digest(session ? "riegelwerk/shop-session/v1/" + session + "/" + value : value);
+}
+export async function deviceProof(req, session) {
   const token=/(?:^|;\s*)__Host-rgl_device=([0-9a-f]{64})(?:;|$)/.exec(req.headers.get("cookie")||"")?.[1];
-  return token ? digest(token) : "";
+  return token ? sessionDigest(token,session) : "";
 }
 export async function keyState(db,who) {
   if(!who.id)return {count:0,verified:false};
@@ -42,6 +45,8 @@ export async function hostedKeyAction(env,who,req,origin,kind,step,body) {
   if(!["register","verify"].includes(kind)||!["options","finish"].includes(step))fail("missing",404);
   const rpID=new URL(origin).hostname, db=env.DB;
   const status=await keyState(db,who);
+  if (kind === "register" && who.shopSession && !status.count && !who.ownerProof && await accountRole(env,who))
+    fail("passkeyPending",403);
   if(kind==="register" && status.count && !status.verified)fail("passkeyPending",403);
   if(kind==="register" && status.count>=8)fail("busy",409);
   if(kind==="verify" && !status.count)fail("passkeyUnavailable",409);
@@ -57,13 +62,13 @@ export async function hostedKeyAction(env,who,req,origin,kind,step,body) {
       db.prepare("DELETE FROM shop_key_challenges WHERE expires<=unixepoch()").bind(),
       db.prepare("DELETE FROM shop_key_sessions WHERE expires<=unixepoch()").bind(),
       db.prepare("INSERT INTO shop_key_challenges SELECT ?,?,?,?,unixepoch()+180 WHERE (SELECT count(*) FROM shop_key_challenges WHERE account=?)<12")
-        .bind(ticket,who.id,kind,publicKey.challenge,who.id)]);
+        .bind(who.shopSession ? await sessionDigest(ticket,who.shopSession) : ticket,who.id,kind,publicKey.challenge,who.id)]);
     if(batch[2].meta.changes!==1)fail("busy",429);
     return Response.json({ticket,publicKey},{headers:{"Cache-Control":"private, no-store"}});
   }
   if(!/^[a-f0-9]{64}$/.test(body?.ticket??"") || !safeToken(body?.credential?.id) || body.credential.type!=="public-key")fail("passkeyFailed",400);
   const q=await db.prepare("DELETE FROM shop_key_challenges WHERE ticket=? AND account=? AND kind=? AND expires>unixepoch() RETURNING challenge")
-    .bind(body.ticket,who.id,kind).first();
+    .bind(who.shopSession ? await sessionDigest(body.ticket,who.shopSession) : body.ticket,who.id,kind).first();
   if(!q)fail("passkeyFailed",401);
   const common={response:body.credential,expectedChallenge:q.challenge,expectedOrigin:origin,expectedRPID:rpID,requireUserVerification:true};
   if(kind==="register"){
@@ -83,6 +88,6 @@ export async function hostedKeyAction(env,who,req,origin,kind,step,body) {
     if(change.meta.changes!==1)fail("passkeyFailed",401);
   }
   const token=random();
-  await db.prepare("INSERT INTO shop_key_sessions VALUES(?,?,unixepoch()+3600)").bind(await digest(token),who.id).run();
+  await db.prepare("INSERT INTO shop_key_sessions VALUES(?,?,unixepoch()+3600)").bind(await sessionDigest(token,who.shopSession),who.id).run();
   return Response.json({verified:true},{headers:{"Cache-Control":"private, no-store","Set-Cookie":"__Host-rgl_device="+token+"; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Strict"}});
 }

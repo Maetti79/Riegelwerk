@@ -885,6 +885,9 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 }
 .account-actions .btn, .account-panel form .btn { min-height: 2.75rem; }
 .account-panel form .btn { align-self: flex-start; }
+.recovery-backup { max-width: min(32rem, calc(100vw - 2rem)); }
+.recovery-backup .account-panel { border: 0; }
+.recovery-backup input { font-family: var(--rgl-font-mono); }
 .account-security {
   border-top: 1px solid var(--line);
   padding-top: 1.25rem;

@@ -81,7 +81,7 @@ export function view(context, componentPage) {
   const page = {asset,context,r,s,d,query,lang,items,A,T,L,url,t,money,i18n,formInput,select,missing,cats,categoryLabel,management,bag,currency,priceLink,matchRoute:links.match};
   const {wordmark,header,footer,menu} = shopLayout(page);
   const {catalog,hero,searchForm,productPage,categoryPage} = shopCatalog(page);
-  const {cart,checkout,receipt,account,addresses} = shopOrders(page);
+  const {cart,checkout,receipt,account,addresses,passwordReset,recoveryBackup} = shopOrders(page);
   const {manage,productForm} = shopAdmin({...page,wordmark});
   function content() {
     switch (r.name) {
@@ -117,6 +117,8 @@ export function view(context, componentPage) {
         return receipt();
       case "addresses":
         return addresses();
+      case "reset":
+        return !context.native && s.shopAuth === true ? passwordReset() : missing();
       case "account":
       case "register":
       case "login":
@@ -143,6 +145,7 @@ export function view(context, componentPage) {
     footer,
     content,
     searchForm,
+    recoveryBackup,
     productForm,
     menu,
     t,

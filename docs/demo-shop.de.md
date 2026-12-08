@@ -7,15 +7,21 @@ Der native C++-Server enthält einen vollständigen Beispielshop für die **Demo
 ## In der gehosteten Demo bestellen
 
 1. Öffne den [Demo-Shop](https://riegelwerk.maetti79.chatgpt.site/de), wähle EUR oder USD und lege einen Becher **Ripple** in den Warenkorb. Der Beispielpreis beträgt 34 EUR oder 39 USD.
-2. Gehe zur Kasse, melde dich mit deinem ChatGPT-Konto an und wähle **Demogutschein verwenden**. Jedes Konto hat anfangs 100 EUR und 100 USD in getrennten Guthaben. Die Kasse zeigt das Restguthaben der gewählten Währung.
+2. Gehe zur Kasse, melde dich mit deiner E-Mail-Adresse und deinem Shop-Kennwort an und wähle **Demogutschein verwenden**. Jedes Konto hat anfangs 100 EUR und 100 USD in getrennten Guthaben. Die Kasse zeigt das Restguthaben der gewählten Währung.
 3. Prüfe den Betrag, setze das Häkchen für die unverbindliche Testbestellung und wähle **Testbestellung aufgeben**. Reicht der Gutschein für einen Teilbetrag, simuliert der Shop den Rest. Dafür brauchst du weder Zahlungsdaten noch eine echte Anschrift. Es wird nichts abgebucht oder versandt.
 4. Der Beleg öffnet sich automatisch. Auf ihm steht die Bestellnummer. Unter **Mein Konto → Bestellungen** kannst du die Bestellung erneut öffnen. Bei den Beispielpreisen und ungenutztem Guthaben bleiben nach einem Becher 66 EUR oder 61 USD für den nächsten Kauf in derselben Währung.
+
+## Shopkonto und Wiederherstellung
+
+Zur Registrierung genügen eine E-Mail-Adresse und ein Kennwort mit mindestens zwölf Zeichen. Der Shop zeigt dir einmalig einen Wiederherstellungscode, den du etwa in deinem Passwortmanager ablegen kannst. Über **Anmelden → Passwort vergessen?** setzt du damit ein neues Kennwort. Nach der Wiederherstellung erhältst du einen neuen Code. Bestehende Sitzungen enden und hinterlegte Passkeys bleiben mit deinem Konto verbunden. Bei eingerichtetem Mailversand steht außerdem ein Wiederherstellungslink per E-Mail zur Verfügung.
+
+Für Kunden ist ein Passkey freiwillig. Die Verwaltung erfordert eine Anmeldung mit dem Kennwort des freigeschalteten Betreiberkontos und eine Passkey-Bestätigung.
 
 ## Adressen und Passkeys
 
 Wähle unter **Mein Konto → Meine Adressen** die Option **Adressen hinzufügen**. Trage deine Lieferanschrift ein. Lasse **Rechnungsadresse entspricht der Lieferadresse** ausgewählt oder gib eine abweichende Rechnungsanschrift ein. Wähle **Speichern**. Über **Adressen bearbeiten** kannst du beide Anschriften später ändern. Für die Testbestellung in der gehosteten Demo ist das Speichern einer Anschrift freiwillig.
 
-Im nativen Shop kannst du unter **Mein Konto** einen optionalen Passkey hinzufügen und dich damit anmelden. In der gehosteten Demo meldest du dich zuerst mit ChatGPT an und wählst im Konto **Passkey oder Sicherheitsschlüssel hinzufügen**. Hast du bereits einen Schlüssel hinterlegt, wähle bei der Abfrage **Sicherheitsschlüssel bestätigen**, um auf deine gespeicherten Adressen zuzugreifen. Erscheint in der eingebetteten Vorschau keine Geräteabfrage, öffne die Kontoseite unter der HTTPS-Adresse des Shops in einem eigenen Browser-Tab. Starte den Vorgang dort erneut und bestätige ihn am Gerät. [Kontoseite der gehosteten Demo öffnen](https://riegelwerk.maetti79.chatgpt.site/de/konto)
+Im nativen Shop kannst du unter **Mein Konto** einen optionalen Passkey hinzufügen und dich damit anmelden. In der gehosteten Demo meldest du dich zuerst mit deinem Shop-Kennwort an und wählst im Konto **Passkey oder Sicherheitsschlüssel hinzufügen**. Hast du bereits einen Schlüssel hinterlegt, wähle bei der Abfrage **Sicherheitsschlüssel bestätigen**, um auf deine gespeicherten Adressen zuzugreifen. Erscheint in der eingebetteten Vorschau keine Geräteabfrage, öffne die Kontoseite unter der HTTPS-Adresse des Shops in einem eigenen Browser-Tab. Starte den Vorgang dort erneut und bestätige ihn am Gerät. [Kontoseite der gehosteten Demo öffnen](https://riegelwerk.maetti79.chatgpt.site/de/konto)
 
 ## Aus Quellcode oder Archiv starten
 

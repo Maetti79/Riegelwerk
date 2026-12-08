@@ -22,3 +22,22 @@ export const demoVouchers=sqliteTable("shop_demo_vouchers",{account:text("accoun
   primaryKey({columns:[t.account,t.currency]}),check("demo_currency",sql.raw("currency IN ('EUR','USD')")),check("demo_balance",sql.raw("remaining BETWEEN 0 AND 10000"))
 ]);
 export const shopAddresses=sqliteTable("shop_addresses",{account:text("account").primaryKey(),sealed:text("sealed").notNull()});
+
+export const shopPasswordAccounts = sqliteTable("shop_password_accounts", {
+  id: text("id").primaryKey(), emailKey: text("email_key").notNull().unique(),
+  sealedEmail: text("sealed_email").notNull(), passwordHash: text("password_hash").notNull(),
+  recoveryHash: text("recovery_hash"), generation: integer("generation").notNull().default(1)
+});
+export const shopPasswordSessions = sqliteTable("shop_password_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  account: text("account").notNull().references(() => shopPasswordAccounts.id, {onDelete:"cascade"}),
+  generation: integer("generation").notNull(), expires: integer("expires").notNull()
+}, t => [index("shop_password_sessions_account").on(t.account), index("shop_password_sessions_expiry").on(t.expires)]);
+export const shopPasswordResets = sqliteTable("shop_password_resets", {
+  tokenHash: text("token_hash").primaryKey(),
+  account: text("account").notNull().references(() => shopPasswordAccounts.id, {onDelete:"cascade"}),
+  generation: integer("generation").notNull(), expires: integer("expires").notNull()
+}, t => [index("shop_password_resets_account").on(t.account), index("shop_password_resets_expiry").on(t.expires)]);
+export const shopPasswordLimits = sqliteTable("shop_password_limits", {
+  bucket: text("bucket").primaryKey(), attempts: integer("attempts").notNull(), expires: integer("expires").notNull()
+}, t => [index("shop_password_limits_expiry").on(t.expires)]);
