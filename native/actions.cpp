@@ -89,17 +89,37 @@ Json Storefront::catalog(bool machine) const {
     if (machine &&
         (form == "login" || form == "signup" || form == "passkey.enroll"))
       description += " Uses credentials configured in the MCP client.";
-    list.push_back({{"name", name},
+    Json entry = {{"name", name},
                     {"kind", op.at("kind")},
                     {"access", op.at("access")},
                     {"description", description},
-                    {"inputSchema", op.value("inputSchema", schema)}});
+                    {"inputSchema", op.value("inputSchema", schema)}};
+    if (op.contains("scope")) entry["scope"] = op.at("scope");
+    if (op.value("stepUp", false)) entry["stepUp"] = true;
+    list.push_back(std::move(entry));
   }
   return list;
 }
 Reply Storefront::perform(const CustomerSession &me, const std::string &name,
                         const Json &value, bool secure, const std::string &peer,
                         const std::string *upload) {
+  if (me.apiKey.empty()) return performAction(me, name, value, secure, peer, upload);
+  // Every call made with an API key is recorded with its result.
+  try {
+    auto reply = performAction(me, name, value, secure, peer, upload);
+    auditKey(me, name, reply.status);
+    return reply;
+  } catch (const RequestError &e) {
+    auditKey(me, name, e.status);
+    throw;
+  } catch (...) {
+    auditKey(me, name, 500);
+    throw;
+  }
+}
+Reply Storefront::performAction(const CustomerSession &me, const std::string &name,
+                                const Json &value, bool secure, const std::string &peer,
+                                const std::string *upload) {
   if (!operations.contains(name))
     throw RequestError(404, "missing");
   const auto &op = operations.at(name);
@@ -108,6 +128,32 @@ Reply Storefront::perform(const CustomerSession &me, const std::string &name,
     throw RequestError(401, "login");
   if (op.at("access") == "admin" && !me.admin)
     throw RequestError(403, "adminOnly");
+  if (!me.apiKey.empty()) {
+    // A key acts as the operator within its scopes. It never signs in, manages
+    // keys or accounts, or acts as a customer.
+    const auto access = op.at("access").get<std::string>();
+    const auto scope = op.value("scope", "");
+    const bool personal = name.starts_with("account.") || name.starts_with("passkey.") ||
+                          name.starts_with("password.") || name.starts_with("apikey.");
+    const bool allowed = !personal && (access == "guest" ||
+                                       (access == "admin" && !scope.empty() && me.scopes.contains(scope)) ||
+                                       (access == "owner-or-admin" && me.scopes.contains("shop:read")));
+    if (!allowed) throw RequestError(403, "scope");
+  } else if (op.value("stepUp", false) && !me.confirmed) {
+    // Sensitive back-office actions need a password or passkey proof from the
+    // last ten minutes.
+    throw RequestError(403, "stepUp");
+  }
+  if (name == "account.confirm") {
+    Reply r;
+    r.value = {{"value", confirmPassword(me, value.is_null() ? Json::object() : value, peer)}, {"commands", Json::array()}};
+    return r;
+  }
+  if (name.starts_with("apikey.")) {
+    Reply r;
+    r.value = {{"value", apiKeyAction(me, name, value.is_null() ? Json::object() : value)}, {"commands", Json::array()}};
+    return r;
+  }
   auto args = value.is_null() ? Json::object() : value;
   if (!args.is_object())
     throw RequestError(400, "form");
@@ -124,6 +170,21 @@ Reply Storefront::perform(const CustomerSession &me, const std::string &name,
     Reply r;
     r.value = {{"value", passkeyAction(me, name, args, peer)},
                {"commands", Json::array()}};
+    return r;
+  }
+  if (name == "account.verify" || name == "account.verify.resend" || name.starts_with("password.reset.")) {
+    Reply r;
+    r.value = {{"value", accountMailAction(me, name, args, peer)}, {"commands", Json::array()}};
+    return r;
+  }
+  if (name.starts_with("mail.") || name == "invoice.template.save" || name == "invoice.preview") {
+    Reply r;
+    r.value = {{"value", mailAction(me, name, args)}, {"commands", Json::array()}};
+    return r;
+  }
+  if (name == "order.cancel" || name == "order.ship" || name == "order.return" || name == "order.refund") {
+    Reply r;
+    r.value = {{"value", orderAction(me, name, args)}, {"commands", Json::array()}};
     return r;
   }
   if (name.starts_with("contact.")) {

@@ -145,6 +145,11 @@ std::string Storefront::executePage(const Json &ctx,
     const auto href = seo::pathFor(routes,key,lang);
     if (!href.empty()) footer += "<a href=\""+esc(href)+"\">"+esc(shopLocale::text(messages.at(key),lang,key))+"</a> ";
   }
+  if (ctx.contains("state") && ctx.at("state").contains("commerce"))
+    for (const auto &custom : ctx.at("state").at("commerce").value("pages", Json::array()))
+      if (custom.value("footer", false))
+        footer += "<a href=\"" + esc(seo::pathFor(routes, "page", lang, custom.at("id"))) + "\">" +
+                  esc(shopLocale::anyText(custom.at("title"), lang)) + "</a> ";
   footer += "</nav></footer>";
   return "<!doctype html><html lang=\"" + lang +
          "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" "
@@ -230,7 +235,8 @@ Reply Storefront::page(const CustomerSession &me, const std::string &path,
   };
   if (name == "missing" || (name == "product" && !has("products")) ||
       (name == "receipt" && !has("orders")) ||
-      (name == "category" && !shopLocale::category(state.at("commerce").at("categories"),id)))
+      (name == "category" && !shopLocale::category(state.at("commerce").at("categories"),id)) ||
+      (name == "page" && !state.at("commerce").contains("page")))
     result.status = 404;
   if (stateOnly) {
     result.value = {{"state",std::move(state)},{"status",result.status}};
@@ -257,6 +263,20 @@ Reply Storefront::page(const CustomerSession &me, const std::string &path,
       ? "<img fetchpriority=\"high\" src=\"" + esc(copy.at("heroImage").get<std::string>()) + "\" alt=\"" + esc(text("heroPhotoAlt")) + "\">"
       : content.at(lang).value("heroImage", "");
     intro = "<section class=\"hero wrap\">" + hero + "<div class=\"hero-photo\">" + photo + "</div></section>";
+  }
+  auto paragraphs = [&](const std::string &body) {
+    std::istringstream lines(body);
+    for (std::string line; std::getline(lines, line);)
+      if (line.find_first_not_of(" \t\r") != line.npos) intro += "<p>" + esc(line) + "</p>";
+  };
+  if (name == "page" && state.at("commerce").contains("page")) {
+    const auto &custom = state.at("commerce").at("page");
+    intro = "<h1>" + esc(shopLocale::anyText(custom.at("title"), lang)) + "</h1>";
+    paragraphs(shopLocale::anyText(custom.at("body"), lang));
+  }
+  if (name == "category") {
+    if (const auto *cat = shopLocale::category(state.at("commerce").at("categories"), route.at("params").value("id", "")))
+      if (cat->contains("descriptions")) paragraphs(shopLocale::text(cat->at("descriptions"), lang));
   }
   if (name == "contact") {
     intro += "<p>" + esc(text("contactIntro")) + "</p>";
@@ -362,7 +382,10 @@ Reply Storefront::request(const std::string &method, const std::string &path,
       Json products=Json::array();
       while (rows.row()) products.push_back({{"id",rows.text(0)},{"active",true}});
       auto merchant = commerce::settings(db.db,payments);
-      auto xml=seo::sitemap(routes,products,merchant.at("categories"),searchSeo,part);
+      Json pages=Json::array();
+      for (const auto &custom : merchant.value("pages",Json::array()))
+        if (custom.value("published",false)) pages.push_back(custom.at("id"));
+      auto xml=seo::sitemap(routes,products,merchant.at("categories"),searchSeo,part,pages);
       if (xml.empty()) throw RequestError(404,"missing");
       r.bytes=std::move(xml);
       r.headers["Content-Type"]="application/xml; charset=utf-8";

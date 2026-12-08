@@ -144,17 +144,20 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
     const status = demo ? t("demoNote") : paymentLabel(order);
     const pay = unsettled && order.paymentStatus !== "canceled" ? '<div class="kit-actions"><button class="btn primary" data-pay-order="' + esc(order.id) + '">' +
       esc(t("stripeContinue")) + '</button><button class="btn" data-payment-refresh>' + esc(t("stripeRefresh")) + '</button></div>' : "";
-    const invoice = context.native && !unsettled ? '<div class="kit-actions"><a class="btn" download href="/api/invoices/' +
+    const invoice = context.native && !unsettled && order.status !== "canceled" ? '<div class="kit-actions"><a class="btn" download href="/api/invoices/' +
       esc(encodeURIComponent(order.id)) + '.pdf">' + esc(t("invoicePdf")) + '</a><button class="btn" data-invoice="' + esc(order.id) +
       '">' + esc(t("emailInvoice")) + '</button></div>' : "";
     const quote = {...order,currency:code};
+    const shipment = order.shipment && (order.shipment.tracking || order.shipment.carrier) ? '<p class="small">' +
+      esc([order.shipment.carrier, order.shipment.tracking && t("tracking") + " " + order.shipment.tracking].filter(Boolean).join(" · ")) + '</p>' : "";
+    const refund = order.refunded > 0 ? '<div class="receipt-line"><span>' + esc(t("refunded")) + '</span>' + price(-order.refunded,code) + '</div>' : "";
     const totals = validQuote(quote,code) ? quoteRows(quote,lang,money) : '<div class="total"><b>' + esc(t("sum")) + '</b><b>' +
       price(order.total,code) + '</b></div>';
     return '<section class="wrap page narrow"><div class="eyebrow">' + esc(t("receipt")) + '</div><h1>' +
       esc(t(unsettled ? "stripeOrderReceived" : "thanks")) + '</h1><section class="panel"><h2>' + esc(order.id) + '</h2><p>' +
       esc(i18n.date(order.created)) + ' · ' + esc(t(order.status)) + '</p>' + order.items.map(line =>
         '<div class="receipt-line"><span>' + esc(line.name) + ' × ' + line.qty + '</span>' + price(line.price*line.qty,code) + '</div>').join("") +
-      totals + '<p role="status">' + esc(status) + '</p>' + pay + invoice + A("account",esc(t("goAccount")),"btn") + '</section></section>';
+      totals + refund + shipment + '<p role="status">' + esc(status) + '</p>' + pay + invoice + A("account",esc(t("goAccount")),"btn") + '</section></section>';
   }
   function passwordReset() {
     const email = () => formInput("email","email","email","","required autocomplete=email");
@@ -212,6 +215,9 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
         '<a class="btn" target="_top" href="/signout-with-chatgpt?return_to=' + encodeURIComponent(L("home")) + '">' + t("signout") + '</a>';
       body = '<div class="account-identity">' + profile + '<p>' + t("signed") +
         ' <strong class="account-email">' + esc(email) + '</strong></p></div>' + actions(edit + signout);
+      if (context.native && r.name === "account" && s.identity.verified === false)
+        body += '<div class="rgl-inline-note account-verify"><p>' + esc(t("verifyPending")) + '</p><button type="button" class="btn" data-act="verifyResend">' +
+          esc(t("verifyResend")) + '</button></div>';
       if (context.native && r.name === "account" && s.downloads?.length) {
         const until = value => new Intl.DateTimeFormat(lang,{dateStyle:"medium"}).format(new Date(value * 1000));
         body += '<section class="account-downloads stack"><h3>' + esc(c("downloads")) + '</h3><ul class="admin-list">' +
@@ -255,7 +261,8 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
         '<button class="btn primary">' + t(signup ? "register" : "login") + '</button></form>' +
         (adminLogin ? "" : '<p><a class="under" href="' + esc(L(signup ? "login" : "register") + (shopAuth ? accountQuery : suffix)) +
         '">' + t(signup ? "login" : "register") + '</a></p>') +
-        (shopAuth ? '<p><a class="under" href="' + esc(L("reset") + accountQuery) + '">' + esc(t("forgotPassword")) + '</a></p>' : "");
+        // The hosted shop resets with a recovery code, the native shop by email.
+        (shopAuth || !signup ? '<p><a class="under" href="' + esc(L("reset") + (shopAuth ? accountQuery : "")) + '">' + esc(t("forgotPassword")) + '</a></p>' : "");
     } else {
       const signin = '<a class="btn primary" target="_top" href="/signin-with-chatgpt?return_to=' +
         encodeURIComponent(priceLink(next)) + '">' + t("authGo") + '</a>';

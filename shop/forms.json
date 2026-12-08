@@ -306,6 +306,17 @@
       "password",
       12,
       1024
+    ],
+    "lang": [
+      "optional",
+      [
+        "oneOf",
+        "de",
+        "en",
+        "fr",
+        "it",
+        "es"
+      ]
     ]
   },
   "login": {

@@ -71,3 +71,89 @@ The **contact page** (`/en/contact`, `/de/kontakt`) shows the company, address a
 | `contact.update` | Admin | `id`, `state`: `new`, `done` or `deleted` | `true` |
 
 `merchant.save` accepts `content` with the keys `heroSmall`, `heroTitle`, `heroItalic`, `heroText`, `footerLine` and `contactIntro`, each an object with texts per language, plus `heroImage` as an image path.
+
+## Emails, password reset and the order workflow
+
+The native shop writes every customer email to an encrypted **outbox** in the same transaction as the change it reports, and a background worker delivers it over SMTP with TLS 1.3. A rolled-back change never sends a message, and a message survives a restart or an SMTP outage: delivery retries six times with growing pauses. Without `smtp` settings messages are kept as **held** and can be sent later from **Outbox**. Each message carries `Auto-Submitted: auto-generated`, the shop name as sender name and an RFC 2047 encoded subject.
+
+| Message | Sent when | Placeholders |
+| --- | --- | --- |
+| Sign-up: confirm email | A customer registers or asks for a new link | `name`, `shop`, `link` |
+| Password reset | Someone asks for a reset for a registered address | `name`, `shop`, `link`, `minutes` |
+| Order confirmation (with invoice PDF) | A demo or voucher order is placed, or Stripe confirms the payment | `name`, `shop`, `order`, `items`, `total`, `link` |
+| Cancellation | An administrator cancels the order | `name`, `shop`, `order`, `total`, `reason`, `link` |
+| Shipping confirmation | An administrator marks the order as shipped | `name`, `shop`, `order`, `carrier`, `tracking`, `link` |
+| Return received | An administrator records the return | `name`, `shop`, `order`, `link` |
+| Refund | A refund succeeds | `name`, `shop`, `order`, `amount`, `link` |
+| Contact message (to you) | Someone uses the contact form; goes to the contact email from the merchant details | `name`, `email`, `message`, `shop` |
+
+Under **Emails** you edit the subject and body of each message per language as plain text with `{{placeholders}}`, preview the result with sample values and restore the built-in text by saving empty fields. Unknown placeholders and line breaks in the subject are rejected, so a template cannot add mail headers. Under **Invoice template** you set the title, an introduction and a footer (for example bank details) per language and download a sample PDF.
+
+**Order messages go only to confirmed mailboxes.** The sign-up message contains a confirmation link; following it, or completing a password reset, confirms the address. Until then an account receives only the confirmation and reset messages, so nobody can use the shop to send mail to an address they do not control. The account page reminds the customer and offers a new link.
+
+**Password reset.** The answer to a reset request is the same whether or not the address has an account. Each source can ask 10 times and each address 3 times in five minutes. The link is valid for 60 minutes and works once. Setting the new password signs the account out on every device, lifts a lockout from failed sign-ins and confirms the mailbox. Links travel in the URL fragment (`#…`), which browsers never send to a server, and the delivered copy in the outbox keeps only recipient and subject.
+
+**Order workflow.** The order detail in the back office offers the next steps:
+
+- **Ship** a paid order with optional carrier and tracking number. The customer sees both on the order page.
+- **Return received** for a shipped order, optionally putting the items back in stock.
+- **Refund** any part of the amount paid. Card payments are refunded through the Stripe Refunds API with the refund id as idempotency key: after a timeout the same action repeats the same refund and never pays twice. Demo orders record the refund only.
+- **Cancel** an order that has not shipped. An open Stripe Checkout Session is expired first, so it can no longer be paid; if Stripe already completed it, the shop waits for the payment event. Cancelling a paid order puts stock back, ends download links, returns voucher value and refunds the rest unless you untick it.
+
+The revenue figures subtract refunds. Canceled and returned orders change only through these actions. A canceled order has no invoice download; if you need a credit note for an order that was already invoiced, issue it outside the shop for now.
+
+| Action | Access | Input | Result |
+| --- | --- | --- | --- |
+| `account.verify` | Guest | `token` | `{"verified": true}` |
+| `account.verify.resend` | Customer | Optional `lang` | `{"sent": true}` or `{"verified": true}` |
+| `password.reset.request` | Guest | `email`, optional `lang` | `{"sent": true}` |
+| `password.reset.complete` | Guest | `token`, `password` (12+ characters) | `{"reset": true}` |
+| `mail.templates` | Admin | – | Types, placeholders, built-in and changed texts, invoice template |
+| `mail.template.save` | Admin | `type`, `lang`, `subject`, `body` | `true` |
+| `mail.preview` | Admin | `type`, `lang`, optional draft `subject`, `body` | Rendered `subject` and `body` |
+| `mail.outbox` | Admin | Optional `state` | Latest 100 messages |
+| `mail.retry` | Admin | `id` | `true` |
+| `invoice.template.save` | Admin | `lang`, `title`, `intro`, `footer` | `true` |
+| `invoice.preview` | Admin | `lang`, `title`, `intro`, `footer` | Base64 PDF |
+| `order.ship` | Admin | `id`, optional `carrier`, `tracking`, `notify` | `{"status": "shipped"}` |
+| `order.return` | Admin | `id`, optional `restock`, `note`, `notify` | `{"status": "returned"}` |
+| `order.refund` | Admin | `id`, `amount` in cents, optional `reason` | Refund id, amount and state |
+| `order.cancel` | Admin | `id`, optional `reason`, `refund` (default `true`) | `{"status": "canceled"}` plus the refund |
+
+Links in messages use `publicOrigin` from the private configuration. Set it to the shop's public HTTPS address.
+
+## API keys for agents and scripts
+
+Under **API keys** you create keys for AI agents, MCP clients and scripts. A key acts for the administrator who created it, but only within its **scopes**, and it can never sign in, confirm a password, manage keys or accounts, or act as a customer. Send it as `Authorization: Bearer rgl_…` to `/api/v1/actions/<action>` or `/mcp`; browsers never accept it from a cookie.
+
+| Scope | Allows |
+| --- | --- |
+| `shop:read` | Reports, orders, customers, settings, templates, outbox, catalog export |
+| `catalog:write` | Products, images, digital files |
+| `orders:write` | Order status, shipping, returns, contact messages |
+| `payments:write` | Refunds, cancellations, vouchers |
+| `settings:write` | Merchant details, layout, email and invoice templates, resending mail |
+
+Each admin action declares its scope in `shop/operations.json`, and the action list (`GET /api/v1/actions`, MCP `tools/list`) shows it, so an agent can see which key it needs. The secret is shown once; the database keeps only an HMAC. Keys expire after 1 to 365 days (default 90), can be revoked at once, stop working when their creator loses admin rights, and allow about 300 calls a minute. Every call is recorded with action and result (newest 10,000 per key). At most 20 keys are active.
+
+**Password confirmation.** Refunds, cancellations, issuing vouchers, saving merchant details and creating or revoking keys need a password or passkey proof from the last ten minutes. Signing in counts; later the back office asks for the password and then repeats the action. A key with `payments:write` or `settings:write` needs no password: the scope is the permission.
+
+| Action | Access | Input | Result |
+| --- | --- | --- | --- |
+| `account.confirm` | Customer (session) | `password` | `{"confirmed": true, "seconds": 600}` |
+| `apikey.list` | Admin (session) | – | Keys with name, scopes, expiry, last use, call count |
+| `apikey.create` | Admin (session, confirmed) | `name`, `scopes`, optional `days` | `id` and the `token`, shown once |
+| `apikey.revoke` | Admin (session, confirmed) | `id` | `true` |
+
+Errors: `scope` (the key lacks the scope), `stepUp` (confirm the password first), `keyLimit` (20 active keys).
+
+
+## Shop title, categories and pages
+
+**Shop** holds the shop's title and subtitle. The title (shop name) appears in the header, the browser tab, search results and as the sender name of emails; it is the same value as the brand in the layout editor. The subtitle is one sentence per language; it appears in the footer and, when set, as the home page title ("Subtitle · Title"). Invoices and the imprint keep the legal company name from the merchant details.
+
+**Categories** have a URL identifier and a name in each language, plus an optional description per language (up to 600 characters). The description introduces the category page and becomes its search description. Arrange categories with *Move up* and *Move down*; the storefront uses this order. Each category shows how many products use it, and a category in use cannot be removed.
+
+**Pages** are your own static pages, such as "About us" or "Shipping and returns", next to the legal pages (imprint, terms, privacy, cookies). Each page has a URL identifier (`/en/page/about`, `/de/seite/about`), a title and a text per language (a blank line starts a new paragraph, up to 20,000 bytes), and can be a draft, published, and linked in the footer. Drafts and unknown pages answer 404. A page written in one language only is shown in that language everywhere. Published pages are in the sitemap; visitors receive the titles for links and the text only of the page they open. At most 30 pages.
+
+`merchant.save` accepts `descriptions` on each category and a `pages` array (`id`, `title`, `body`, `published`, `footer`). Errors: `field.description`, `field.pages`.

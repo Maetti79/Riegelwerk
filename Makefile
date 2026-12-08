@@ -36,6 +36,10 @@ native-test test: build/rgl build/rgl-stripe-test
 	python3 native/test_role_matrix.py
 	python3 native/test_inventory.py
 	python3 native/test_content.py
+	python3 native/test_email.py
+	python3 native/test_http_hardening.py
+	python3 native/test_api_keys.py
+	python3 native/test_pages.py
 	python3 native/test_tls.py
 	python3 native/test_egress.py
 

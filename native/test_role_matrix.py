@@ -17,13 +17,17 @@ from test_storefront import BIN, ROOT, Client, Server
 ACCESS = {
     "guest": """products.list basket.get basket.add basket.set shop.state account.register account.login
                 account.logout events.list passkey.options passkey.verify account.complete element.list
-                element.inspect commerce.currency checkout.quote contact.send""".split(),
+                element.inspect commerce.currency checkout.quote contact.send account.verify password.reset.request
+                password.reset.complete""".split(),
     "customer": """profile.save order.place order.pay payment.status invoice.get invoice.email
                    recording.start recording.append recording.finish recording.list recording.delete
-                   passkey.enroll profile.addresses demo.voucher downloads.list""".split(),
+                   passkey.enroll profile.addresses demo.voucher downloads.list account.verify.resend account.confirm""".split(),
     "admin": """admin.overview product.save design.save order.status catalog.export media.upload
                 admin.dashboard admin.customers admin.order admin.customer admin.products merchant.settings
-                merchant.save voucher.issue voucher.disable file.start file.append file.finish file.list contact.list contact.update""".split(),
+                merchant.save voucher.issue voucher.disable file.start file.append file.finish file.list contact.list contact.update
+                mail.templates mail.template.save mail.preview mail.outbox mail.retry invoice.template.save
+                invoice.preview order.ship order.return order.refund order.cancel apikey.list apikey.create
+                apikey.revoke""".split(),
     "owner-or-admin": ["task.get"],
 }
 POLICY = {name: access for access, names in ACCESS.items() for name in names}
@@ -75,7 +79,11 @@ def expected(role, name):
     if name in ("account.register", "account.login", "account.complete") and role != "guest":
         return 400, "form"  # These operations start from a signed-out session.
     if name in ("passkey.options", "passkey.verify"):
-        return 400, "passkeyFailed"  # The caller has no matching authenticator ceremony.
+        return 400, "passkeyFailed"
+    if name in ("account.verify", "password.reset.complete"):
+        return 400, "tokenInvalid"  # No message was sent for this synthetic token.
+    if name == "mail.retry":
+        return 404, "missing"  # Nothing has failed yet.  # The caller has no matching authenticator ceremony.
     if name == "account.complete":
         return 401, "passkeyPending"
     return 200, None
@@ -124,6 +132,12 @@ class RoleMatrix(unittest.TestCase):
         self.digital = self.ok("admin", "file.start", {"name": "matrix.bin", "size": 4})["id"]
         self.ok("guest", "contact.send", {"name": "Matrix", "email": "m@example.test", "message": "A question about orders."})
         self.inquiry = self.ok("admin", "contact.list")[0]["id"]
+        # Demo orders with a price for the order workflow.
+        self.flow = {}
+        for step in ("ship", "refund", "cancel"):
+            self.ok("admin", "basket.set", {"id": "ripple", "qty": 1})
+            self.flow[step] = self.ok("admin", "order.place", {**order(), "currency": "EUR", "key": key()})["id"]
+        self.api_key = self.ok("admin", "apikey.create", {"name": "Matrix", "scopes": ["shop:read"]})["id"]
 
     def ok(self, role, name, args=None, transport="api"):
         status, value = invoke(transport, self.clients[role], name, args or {})
@@ -165,6 +179,21 @@ class RoleMatrix(unittest.TestCase):
             "file.finish": {"id": self.digital}, "file.list": {}, "downloads.list": {},
             "contact.send": {"name": "Matrix " + role, "email": "m@example.test", "message": "Question from the matrix."},
             "contact.list": {}, "contact.update": {"id": self.inquiry, "state": "done"},
+            "account.verify": {"token": "0" * 64}, "account.verify.resend": {"lang": "de"},
+            "password.reset.request": {"email": "nobody@example.test", "lang": "de"},
+            "password.reset.complete": {"token": "0" * 64, "password": PASSWORD},
+            "mail.templates": {}, "mail.outbox": {}, "mail.retry": {"id": "0" * 24},
+            "mail.template.save": {"type": "order.shipped", "lang": "de", "subject": "Versand {{order}}", "body": "Hallo {{name}}"},
+            "mail.preview": {"type": "order.shipped", "lang": "de"},
+            "invoice.template.save": {"lang": "de", "title": "Rechnung", "footer": "Danke!"},
+            "invoice.preview": {"lang": "de"},
+            "order.ship": {"id": self.flow["ship"], "carrier": "DHL", "tracking": "00340434161234567890"},
+            "order.return": {"id": self.flow["ship"], "restock": True},
+            "order.refund": {"id": self.flow["refund"], "amount": 100},
+            "order.cancel": {"id": self.flow["cancel"], "reason": "Matrix"},
+            "account.confirm": {"password": PASSWORD},
+            "apikey.list": {}, "apikey.create": {"name": "Matrix " + role, "scopes": ["orders:write"], "days": 7},
+            "apikey.revoke": {"id": self.api_key},
         }
 
     def matrix(self, transport):

@@ -2609,5 +2609,719 @@
     "fr": "Créer un nouveau code",
     "it": "Crea un nuovo codice",
     "es": "Crear un código nuevo"
+  },
+  "verify": {
+    "de": "E-Mail bestätigen",
+    "en": "Confirm email",
+    "fr": "Confirmer l’e-mail",
+    "it": "Conferma e-mail",
+    "es": "Confirmar correo"
+  },
+  "verifyWorking": {
+    "de": "Deine E-Mail-Adresse wird bestätigt …",
+    "en": "Confirming your email address …",
+    "fr": "Confirmation de votre adresse e-mail …",
+    "it": "Conferma dell’indirizzo e-mail …",
+    "es": "Confirmando tu dirección de correo …"
+  },
+  "verifyDone": {
+    "de": "Deine E-Mail-Adresse ist bestätigt. Bestellmails kommen ab jetzt an.",
+    "en": "Your email address is confirmed. Order emails will now reach you.",
+    "fr": "Votre adresse e-mail est confirmée. Vous recevrez désormais les e-mails de commande.",
+    "it": "Il tuo indirizzo e-mail è confermato. Da ora riceverai le e-mail degli ordini.",
+    "es": "Tu dirección de correo está confirmada. A partir de ahora recibirás los correos de pedidos."
+  },
+  "verifyPending": {
+    "de": "Bestätige deine E-Mail-Adresse, damit wir dir Bestellbestätigungen und Versandinfos schicken können.",
+    "en": "Confirm your email address so we can send you order confirmations and shipping updates.",
+    "fr": "Confirmez votre adresse e-mail pour recevoir les confirmations de commande et les informations d’expédition.",
+    "it": "Conferma il tuo indirizzo e-mail per ricevere conferme d’ordine e aggiornamenti sulla spedizione.",
+    "es": "Confirma tu dirección de correo para recibir confirmaciones de pedido y avisos de envío."
+  },
+  "verifyResend": {
+    "de": "Bestätigungslink senden",
+    "en": "Send confirmation link",
+    "fr": "Envoyer le lien de confirmation",
+    "it": "Invia link di conferma",
+    "es": "Enviar enlace de confirmación"
+  },
+  "verifySent": {
+    "de": "Der Bestätigungslink ist unterwegs.",
+    "en": "The confirmation link is on its way.",
+    "fr": "Le lien de confirmation est en route.",
+    "it": "Il link di conferma è in arrivo.",
+    "es": "El enlace de confirmación está en camino."
+  },
+  "shipped": {
+    "de": "Versandt",
+    "en": "Shipped",
+    "fr": "Expédiée",
+    "it": "Spedito",
+    "es": "Enviado"
+  },
+  "returned": {
+    "de": "Zurückgesendet",
+    "en": "Returned",
+    "fr": "Retournée",
+    "it": "Reso",
+    "es": "Devuelto"
+  },
+  "canceled": {
+    "de": "Storniert",
+    "en": "Canceled",
+    "fr": "Annulée",
+    "it": "Annullato",
+    "es": "Cancelado"
+  },
+  "carrier": {
+    "de": "Versanddienstleister",
+    "en": "Carrier",
+    "fr": "Transporteur",
+    "it": "Corriere",
+    "es": "Transportista"
+  },
+  "tracking": {
+    "de": "Sendungsnummer",
+    "en": "Tracking number",
+    "fr": "Numéro de suivi",
+    "it": "Numero di tracciamento",
+    "es": "Número de seguimiento"
+  },
+  "refunded": {
+    "de": "Erstattet",
+    "en": "Refunded",
+    "fr": "Remboursé",
+    "it": "Rimborsato",
+    "es": "Reembolsado"
+  },
+  "orderActions": {
+    "de": "Bearbeiten",
+    "en": "Process",
+    "fr": "Traiter",
+    "it": "Gestisci",
+    "es": "Gestionar"
+  },
+  "orderShip": {
+    "de": "Versenden",
+    "en": "Ship",
+    "fr": "Expédier",
+    "it": "Spedisci",
+    "es": "Enviar"
+  },
+  "orderCancel": {
+    "de": "Stornieren",
+    "en": "Cancel order",
+    "fr": "Annuler la commande",
+    "it": "Annulla ordine",
+    "es": "Cancelar pedido"
+  },
+  "orderReturn": {
+    "de": "Rücksendung erhalten",
+    "en": "Return received",
+    "fr": "Retour reçu",
+    "it": "Reso ricevuto",
+    "es": "Devolución recibida"
+  },
+  "orderRefund": {
+    "de": "Erstatten",
+    "en": "Refund",
+    "fr": "Rembourser",
+    "it": "Rimborsa",
+    "es": "Reembolsar"
+  },
+  "refundAmount": {
+    "de": "Betrag",
+    "en": "Amount",
+    "fr": "Montant",
+    "it": "Importo",
+    "es": "Importe"
+  },
+  "reason": {
+    "de": "Grund (optional, steht in der Mail)",
+    "en": "Reason (optional, included in the email)",
+    "fr": "Motif (facultatif, inclus dans l’e-mail)",
+    "it": "Motivo (facoltativo, incluso nell’e-mail)",
+    "es": "Motivo (opcional, incluido en el correo)"
+  },
+  "restock": {
+    "de": "Artikel wieder auf Lager buchen",
+    "en": "Put the items back in stock",
+    "fr": "Remettre les articles en stock",
+    "it": "Rimetti gli articoli in magazzino",
+    "es": "Volver a poner los artículos en stock"
+  },
+  "refundOnCancel": {
+    "de": "Bezahlten Betrag erstatten",
+    "en": "Refund the amount paid",
+    "fr": "Rembourser le montant payé",
+    "it": "Rimborsa l’importo pagato",
+    "es": "Reembolsar el importe pagado"
+  },
+  "notifyCustomer": {
+    "de": "Kunden per E-Mail informieren",
+    "en": "Email the customer",
+    "fr": "Informer le client par e-mail",
+    "it": "Avvisa il cliente via e-mail",
+    "es": "Avisar al cliente por correo"
+  },
+  "orderHistory": {
+    "de": "Verlauf",
+    "en": "History",
+    "fr": "Historique",
+    "it": "Cronologia",
+    "es": "Historial"
+  },
+  "history_order.canceled": {
+    "de": "Storniert",
+    "en": "Canceled",
+    "fr": "Annulée",
+    "it": "Annullato",
+    "es": "Cancelado"
+  },
+  "history_order.shipped": {
+    "de": "Versandt",
+    "en": "Shipped",
+    "fr": "Expédiée",
+    "it": "Spedito",
+    "es": "Enviado"
+  },
+  "history_order.returned": {
+    "de": "Rücksendung erhalten",
+    "en": "Return received",
+    "fr": "Retour reçu",
+    "it": "Reso ricevuto",
+    "es": "Devolución recibida"
+  },
+  "history_refund.requested": {
+    "de": "Erstattung angefordert",
+    "en": "Refund requested",
+    "fr": "Remboursement demandé",
+    "it": "Rimborso richiesto",
+    "es": "Reembolso solicitado"
+  },
+  "history_refund.issued": {
+    "de": "Erstattet",
+    "en": "Refunded",
+    "fr": "Remboursé",
+    "it": "Rimborsato",
+    "es": "Reembolsado"
+  },
+  "history_refund.failed": {
+    "de": "Erstattung fehlgeschlagen",
+    "en": "Refund failed",
+    "fr": "Échec du remboursement",
+    "it": "Rimborso non riuscito",
+    "es": "Reembolso fallido"
+  },
+  "mailTemplates": {
+    "de": "E-Mails",
+    "en": "Emails",
+    "fr": "E-mails",
+    "it": "E-mail",
+    "es": "Correos"
+  },
+  "mailOutbox": {
+    "de": "Postausgang",
+    "en": "Outbox",
+    "fr": "Boîte d’envoi",
+    "it": "Posta in uscita",
+    "es": "Bandeja de salida"
+  },
+  "mailSubject": {
+    "de": "Betreff",
+    "en": "Subject",
+    "fr": "Objet",
+    "it": "Oggetto",
+    "es": "Asunto"
+  },
+  "mailBody": {
+    "de": "Text",
+    "en": "Body",
+    "fr": "Texte",
+    "it": "Testo",
+    "es": "Texto"
+  },
+  "mailPlaceholders": {
+    "de": "Platzhalter",
+    "en": "Placeholders",
+    "fr": "Variables",
+    "it": "Segnaposto",
+    "es": "Marcadores"
+  },
+  "mailPreview": {
+    "de": "Vorschau",
+    "en": "Preview",
+    "fr": "Aperçu",
+    "it": "Anteprima",
+    "es": "Vista previa"
+  },
+  "mailDefault": {
+    "de": "Standardtext",
+    "en": "Default text",
+    "fr": "Texte par défaut",
+    "it": "Testo predefinito",
+    "es": "Texto predeterminado"
+  },
+  "mailNoSmtp": {
+    "de": "Kein SMTP-Server eingerichtet. Nachrichten werden zurückgehalten und lassen sich später senden.",
+    "en": "No SMTP server is set up. Messages are held and can be sent later.",
+    "fr": "Aucun serveur SMTP n’est configuré. Les messages sont retenus et pourront être envoyés plus tard.",
+    "it": "Nessun server SMTP configurato. I messaggi vengono trattenuti e possono essere inviati più tardi.",
+    "es": "No hay servidor SMTP configurado. Los mensajes se retienen y pueden enviarse más tarde."
+  },
+  "mailRetry": {
+    "de": "Erneut senden",
+    "en": "Send again",
+    "fr": "Renvoyer",
+    "it": "Invia di nuovo",
+    "es": "Enviar de nuevo"
+  },
+  "mailEmpty": {
+    "de": "Noch keine Nachrichten.",
+    "en": "No messages yet.",
+    "fr": "Aucun message pour l’instant.",
+    "it": "Ancora nessun messaggio.",
+    "es": "Aún no hay mensajes."
+  },
+  "mailState_queued": {
+    "de": "Wartet",
+    "en": "Queued",
+    "fr": "En attente",
+    "it": "In coda",
+    "es": "En cola"
+  },
+  "mailState_sent": {
+    "de": "Gesendet",
+    "en": "Sent",
+    "fr": "Envoyé",
+    "it": "Inviato",
+    "es": "Enviado"
+  },
+  "mailState_failed": {
+    "de": "Fehlgeschlagen",
+    "en": "Failed",
+    "fr": "Échec",
+    "it": "Non riuscito",
+    "es": "Fallido"
+  },
+  "mailState_held": {
+    "de": "Zurückgehalten",
+    "en": "Held",
+    "fr": "Retenu",
+    "it": "Trattenuto",
+    "es": "Retenido"
+  },
+  "mailType_account.verify": {
+    "de": "Registrierung: E-Mail bestätigen",
+    "en": "Sign-up: confirm email",
+    "fr": "Inscription : confirmer l’e-mail",
+    "it": "Registrazione: conferma e-mail",
+    "es": "Registro: confirmar correo"
+  },
+  "mailType_password.reset": {
+    "de": "Passwort zurücksetzen",
+    "en": "Password reset",
+    "fr": "Réinitialisation du mot de passe",
+    "it": "Reimpostazione password",
+    "es": "Restablecer contraseña"
+  },
+  "mailType_order.confirmation": {
+    "de": "Bestellbestätigung",
+    "en": "Order confirmation",
+    "fr": "Confirmation de commande",
+    "it": "Conferma d’ordine",
+    "es": "Confirmación del pedido"
+  },
+  "mailType_order.canceled": {
+    "de": "Stornierung",
+    "en": "Cancellation",
+    "fr": "Annulation",
+    "it": "Annullamento",
+    "es": "Cancelación"
+  },
+  "mailType_order.shipped": {
+    "de": "Versandbestätigung",
+    "en": "Shipping confirmation",
+    "fr": "Confirmation d’expédition",
+    "it": "Conferma di spedizione",
+    "es": "Confirmación de envío"
+  },
+  "mailType_return.received": {
+    "de": "Rücksendung eingegangen",
+    "en": "Return received",
+    "fr": "Retour reçu",
+    "it": "Reso ricevuto",
+    "es": "Devolución recibida"
+  },
+  "mailType_refund.issued": {
+    "de": "Erstattung",
+    "en": "Refund",
+    "fr": "Remboursement",
+    "it": "Rimborso",
+    "es": "Reembolso"
+  },
+  "mailType_contact.received": {
+    "de": "Kontaktanfrage (an dich)",
+    "en": "Contact message (to you)",
+    "fr": "Message de contact (pour vous)",
+    "it": "Messaggio di contatto (per te)",
+    "es": "Mensaje de contacto (para ti)"
+  },
+  "invoiceTemplate": {
+    "de": "Rechnungsvorlage",
+    "en": "Invoice template",
+    "fr": "Modèle de facture",
+    "it": "Modello di fattura",
+    "es": "Plantilla de factura"
+  },
+  "invoiceTitle": {
+    "de": "Titel (z. B. Rechnung)",
+    "en": "Title (e.g. Invoice)",
+    "fr": "Titre (p. ex. Facture)",
+    "it": "Titolo (es. Fattura)",
+    "es": "Título (p. ej. Factura)"
+  },
+  "invoiceIntro": {
+    "de": "Text über den Positionen",
+    "en": "Text above the items",
+    "fr": "Texte au-dessus des articles",
+    "it": "Testo sopra gli articoli",
+    "es": "Texto encima de los artículos"
+  },
+  "invoiceFooter": {
+    "de": "Fußzeile (z. B. Bankverbindung, Dank)",
+    "en": "Footer (e.g. bank details, thanks)",
+    "fr": "Pied de page (p. ex. coordonnées bancaires)",
+    "it": "Piè di pagina (es. coordinate bancarie)",
+    "es": "Pie de página (p. ej. datos bancarios)"
+  },
+  "invoicePreview": {
+    "de": "PDF-Vorschau",
+    "en": "PDF preview",
+    "fr": "Aperçu PDF",
+    "it": "Anteprima PDF",
+    "es": "Vista previa PDF"
+  },
+  "tokenMissing": {
+    "de": "Öffne den Link aus der E-Mail, um fortzufahren.",
+    "en": "Open the link from the email to continue.",
+    "fr": "Ouvrez le lien de l’e-mail pour continuer.",
+    "it": "Apri il link dell’e-mail per continuare.",
+    "es": "Abre el enlace del correo para continuar."
+  },
+  "mailKind": {
+    "de": "Nachricht",
+    "en": "Message",
+    "fr": "Message",
+    "it": "Messaggio",
+    "es": "Mensaje"
+  },
+  "stepUpTitle": {
+    "de": "Passwort bestätigen",
+    "en": "Confirm your password",
+    "fr": "Confirmez votre mot de passe",
+    "it": "Conferma la password",
+    "es": "Confirma tu contraseña"
+  },
+  "stepUpText": {
+    "de": "Diese Aktion betrifft Geld, Zugänge oder Einstellungen. Bestätige sie mit deinem Passwort; danach fragen wir 10 Minuten lang nicht erneut.",
+    "en": "This action affects money, access or settings. Confirm it with your password; we will not ask again for 10 minutes.",
+    "fr": "Cette action concerne de l’argent, des accès ou des réglages. Confirmez-la avec votre mot de passe ; nous ne redemanderons pas pendant 10 minutes.",
+    "it": "Questa azione riguarda denaro, accessi o impostazioni. Confermala con la password; per 10 minuti non la chiederemo di nuovo.",
+    "es": "Esta acción afecta a dinero, accesos o ajustes. Confírmala con tu contraseña; no volveremos a pedirla durante 10 minutos."
+  },
+  "stepUpConfirm": {
+    "de": "Bestätigen",
+    "en": "Confirm",
+    "fr": "Confirmer",
+    "it": "Conferma",
+    "es": "Confirmar"
+  },
+  "apiKeys": {
+    "de": "API-Schlüssel",
+    "en": "API keys",
+    "fr": "Clés d’API",
+    "it": "Chiavi API",
+    "es": "Claves de API"
+  },
+  "apiKeyIntro": {
+    "de": "Schlüssel für KI-Agenten und Skripte über HTTP (/api/v1/actions) und MCP (/mcp). Sende sie als Authorization: Bearer. Ein Schlüssel handelt in deinem Namen, aber nur innerhalb seiner Bereiche, und kann nie Schlüssel oder Konten verwalten.",
+    "en": "Keys for AI agents and scripts over HTTP (/api/v1/actions) and MCP (/mcp). Send them as Authorization: Bearer. A key acts on your behalf, only within its scopes, and can never manage keys or accounts.",
+    "fr": "Clés pour agents IA et scripts via HTTP (/api/v1/actions) et MCP (/mcp). Envoyez-les en Authorization: Bearer. Une clé agit en votre nom, uniquement dans ses périmètres, et ne peut jamais gérer des clés ou des comptes.",
+    "it": "Chiavi per agenti IA e script via HTTP (/api/v1/actions) e MCP (/mcp). Inviale come Authorization: Bearer. Una chiave agisce per tuo conto, solo nei suoi ambiti, e non può mai gestire chiavi o account.",
+    "es": "Claves para agentes de IA y scripts por HTTP (/api/v1/actions) y MCP (/mcp). Envíalas como Authorization: Bearer. Una clave actúa en tu nombre, solo dentro de sus ámbitos, y nunca puede gestionar claves ni cuentas."
+  },
+  "apiKeyName": {
+    "de": "Name",
+    "en": "Name",
+    "fr": "Nom",
+    "it": "Nome",
+    "es": "Nombre"
+  },
+  "apiKeyDays": {
+    "de": "Gültig (Tage, max. 365)",
+    "en": "Valid for (days, max. 365)",
+    "fr": "Validité (jours, max. 365)",
+    "it": "Validità (giorni, max 365)",
+    "es": "Validez (días, máx. 365)"
+  },
+  "apiKeyScopes": {
+    "de": "Bereiche",
+    "en": "Scopes",
+    "fr": "Périmètres",
+    "it": "Ambiti",
+    "es": "Ámbitos"
+  },
+  "apiKeyCreate": {
+    "de": "Schlüssel erstellen",
+    "en": "Create key",
+    "fr": "Créer la clé",
+    "it": "Crea chiave",
+    "es": "Crear clave"
+  },
+  "apiKeyCreated": {
+    "de": "Kopiere den Schlüssel jetzt. Er wird nicht wieder angezeigt.",
+    "en": "Copy the key now. It will not be shown again.",
+    "fr": "Copiez la clé maintenant. Elle ne sera plus affichée.",
+    "it": "Copia la chiave ora. Non verrà più mostrata.",
+    "es": "Copia la clave ahora. No se volverá a mostrar."
+  },
+  "apiKeyCopy": {
+    "de": "Kopieren",
+    "en": "Copy",
+    "fr": "Copier",
+    "it": "Copia",
+    "es": "Copiar"
+  },
+  "apiKeyCopied": {
+    "de": "Kopiert.",
+    "en": "Copied.",
+    "fr": "Copié.",
+    "it": "Copiato.",
+    "es": "Copiado."
+  },
+  "apiKeyRevoke": {
+    "de": "Widerrufen",
+    "en": "Revoke",
+    "fr": "Révoquer",
+    "it": "Revoca",
+    "es": "Revocar"
+  },
+  "apiKeyRevoked": {
+    "de": "Widerrufen",
+    "en": "Revoked",
+    "fr": "Révoquée",
+    "it": "Revocata",
+    "es": "Revocada"
+  },
+  "apiKeyExpires": {
+    "de": "läuft ab",
+    "en": "expires",
+    "fr": "expire le",
+    "it": "scade il",
+    "es": "caduca el"
+  },
+  "apiKeyLastUsed": {
+    "de": "zuletzt",
+    "en": "last used",
+    "fr": "dernière utilisation",
+    "it": "ultimo uso",
+    "es": "último uso"
+  },
+  "apiKeyNever": {
+    "de": "nie",
+    "en": "never",
+    "fr": "jamais",
+    "it": "mai",
+    "es": "nunca"
+  },
+  "apiKeyCalls": {
+    "de": "Aufrufe",
+    "en": "calls",
+    "fr": "appels",
+    "it": "chiamate",
+    "es": "llamadas"
+  },
+  "apiKeyNone": {
+    "de": "Noch keine Schlüssel.",
+    "en": "No keys yet.",
+    "fr": "Aucune clé pour l’instant.",
+    "it": "Ancora nessuna chiave.",
+    "es": "Aún no hay claves."
+  },
+  "scope_shop:read": {
+    "de": "Berichte, Bestellungen, Kunden, Einstellungen lesen",
+    "en": "Read reports, orders, customers and settings",
+    "fr": "Lire rapports, commandes, clients et réglages",
+    "it": "Leggere report, ordini, clienti e impostazioni",
+    "es": "Leer informes, pedidos, clientes y ajustes"
+  },
+  "scope_catalog:write": {
+    "de": "Produkte, Bilder und digitale Dateien ändern",
+    "en": "Change products, images and digital files",
+    "fr": "Modifier produits, images et fichiers numériques",
+    "it": "Modificare prodotti, immagini e file digitali",
+    "es": "Cambiar productos, imágenes y archivos digitales"
+  },
+  "scope_orders:write": {
+    "de": "Bestellstatus, Versand, Rücksendungen, Kontaktnachrichten",
+    "en": "Order status, shipping, returns, contact messages",
+    "fr": "Statut, expédition, retours, messages de contact",
+    "it": "Stato ordini, spedizioni, resi, messaggi",
+    "es": "Estado, envíos, devoluciones, mensajes"
+  },
+  "scope_payments:write": {
+    "de": "Erstatten, stornieren, Gutscheine (Geld!)",
+    "en": "Refund, cancel, vouchers (money!)",
+    "fr": "Rembourser, annuler, bons (argent !)",
+    "it": "Rimborsi, annullamenti, buoni (denaro!)",
+    "es": "Reembolsos, cancelaciones, vales (¡dinero!)"
+  },
+  "scope_settings:write": {
+    "de": "Händlerangaben, Layout, Mail- und Rechnungsvorlagen",
+    "en": "Merchant details, layout, email and invoice templates",
+    "fr": "Coordonnées, mise en page, modèles d’e-mail et de facture",
+    "it": "Dati, layout, modelli e-mail e fattura",
+    "es": "Datos, diseño, plantillas de correo y factura"
+  },
+  "page": {
+    "de": "Seite",
+    "en": "Page",
+    "fr": "Page",
+    "it": "Pagina",
+    "es": "Página"
+  },
+  "shopIdentity": {
+    "de": "Shop",
+    "en": "Shop",
+    "fr": "Boutique",
+    "it": "Negozio",
+    "es": "Tienda"
+  },
+  "shopTitle": {
+    "de": "Titel (Shopname)",
+    "en": "Title (shop name)",
+    "fr": "Titre (nom de la boutique)",
+    "it": "Titolo (nome del negozio)",
+    "es": "Título (nombre de la tienda)"
+  },
+  "shopTitleHelp": {
+    "de": "Erscheint in der Kopfzeile, im Browser-Tab, in Suchmaschinen und als Absender der E-Mails.",
+    "en": "Shown in the header, the browser tab, search engines and as the email sender.",
+    "fr": "Affiché dans l’en-tête, l’onglet du navigateur, les moteurs de recherche et comme expéditeur des e-mails.",
+    "it": "Compare nell’intestazione, nella scheda del browser, nei motori di ricerca e come mittente delle e-mail.",
+    "es": "Aparece en la cabecera, la pestaña del navegador, los buscadores y como remitente de los correos."
+  },
+  "shopSubtitle": {
+    "de": "Untertitel",
+    "en": "Subtitle",
+    "fr": "Sous-titre",
+    "it": "Sottotitolo",
+    "es": "Subtítulo"
+  },
+  "shopSubtitleHelp": {
+    "de": "Ein Satz pro Sprache. Erscheint in der Fußzeile und im Titel der Startseite.",
+    "en": "One sentence per language. Shown in the footer and the home page title.",
+    "fr": "Une phrase par langue. Affichée dans le pied de page et le titre de l’accueil.",
+    "it": "Una frase per lingua. Compare nel piè di pagina e nel titolo della home.",
+    "es": "Una frase por idioma. Aparece en el pie de página y en el título de la portada."
+  },
+  "pages": {
+    "de": "Seiten",
+    "en": "Pages",
+    "fr": "Pages",
+    "it": "Pagine",
+    "es": "Páginas"
+  },
+  "pagesHelp": {
+    "de": "Eigene Seiten wie „Über uns“ oder „Versand & Rückgabe“. Impressum, AGB und Datenschutz pflegst du unter Rechtstexte.",
+    "en": "Your own pages such as “About us” or “Shipping & returns”. Imprint, terms and privacy live under Legal pages.",
+    "fr": "Vos pages comme « À propos » ou « Livraison et retours ». Mentions légales, CGV et confidentialité se trouvent sous Pages juridiques.",
+    "it": "Pagine come “Chi siamo” o “Spedizioni e resi”. Note legali, condizioni e privacy sono in Pagine legali.",
+    "es": "Tus páginas como «Sobre nosotros» o «Envíos y devoluciones». Aviso legal, condiciones y privacidad están en Páginas legales."
+  },
+  "pageId": {
+    "de": "URL-Kennung",
+    "en": "URL identifier",
+    "fr": "Identifiant d’URL",
+    "it": "Identificatore URL",
+    "es": "Identificador de URL"
+  },
+  "pageTitle": {
+    "de": "Titel",
+    "en": "Title",
+    "fr": "Titre",
+    "it": "Titolo",
+    "es": "Título"
+  },
+  "pageBody": {
+    "de": "Text (Leerzeile = neuer Absatz)",
+    "en": "Text (blank line = new paragraph)",
+    "fr": "Texte (ligne vide = nouveau paragraphe)",
+    "it": "Testo (riga vuota = nuovo paragrafo)",
+    "es": "Texto (línea en blanco = nuevo párrafo)"
+  },
+  "pagePublished": {
+    "de": "Veröffentlicht",
+    "en": "Published",
+    "fr": "Publiée",
+    "it": "Pubblicata",
+    "es": "Publicada"
+  },
+  "pageFooter": {
+    "de": "In der Fußzeile verlinken",
+    "en": "Link in the footer",
+    "fr": "Lien dans le pied de page",
+    "it": "Link nel piè di pagina",
+    "es": "Enlace en el pie de página"
+  },
+  "addPage": {
+    "de": "Seite hinzufügen",
+    "en": "Add page",
+    "fr": "Ajouter une page",
+    "it": "Aggiungi pagina",
+    "es": "Añadir página"
+  },
+  "removePage": {
+    "de": "Seite entfernen",
+    "en": "Remove page",
+    "fr": "Supprimer la page",
+    "it": "Rimuovi pagina",
+    "es": "Quitar página"
+  },
+  "pageOpen": {
+    "de": "Ansehen",
+    "en": "View",
+    "fr": "Voir",
+    "it": "Vedi",
+    "es": "Ver"
+  },
+  "categoryDescription": {
+    "de": "Beschreibung (optional)",
+    "en": "Description (optional)",
+    "fr": "Description (facultative)",
+    "it": "Descrizione (facoltativa)",
+    "es": "Descripción (opcional)"
+  },
+  "moveUp": {
+    "de": "Nach oben",
+    "en": "Move up",
+    "fr": "Monter",
+    "it": "Sposta su",
+    "es": "Subir"
+  },
+  "moveDown": {
+    "de": "Nach unten",
+    "en": "Move down",
+    "fr": "Descendre",
+    "it": "Sposta giù",
+    "es": "Bajar"
+  },
+  "productCount": {
+    "de": "{n} Produkte",
+    "en": "{n} products",
+    "fr": "{n} produits",
+    "it": "{n} prodotti",
+    "es": "{n} productos"
   }
 }

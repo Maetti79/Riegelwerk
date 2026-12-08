@@ -55,6 +55,11 @@ std::string modeOf(const Json &snapshot, bool stripeLive) {
 std::string paymentOf(const std::string &state, const std::string &mode) {
   return state.empty() ? (mode == "demo" ? "demo" : "pending") : state;
 }
+int64_t refundedAmount(sqlite3 *db, const std::string &order) {
+  Query q(db,"SELECT coalesce(sum(amount),0) FROM refunds WHERE purchase=? AND state IN ('pending','succeeded','demo')",{order});
+  q.row();
+  return sqlite3_column_int64(q.s,0);
+}
 bool settled(const std::string &payment, const std::string &fulfillment) {
   return (payment == "paid" || payment == "demo") &&
          fulfillment != "canceled" && fulfillment != "cancelled";
@@ -145,7 +150,7 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
       const auto orderCurrency = summary.at("currency").get<std::string>();
       const auto state = q.text(2), payment = paymentOf(q.text(4),mode);
       const bool recognized = settled(payment,state);
-      if (recognized) revenue.at(orderCurrency) += summary.at("gross").get<int64_t>();
+      if (recognized) revenue[orderCurrency] += summary.at("gross").get<int64_t>() - refundedAmount(db,id);
       if (recent && count < 10)
         person["recent"].push_back({{"id",id},{"created",q.text(1)},{"status",state},{"currency",orderCurrency},
                                     {"gross",summary.at("gross")},{"total",summary.at("total")},
@@ -218,7 +223,8 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
   if (!from.empty()) isoDay(from);
   if (!to.empty()) isoDay(to);
   if (!from.empty() && !to.empty() && from > to) throw RequestError(400,"form");
-  if (!status.empty() && status!="new" && status!="prepared" && status!="complete") throw RequestError(400,"form");
+  if (!status.empty() && status!="new" && status!="prepared" && status!="shipped" && status!="complete" &&
+      status!="returned" && status!="canceled") throw RequestError(400,"form");
   const bool daily = !from.empty() && !to.empty() && (isoDay(to)-isoDay(from)).count() < 93;
   std::string sql = "SELECT p.id,p.owner,p.created,p.status,p.detail,s.state,s.live FROM purchases p "
                     "LEFT JOIN stripe_payments s ON s.purchase=p.id WHERE 1=1";
@@ -248,7 +254,8 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
     }
     const auto payment = paymentOf(sales.text(5),mode);
     const bool recognized = settled(payment,state);
-    const auto amount = recognized ? summary.at("gross").get<int64_t>() : 0;
+    // Revenue is net of refunds.
+    const auto amount = recognized ? summary.at("gross").get<int64_t>() - refundedAmount(db,id) : 0;
     revenue += amount;
     if (recognized) {
       ++settledOrders;
@@ -267,7 +274,7 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
   }
   Json trend=Json::array(), distribution=Json::array();
   for (const auto &[date,b] : bins) trend.push_back({{"day",date},{"orders",b.count},{"revenue",b.revenue}});
-  for (const char *state : {"new","prepared","complete"}) distribution.push_back({{"status",state},{"count",statuses[state]}});
+  for (const char *state : {"new","prepared","shipped","complete","returned","canceled"}) distribution.push_back({{"status",state},{"count",statuses[state]}});
   return {{"currency",currency},{"liveOnly",liveOnly},{"filters",{{"from",from},{"to",to},{"status",status},{"q",query},{"page",page},{"customerId",customer},{"currency",currency}}},
           {"interval",daily?"day":"month"},{"kpis",{{"orders",count},{"buyers",buyers.size()},{"revenue",revenue},
           {"average",settledOrders ? (revenue+settledOrders/2)/settledOrders : 0}}},{"trend",std::move(trend)},{"statuses",std::move(distribution)},

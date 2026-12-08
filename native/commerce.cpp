@@ -109,11 +109,21 @@ Json settings(sqlite3 *db,const stripe::Configuration &pay) {
   s["mode"]=pay.live?"live":pay.enabled?"test":"demo";
   return s;
 }
-Json storefrontSettings(sqlite3 *db,const stripe::Configuration &pay,const std::string &page,const std::string &lang) {
+Json storefrontSettings(sqlite3 *db,const stripe::Configuration &pay,const std::string &page,const std::string &lang,
+                        const std::string &param) {
   auto s=settings(db,pay);
   const auto docs=std::move(s["legal"]);
   s["legal"]=Json::object();
   if(docs.contains(page)) s["legal"][page]={{lang,docs.at(page).value(lang,"")}};
+  // Visitors get titles of published pages for links; the text only of the page they open.
+  const auto pages=s.value("pages",Json::array());
+  s["pages"]=Json::array();
+  for(const auto &entry:pages){
+    if(!entry.value("published",false)) continue;
+    s["pages"].push_back({{"id",entry.at("id")},{"title",entry.at("title")},{"footer",entry.value("footer",false)}});
+    if(page=="page" && entry.at("id")==param)
+      s["page"]={{"id",entry.at("id")},{"title",entry.at("title")},{"body",entry.at("body")}};
+  }
   s.erase("revision");
   return s;
 }
@@ -190,7 +200,17 @@ Json saveSettings(sqlite3 *db,const Json &v,const stripe::Configuration &pay) {
     require(cat.is_object()&&cat.contains("id")&&stringField(cat["id"],60)&&std::regex_match(cat["id"].get<std::string>(),std::regex("[a-z][a-z0-9-]{0,59}"))&&ids.insert(cat["id"]).second);
     require(cat.contains("labels")&&cat["labels"].is_object());Json labels=Json::object();
     for(const auto &l:locales){require(cat["labels"].contains(l)&&stringField(cat["labels"][l],90)&&present(cat["labels"][l]));labels[l]=cat["labels"][l];}
-    out["categories"].push_back({{"id",cat["id"]},{"labels",labels}});
+    Json entry={{"id",cat["id"]},{"labels",labels}};
+    // An optional introduction per language, shown on the category page and as its search description.
+    if(cat.contains("descriptions")){
+      require(cat["descriptions"].is_object(),"field.description");Json texts=Json::object();
+      for(const auto &[l,text]:cat["descriptions"].items()){
+        require(std::find(locales.begin(),locales.end(),l)!=locales.end()&&stringField(text,600,true),"field.description");
+        if(present(text.get<std::string>())) texts[l]=text;
+      }
+      if(!texts.empty()) entry["descriptions"]=texts;
+    }
+    out["categories"].push_back(std::move(entry));
   }
   Query used(db,"SELECT DISTINCT json_extract(data,'$.category') FROM records WHERE collection='products'");
   while(used.row()) if(!ids.contains(used.text(0))) throw RequestError(409,"categoryInUse");
@@ -200,6 +220,33 @@ Json saveSettings(sqlite3 *db,const Json &v,const stripe::Configuration &pay) {
     out["legal"][key]=Json::object();
     for(const auto &l:locales){const auto &doc=v["legal"][key];if(!doc.contains(l))continue;
       require(stringField(doc[l],8000,true));out["legal"][key][l]=doc[l];}
+  }
+  // Static pages such as "About us" or "Shipping and returns". Each has a
+  // URL identifier, a title and text per language, and can be a draft or
+  // linked in the footer. Legal pages stay under "legal".
+  if(v.contains("pages")){
+    require(v["pages"].is_array()&&v["pages"].size()<=30,"field.pages");
+    out["pages"]=Json::array();std::set<std::string> pageIds;
+    for(const auto &page:v["pages"]){
+      require(page.is_object()&&page.contains("id")&&stringField(page["id"],60)&&
+              std::regex_match(page["id"].get<std::string>(),std::regex("[a-z][a-z0-9-]{0,59}"))&&pageIds.insert(page["id"]).second,"field.pages");
+      require(page.contains("title")&&page["title"].is_object()&&page.contains("body")&&page["body"].is_object(),"field.pages");
+      const auto flag=[&](const char *key){
+        if(!page.contains(key)) return false;
+        require(page.at(key).is_boolean(),"field.pages");
+        return page.at(key).get<bool>();
+      };
+      Json entry={{"id",page["id"]},{"title",Json::object()},{"body",Json::object()},
+                  {"published",flag("published")},{"footer",flag("footer")}};
+      for(const auto &l:locales){
+        if(page["title"].contains(l)){require(stringField(page["title"][l],120),"field.pages");if(present(page["title"][l].get<std::string>()))entry["title"][l]=page["title"][l];}
+        if(page["body"].contains(l)){require(stringField(page["body"][l],20000,true),"field.pages");if(present(page["body"][l].get<std::string>()))entry["body"][l]=page["body"][l];}
+      }
+      for(const auto &[key,value]:page.items()) require(key=="id"||key=="title"||key=="body"||key=="published"||key=="footer","field.pages");
+      // A published page needs a title in at least one language.
+      require(!entry["published"].get<bool>()||!entry["title"].empty(),"field.pages");
+      out["pages"].push_back(std::move(entry));
+    }
   }
   require(!out["selling"].get<bool>() || ready(out),"merchantIncomplete");
   out["revision"]=randomHex(12);

@@ -32,9 +32,26 @@ class CheckoutAPI(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self):
-        if self.path != "/v1/checkout/sessions" or self.headers.get("Authorization") != "Bearer " + MOCK_KEY:
+        if self.headers.get("Authorization") != "Bearer " + MOCK_KEY:
             return self.send_json(400, {})
-        data = self.rfile.read(int(self.headers["Content-Length"])).decode()
+        data = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
+        if self.path == "/v1/refunds":
+            fields = dict(parse_qsl(data))
+            retry = self.headers["Idempotency-Key"]
+            self.server.refunds.append((retry, fields))
+            if self.server.fail_once:
+                self.server.fail_once = False
+                return self.send_json(503, {})
+            return self.send_json(200, {"id": "re_" + retry[-12:], "object": "refund", "status": "succeeded",
+                                        "amount": int(fields["amount"]), "payment_intent": fields["payment_intent"]})
+        for _, session in self.server.sessions.values():
+            if self.path == "/v1/checkout/sessions/" + session["id"] + "/expire":
+                if session["status"] != "open":
+                    return self.send_json(400, {})
+                session["status"] = "expired"
+                return self.send_json(200, session)
+        if self.path != "/v1/checkout/sessions":
+            return self.send_json(400, {})
         fields = dict(parse_qsl(data))
         retry = self.headers["Idempotency-Key"]
         self.server.requests.append((retry, fields))
@@ -72,6 +89,7 @@ class Payments(unittest.TestCase):
         self.path = Path(tmp.name)
         self.mock = HTTPServer(("127.0.0.1", 0), CheckoutAPI)
         self.mock.requests = []
+        self.mock.refunds = []
         self.mock.sessions = {}
         self.mock.fail_once = False
         runner = threading.Thread(target=self.mock.serve_forever, daemon=True)
@@ -202,6 +220,59 @@ class Payments(unittest.TestCase):
         self.assertEqual(tool("payment.status")["status"],"pending")
         page=self.user.request("/api/page/de/kasse")[1]
         self.assertEqual(page["state"]["stripeMode"],"test")
+
+    def admin(self):
+        owner = storefront.Client(self.server)
+        self.assertEqual(self.action(owner, "account.register", {**CREDS, "email": "owner@example.test"})[0], 200)
+        self.server.grant("owner@example.test")
+        return owner
+
+    def test_cancel_refunds_the_card_payment_once(self):
+        owner = self.admin()
+        oid = self.place()
+        self.assertEqual(self.action(self.user, "order.pay", {"id": oid})[0], 200)
+        session = next(iter(self.mock.sessions.values()))[1]
+        self.assertEqual(self.hook({**session, "status": "complete", "payment_status": "paid",
+                                    "payment_intent": "pi_test_fixture123"}), 200)
+        self.assertEqual(self.action(owner, "order.refund", {"id": oid, "amount": 6801})[0], 400)
+        # A lost answer leaves the refund pending; the retry repeats it with the same key.
+        self.mock.fail_once = True
+        self.assertEqual(self.action(owner, "order.refund", {"id": oid, "amount": 1800})[0], 502)
+        status, value, _ = self.action(owner, "order.refund", {"id": oid, "amount": 1800})
+        self.assertEqual((status, value["value"]["amount"]), (200, 1800))
+        self.assertEqual(len(self.mock.refunds), 2)
+        self.assertEqual(self.mock.refunds[0], self.mock.refunds[1])
+        self.assertEqual(self.mock.refunds[0][1]["payment_intent"], "pi_test_fixture123")
+        status, value, _ = self.action(owner, "order.cancel", {"id": oid, "reason": "Out of stock"})
+        self.assertEqual(status, 200, value)
+        self.assertEqual(value["value"]["refund"]["amount"], 5000)
+        self.assertEqual([int(f["amount"]) for _, f in self.mock.refunds], [1800, 1800, 5000])
+        self.assertNotEqual(self.mock.refunds[1][0], self.mock.refunds[2][0])
+        detail = self.action(owner, "admin.order", {"id": oid})[1]["value"]
+        self.assertEqual((detail["status"], detail["refunded"]), ("canceled", 6800))
+        self.assertEqual(self.action(owner, "order.refund", {"id": oid, "amount": 1})[1]["error"], "nothingToRefund")
+
+    def test_cancel_ends_an_open_checkout(self):
+        owner = self.admin()
+        oid = self.place()
+        self.assertEqual(self.action(self.user, "order.pay", {"id": oid})[0], 200)
+        session = next(iter(self.mock.sessions.values()))[1]
+        status, value, _ = self.action(owner, "order.cancel", {"id": oid})
+        self.assertEqual((status, value["value"]), (200, {"status": "canceled"}))
+        self.assertEqual(session["status"], "expired")
+        self.assertEqual(self.mock.refunds, [])
+        # A late payment event no longer settles the canceled order.
+        self.assertEqual(self.hook({**session, "status": "complete", "payment_status": "paid"}), 200)
+        self.assertEqual(self.action(self.user, "payment.status", {"id": oid})[1]["value"]["status"], "canceled")
+
+    def test_cancel_waits_for_a_completed_checkout(self):
+        owner = self.admin()
+        oid = self.place()
+        self.assertEqual(self.action(self.user, "order.pay", {"id": oid})[0], 200)
+        session = next(iter(self.mock.sessions.values()))[1]
+        session["status"] = "complete"  # paid at Stripe, the event has not arrived yet
+        self.assertEqual(self.action(owner, "order.cancel", {"id": oid})[1]["error"], "paymentPending")
+        self.assertEqual(self.action(self.user, "payment.status", {"id": oid})[1]["value"]["status"], "pending")
 
 
 if __name__ == "__main__":

@@ -20,6 +20,11 @@ bool reserve(sqlite3 *, const std::string &purchase, const Json &lines);
 void release(sqlite3 *, const std::string &purchase);
 // Marks reserved stock as sold and activates the download grants.
 void settle(sqlite3 *, const std::string &purchase, const Json &downloadPolicy);
+// Puts sold stock back after a cancellation or return. True when a stock
+// level changed.
+bool restock(sqlite3 *, const std::string &purchase);
+// Ends the download grants of an order.
+void revoke(sqlite3 *, const std::string &purchase);
 // Active grants of one customer, newest first.
 Json downloads(sqlite3 *, const std::string &owner);
 } // namespace rgl::inventory

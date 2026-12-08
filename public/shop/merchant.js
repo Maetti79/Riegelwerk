@@ -109,13 +109,32 @@ function displayAmount(cents) {
 function money(value) {
   return Math.round(Number(value) * 100);
 }
-function categoryGroup(category, text) {
+function moveButtons(text) {
+  return `<button class="text-btn" type="button" data-move="-1">↑ ${esc(text("moveUp"))}</button>
+    <button class="text-btn" type="button" data-move="1">↓ ${esc(text("moveDown"))}</button>`;
+}
+function categoryGroup(category, text, count) {
   const field = input("categoryId", text("categoryId"), category.id,
     'required type="text" maxlength="60" pattern="[a-z][a-z0-9\\-]*"');
   const translations = languages.map(code => input(code, languageNames[code], category.labels?.[code], `lang="${code}" required maxlength="90"`));
-  return `<fieldset class="rgl-merchant-category" data-category><legend>${esc(text("category"))}</legend>
+  const about = languages.map(code => textarea("description_" + code, languageNames[code], category.descriptions?.[code],
+    `lang="${code}" rows="2" maxlength="600"`));
+  const used = Number.isInteger(count) ? ` · ${esc(text("productCount").replace("{n}", count))}` : "";
+  return `<fieldset class="rgl-merchant-category" data-category><legend>${esc(text("category"))}${used}</legend>
     ${field}<div class="rgl-merchant-locales">${translations.join("")}</div>
-    <button class="text-btn" type="button" data-remove-category>${esc(text("removeCategory"))}</button></fieldset>`;
+    <details class="rgl-merchant-legal"><summary>${esc(text("categoryDescription"))}</summary><div class="stack">${about.join("")}</div></details>
+    <div class="actions">${moveButtons(text)}<button class="text-btn" type="button" data-remove-category>${esc(text("removeCategory"))}</button></div></fieldset>`;
+}
+function pageGroup(page, text, lang) {
+  const field = input("pageId", text("pageId"), page.id, 'required type="text" maxlength="60" pattern="[a-z][a-z0-9\\-]*"');
+  const flags = `<label class="checkbox"><input type="checkbox" name="pagePublished" ${page.published ? "checked" : ""}>${esc(text("pagePublished"))}</label>
+    <label class="checkbox"><input type="checkbox" name="pageFooter" ${page.footer ? "checked" : ""}>${esc(text("pageFooter"))}</label>`;
+  const locales = languages.map(code => `<details class="rgl-merchant-legal" ${code === lang ? "open" : ""}><summary lang="${code}">${languageNames[code]}</summary>
+    <div class="stack">${input("pageTitle_" + code, text("pageTitle"), page.title?.[code], `lang="${code}" maxlength="120"`)}
+    ${textarea("pageBody_" + code, text("pageBody"), page.body?.[code], `lang="${code}" rows="8" maxlength="20000" data-bytes="20000"`)}</div></details>`).join("");
+  return `<fieldset class="rgl-merchant-category" data-page><legend>${esc(text("page"))}</legend>
+    <div class="fields-two">${field}<div class="stack">${flags}</div></div>${locales}
+    <div class="actions">${moveButtons(text)}<button class="text-btn" type="button" data-remove-page>${esc(text("removePage"))}</button></div></fieldset>`;
 }
 function taxClassGroup(entry, text, first) {
   const translations = languages.map(code => input("label_" + code, languageNames[code], entry.labels?.[code], `lang="${code}" required maxlength="60"`));
@@ -125,16 +144,24 @@ function taxClassGroup(entry, text, first) {
     <div class="rgl-merchant-locales">${translations.join("")}</div>
     ${first ? "" : `<button class="text-btn" type="button" data-remove-tax-class>${esc(text("removeTaxClass"))}</button>`}</fieldset>`;
 }
-const contentKeys = [["heroSmall",80,false],["heroTitle",80,false],["heroItalic",80,false],["heroText",400,true],["footerLine",200,false],["contactIntro",1000,true]];
+const contentKeys = [["heroSmall",80,false],["heroTitle",80,false],["heroItalic",80,false],["heroText",400,true],["contactIntro",1000,true]];
 function contentPages(value, text, lang) {
   const image = value?.heroImage || "";
   const upload = `<div class="upload-box"><span>${esc(text("heroImage"))}</span><input type="hidden" name="heroImage" value="${esc(image)}">
     <img data-upload-preview src="${esc(image || "/img/hero-640.webp")}" alt="" ${image ? "" : "hidden"}><label class="upload-control">${esc(text("upload"))}
     <input type="file" accept="image/png,image/webp,image/jpeg" data-upload="heroImage"></label></div>`;
-  return `<p class="muted small">${esc(text("contentHelp"))} ${esc(text("shopName"))}</p>` + upload + languages.map(code => `<details class="rgl-merchant-legal" ${code === lang ? "open" : ""}>
+  return `<p class="muted small">${esc(text("contentHelp"))}</p>` + upload + languages.map(code => `<details class="rgl-merchant-legal" ${code === lang ? "open" : ""}>
     <summary lang="${code}">${languageNames[code]}</summary><div class="stack">${contentKeys.map(([key,max,long]) => long ?
       textarea("content_" + key + "_" + code, text(key), value?.[key]?.[code], `lang="${code}" rows="3" maxlength="${max}"`) :
       input("content_" + key + "_" + code, text(key), value?.[key]?.[code], `lang="${code}" maxlength="${max}"`)).join("")}</div></details>`).join("");
+}
+// Panels with their own module, loaded when first opened.
+// Panels that are part of the one settings form and saved together.
+const formPanels = ["shop","business","delivery","categories","content","legal","pages"];
+const lazyPanels = {emails:"./mail-admin.js", invoiceTemplate:"./mail-admin.js", outbox:"./mail-admin.js", apiKeys:"./keys-admin.js"};
+const mailPanels = Object.keys(lazyPanels);
+function mailSections() {
+  return mailPanels.map(key => `<section class="rgl-dash-panel stack" data-merchant-panel="${key}" data-mail-panel hidden></section>`).join("");
 }
 function messagesPanel(text) {
   return `<section class="rgl-dash-panel stack" data-merchant-panel="messages" hidden><h2>${esc(text("messages"))}</h2>
@@ -159,12 +186,21 @@ function legalPages(value, text, lang) {
 function modeNote(mode, text) {
   return `<p class="muted small">${esc(text(mode === "live" ? "liveVouchers" : mode === "test" ? "stripeTest" : "demoOrders"))}</p>`;
 }
-function shopForm(settings, text, lang) {
+function shopPanel(settings, text, brand) {
+  return `<section data-merchant-panel="shop" class="rgl-dash-panel stack" hidden><h2>${esc(text("shopIdentity"))}</h2>
+    ${input("brand", text("shopTitle"), brand, 'required maxlength="28" autocomplete="organization"')}
+    <p class="muted small">${esc(text("shopTitleHelp"))}</p>
+    <fieldset class="stack"><legend>${esc(text("shopSubtitle"))}</legend><p class="muted small">${esc(text("shopSubtitleHelp"))}</p>
+      ${languages.map(code => input("content_footerLine_" + code, languageNames[code], settings.content?.footerLine?.[code], `lang="${code}" maxlength="200"`)).join("")}
+    </fieldset></section>`;
+}
+function shopForm(settings, text, lang, extra = {}) {
   const shipping = currencies.map(code => input("shipping" + code, text("shipping") + " · " + code,
     displayAmount(settings.shippingCents?.[code] ?? 0), 'type="number" step=".01" min="0" max="10000" required'));
   const taxModes = ["unset","inclusive_vat","small_business"].map(key => [key,text(key)]);
   return `<form data-merchant-settings novalidate>
-    <section class="rgl-dash-panel stack" data-merchant-panel="business"><h2>${esc(text("business"))}</h2>
+    ${shopPanel(settings, text, extra.brand || "")}
+    <section class="rgl-dash-panel stack" data-merchant-panel="business" hidden><h2>${esc(text("business"))}</h2>
       <div class="fields-two">${input("company",text("company"),settings.company,'maxlength="160" autocomplete="organization"')}
         ${input("email",text("email"),settings.email,'type="email" maxlength="254" autocomplete="email"')}</div>
       ${textarea("address",text("address"),settings.address,'rows="3" maxlength="500" autocomplete="street-address"')}
@@ -189,13 +225,17 @@ function shopForm(settings, text, lang) {
         ${input("downloadLimit",text("downloadLimit"),settings.downloads?.limit ?? 5,'type="number" min="1" max="100" step="1" required')}</div>
     </section>
     <section data-merchant-panel="categories" class="rgl-dash-panel stack" hidden><h2>${esc(text("categories"))}</h2>
-      <div data-category-list class="stack">${(settings.categories || []).map(c => categoryGroup(c,text)).join("")}</div>
+      <div data-category-list class="stack">${(settings.categories || []).map(c => categoryGroup(c,text,extra.counts?.[c.id] ?? 0)).join("")}</div>
       <button type="button" class="btn" data-add-category>${esc(text("addCategory"))}</button>
     </section>
     <section data-merchant-panel="content" class="rgl-dash-panel stack" hidden><h2>${esc(text("content"))}</h2>
       ${contentPages(settings.content,text,lang)}</section>
     <section data-merchant-panel="legal" class="rgl-dash-panel stack" hidden><h2>${esc(text("legal"))}</h2>
       ${legalPages(settings.legal,text,lang)}</section>
+    <section data-merchant-panel="pages" class="rgl-dash-panel stack" hidden><h2>${esc(text("pages"))}</h2>
+      <p class="muted small">${esc(text("pagesHelp"))}</p>
+      <div data-page-list class="stack">${(settings.pages || []).map(p => pageGroup(p,text,lang)).join("")}</div>
+      <button type="button" class="btn" data-add-page>${esc(text("addPage"))}</button></section>
     <div class="actions rgl-merchant-save"><button type="submit" class="btn primary">${esc(text("save"))}</button>
       <button type="button" class="btn" data-merchant-reload>${esc(text("reload"))}</button></div>
   </form>`;
@@ -255,8 +295,22 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
   let model, generation = 0, pending = false;
   function selectPanel(key) {
     for (const section of host.querySelectorAll("[data-merchant-panel]")) section.hidden = section.dataset.merchantPanel !== key;
-    host.querySelector("[data-merchant-settings]").hidden = !["business","delivery","categories","content","legal"].includes(key);
+    host.querySelector("[data-merchant-settings]").hidden = !formPanels.includes(key);
     if (key === "messages") void messages();
+    if (mailPanels.includes(key)) void mail(key);
+  }
+  async function mail(key) {
+    const section = host.querySelector(`[data-merchant-panel="${key}"]`);
+    if (!section || section.dataset.mounted) return;
+    section.dataset.mounted = "true";
+    section.setAttribute("aria-busy","true");
+    try {
+      const {mountPanel} = await import(lazyPanels[key]);
+      if (!events.signal.aborted) await mountPanel(section, key, {call, text, notify, failure, lang, signal:events.signal});
+    } catch (error) {
+      delete section.dataset.mounted;
+      failure(error);
+    } finally { section.removeAttribute("aria-busy"); }
   }
   function showInvalid(field) {
     const panel = field.closest("[data-merchant-panel]");
@@ -284,9 +338,9 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
       const result = await call("merchant.settings",{});
       if (events.signal.aborted || ticket !== generation) return;
       model = result;
-      host.innerHTML = shopForm(model.settings,text,lang) + vouchers(text,model.settings.currency,model.settings.mode) + messagesPanel(text) + runtimePanel(model.runtime,text,lang);
+      host.innerHTML = shopForm(model.settings,text,lang,{brand:ctx.state.design?.brand,counts:model.categoryCounts}) + vouchers(text,model.settings.currency,model.settings.mode) + messagesPanel(text) + mailSections() + runtimePanel(model.runtime,text,lang);
       const section = ctx.query?.section;
-      selectPanel(["business","delivery","categories","content","legal","vouchers","messages","runtime"].includes(section) ? section : "business");
+      selectPanel([...formPanels,"vouchers","messages","runtime",...mailPanels].includes(section) ? section : "business");
       voucherList(); taxField(); categoryButtons();
     } catch (error) {
       if (events.signal.aborted || ticket !== generation) return;
@@ -306,11 +360,29 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
       idField.setCustomValidity(usedIds.has(id) ? text("duplicate") : "");
       usedIds.add(id);
       const labels = Object.fromEntries(languages.map(l => [l,row.querySelector(`[name="${l}"]`).value.trim()]));
-      return {id,labels};
+      const descriptions = Object.fromEntries(languages.map(l => [l,row.querySelector(`[name="description_${l}"]`)?.value.trim() || ""]));
+      return {id,labels,descriptions};
+    });
+    const pageIds = new Set();
+    const pages = Array.from(form.querySelectorAll("[data-page]"),row => {
+      const idField = row.querySelector('[name="pageId"]'), id = idField.value.trim();
+      idField.setCustomValidity(pageIds.has(id) ? text("duplicate") : "");
+      pageIds.add(id);
+      return {id, published: row.querySelector('[name="pagePublished"]').checked, footer: row.querySelector('[name="pageFooter"]').checked,
+        title: Object.fromEntries(languages.map(l => [l,row.querySelector(`[name="pageTitle_${l}"]`).value.trim()])),
+        body: Object.fromEntries(languages.map(l => [l,row.querySelector(`[name="pageBody_${l}"]`).value]))};
     });
     const bytes = new TextEncoder();
     for (const field of form.querySelectorAll("[data-policy]")) {
       field.setCustomValidity(bytes.encode(field.value).byteLength > 8000 ? text("tooLong") : "");
+    }
+    for (const field of form.querySelectorAll("[data-bytes]")) {
+      field.setCustomValidity(bytes.encode(field.value).byteLength > Number(field.dataset.bytes) ? text("tooLong") : "");
+    }
+    for (const row of form.querySelectorAll("[data-page]")) {
+      // A published page needs a title in at least one language.
+      const titles = languages.map(l => row.querySelector(`[name="pageTitle_${l}"]`));
+      titles[0].setCustomValidity(row.querySelector('[name="pagePublished"]').checked && titles.every(f => !f.value.trim()) ? text("pageTitle") : "");
     }
     const enabled = currencies.filter(code => fields.namedItem("currency_" + code)?.checked);
     fields.currency.setCustomValidity(enabled.includes(fields.currency.value) ? "" : text("currencyHelp"));
@@ -323,14 +395,14 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
     const invalid = Array.from(fields).find(f => f.willValidate && !f.validity.valid);
     if (invalid) { showInvalid(invalid); return null; }
     const legal = Object.fromEntries(policies.map(page => [page,Object.fromEntries(languages.map(l => [l,value(page + "_" + l)]))]));
-    const content = Object.fromEntries(contentKeys.map(([key]) => [key,Object.fromEntries(languages.map(l => [l,value("content_" + key + "_" + l)]))]));
+    const content = Object.fromEntries([...contentKeys.map(([key]) => key),"footerLine"].map(key => [key,Object.fromEntries(languages.map(l => [l,value("content_" + key + "_" + l)]))]));
     content.heroImage = value("heroImage");
     return {
       company:value("company"), address:value("address"), email:value("email"), vatId:value("vatId"),
       currency:value("currency"), countries:[...new Set(countries)], taxMode:value("taxMode"), taxClasses, currencies:enabled,
       downloads:{days:Number(value("downloadDays")),limit:Number(value("downloadLimit"))},
       selling:fields.selling.checked, shippingCents:Object.fromEntries(enabled.map(code => [code,money(value("shipping" + code))])),
-      categories, legal, content, revision:model.settings.revision
+      categories, legal, content, pages, revision:model.settings.revision
     };
   }
   async function save(form) {
@@ -348,6 +420,12 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
     if (!model.settings?.revision && model.settings?.revision !== 0) model.settings = (await call("merchant.settings",{})).settings;
     if (events.signal.aborted) return;
     if (ctx.state.commerce) for (const key of ["categories","currencies","taxClasses","currency","content"]) ctx.state.commerce[key] = model.settings[key];
+    // The shop name is part of the design, so it has one source for the header, SEO and emails.
+    const brand = form.elements.brand?.value.trim();
+    if (brand && ctx.state.design && brand !== ctx.state.design.brand) {
+      await call("design", {...ctx.state.design, brand});
+      ctx.state.design = {...ctx.state.design, brand};
+    }
     notify(t("saved"));
   }
   // Persist only the retry identity. The redeemable code lives in this page's DOM until dismissed.
@@ -405,6 +483,18 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
       const list = host.querySelector("[data-category-list]");
       list.insertAdjacentHTML("beforeend",categoryGroup({id:"",labels:{}},text));
       categoryButtons(); list.lastElementChild.querySelector("input").focus();
+    } else if (button.hasAttribute("data-add-page")) {
+      const list = host.querySelector("[data-page-list]");
+      list.insertAdjacentHTML("beforeend",pageGroup({id:"",title:{},body:{},published:false,footer:true},text,lang));
+      list.lastElementChild.querySelector("input").focus();
+      button.disabled = list.children.length >= 30;
+    } else if (button.hasAttribute("data-remove-page")) {
+      button.closest("[data-page]").remove();
+      host.querySelector("[data-add-page]").disabled = false;
+    } else if (d.move) {
+      const row = button.closest("[data-category],[data-page]");
+      const other = d.move === "-1" ? row.previousElementSibling : row.nextElementSibling;
+      if (other) { d.move === "-1" ? other.before(row) : other.after(row); button.focus(); }
     } else if (button.hasAttribute("data-remove-category")) {
       button.closest("[data-category]").remove(); categoryButtons();
       host.querySelector("[data-add-category]").focus();

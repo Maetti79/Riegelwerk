@@ -182,6 +182,20 @@
     }
   },
   {
+    "name": "verify",
+    "paths": {
+      "de": "e-mail-bestaetigen",
+      "en": "verify-email",
+      "fr": "verifier-email",
+      "it": "verifica-email",
+      "es": "verificar-correo"
+    },
+    "header": "compact",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
     "name": "admin",
     "paths": {
       "de": "verwaltung",
@@ -231,6 +245,20 @@
       "fr": "contact",
       "it": "contatti",
       "es": "contacto"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "page",
+    "paths": {
+      "de": "seite/:id",
+      "en": "page/:id",
+      "fr": "page/:id",
+      "it": "pagina/:id",
+      "es": "pagina/:id"
     },
     "header": "inherit",
     "headers": {

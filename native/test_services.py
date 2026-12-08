@@ -1,5 +1,6 @@
 import base64
 import email
+import email.header
 import json
 import os
 import socket
@@ -51,6 +52,14 @@ class Services(unittest.TestCase):
                     self.assertIn("Studio Example",text);self.assertIn("68,00 EUR",text)
                     self.assertEqual(Client(server).request(link)[0],401)
                     self.assertEqual(api("invoice.email",{"id":id})[0],403)
+                    # Signing up sends the confirmation link from the outbox; nothing else goes out yet.
+                    for _ in range(80):
+                        if mail:break
+                        time.sleep(.1)
+                    self.assertEqual(len(mail),1);welcome=mail.pop()
+                    self.assertIn("confirm",str(email.header.make_header(email.header.decode_header(welcome["Subject"]))))
+                    self.assertIn("/en/verify-email#",welcome.get_payload(decode=True).decode() if not welcome.is_multipart() else
+                                  next(p.get_payload(decode=True).decode() for p in welcome.walk() if p.get_content_type()=="text/plain"))
                     self.assertEqual(mail,[])
                     subprocess.run([BIN,"confirm-mailbox",server.manifest,"--data",server.data,CREDS["email"]],
                                    env=server.env,check=True)

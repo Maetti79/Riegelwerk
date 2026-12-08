@@ -66,9 +66,10 @@ export function shopCatalog({asset, context, r, query, lang, items, A, T, L, t, 
     const result = collection(list.map(productRow),table?"table":"cards",columns);
     const count=context.state.listing?.total ?? list.length;
     const heading = home ? t("curated") : r.name === "category" ? categoryLabel(r.params.id) : t(r.name);
+    const about = r.name === "category" && !home ? l(context.state.commerce?.categories?.find(c => c.id === r.params.id)?.descriptions) : "";
     return '<section class="collection wrap" id="collection"><div class="section-title"><' + (home ? "h2" : "h1") + '>' + esc(heading) + '</' + (home ? "h2" : "h1") + '><span class="count">' + t(count === 1 ? "oneObject" : "objects", {
       n: count
-    }) + '</span></div><div class="catalog-tools">' + searchForm() + currencySelect(lang,currency,context.state.commerce?.currencies) + '</div>' + '<div class="filter-row"><div class="chips">' + ["", ...cats].map(chip).join("") + '</div><label class="sort">' + icon("sliders") + '<span>' + t("sort") + '</span><select aria-label="' + t("sort") + '" data-sort>' + ["featured", "low", "high", "nameSort"].map(k => '<option ' + (query.sort === k ? "selected" : "") + ' value="' + k + '">' + esc(t(k)) + '</option>').join("") + '</select></label>'+switcher+'</div>'+result + pages(home) + (!list.length ? '<div class="empty"><p>' + t("noResults") + '</p>' + T("catalog", "btn") + '</div>' : "") + '</section>';
+    }) + '</span></div>' + (about ? '<p class="category-intro">' + esc(about) + '</p>' : '') + '<div class="catalog-tools">'  + searchForm() + currencySelect(lang,currency,context.state.commerce?.currencies) + '</div>' + '<div class="filter-row"><div class="chips">' + ["", ...cats].map(chip).join("") + '</div><label class="sort">' + icon("sliders") + '<span>' + t("sort") + '</span><select aria-label="' + t("sort") + '" data-sort>' + ["featured", "low", "high", "nameSort"].map(k => '<option ' + (query.sort === k ? "selected" : "") + ' value="' + k + '">' + esc(t(k)) + '</option>').join("") + '</select></label>'+switcher+'</div>'+result + pages(home) + (!list.length ? '<div class="empty"><p>' + t("noResults") + '</p>' + T("catalog", "btn") + '</div>' : "") + '</section>';
   }
   function hero() {
     const views = context.views[lang] || context.views.en || {};

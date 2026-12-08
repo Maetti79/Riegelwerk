@@ -1,7 +1,9 @@
 import {escapeHtml as esc} from "../collection.js";
 import {icon} from "../icons.js";
 
-const statuses = ["new", "prepared", "complete"];
+const statuses = ["new", "prepared", "shipped", "complete", "returned", "canceled"];
+// Statuses an administrator sets directly; the others have their own actions.
+const manual = ["new", "prepared", "complete"];
 const dayMs = 86400000;
 const formats = new Map();
 
@@ -27,7 +29,7 @@ function labels(lang, translate, currency = "EUR") {
   return {
     t: (key, values) => esc(translate(key, values)),
     date,
-    money: (cents, code = currency) => f.amount[code === "USD" ? "USD" : "EUR"].format(Number(cents || 0) / 100),
+    money: (cents, code = currency) => (f.amount[code] || f.amount.EUR).format(Number(cents || 0) / 100),
     number: value => f.integer.format(Number(value || 0))
   };
 }
@@ -39,7 +41,8 @@ function statusBadge(status, v) {
 
 function statusOptions(current, v, includeAll = false) {
   const all = includeAll ? `<option value="">${v.t("dashAllStatus")}</option>` : "";
-  return all + statuses.map(key => `<option value="${key}" ${key === current ? "selected" : ""}>${v.t(key)}</option>`).join("");
+  const keys = includeAll ? statuses : manual.includes(current) ? manual : [...manual, current];
+  return all + keys.map(key => `<option value="${key}" ${key === current ? "selected" : ""}>${v.t(key)}</option>`).join("");
 }
 
 function detailButton(kind, id, label) {
@@ -277,20 +280,57 @@ export function renderAdminOrder(order, lang, t) {
   }
   const adjustments = [["subtotal","subtotal"],["shipping","shipping"],["discount","voucher"]].filter(([key]) => Number.isInteger(order[key]));
   const unpaid = order.paymentStatus && !["paid","demo"].includes(order.paymentStatus);
+  const locked = unpaid || !manual.includes(order.status);
   return `<article class="rgl-dashboard rgl-dash-detail" data-admin-detail="order">
     <div class="rgl-dash-detail-head"><div class="rgl-dash-receipt"><strong>${esc(order.id)}</strong>
       <span>${v.t("dashOrderedAt")} · ${v.date(order.created, "instant")} UTC</span>
       ${order.paymentStatus ? `<span>${v.t("stripeState_" + order.paymentStatus)}</span>` : ""}</div>
-      <label class="rgl-dash-field"><span>${v.t("status")}</span><select data-status="${esc(order.id)}" ${unpaid ? "disabled" : ""}>${statusOptions(order.status, v)}</select></label></div>
+      <label class="rgl-dash-field"><span>${v.t("status")}</span><select data-status="${esc(order.id)}" ${locked ? "disabled" : ""}>${statusOptions(order.status, v)}</select></label></div>
     <section><h3>${v.t("dashItems")}</h3>
       ${table("dashItems", [["product"],["qty",true],["dashUnitPrice",true],["sum",true]], lines, "dashNoItems", v)}
       ${adjustments.map(([key,label]) => `<div class="receipt-line"><span>${v.t(label)}</span><b>${v.money(key === "discount" ? -order[key] : order[key])}</b></div>`).join("")}
-      <p class="rgl-dash-detail-total"><span>${v.t("dashPaymentAmount")}</span><strong>${v.money(order.total)}</strong></p>${order.invoiceAvailable ? invoiceLink(order,v) : ""}</section>
+      <p class="rgl-dash-detail-total"><span>${v.t("dashPaymentAmount")}</span><strong>${v.money(order.total)}</strong></p>
+      ${order.refunded > 0 ? `<div class="receipt-line"><span>${v.t("refunded")}</span><b>${v.money(-order.refunded)}</b></div>` : ""}
+      ${order.invoiceAvailable ? invoiceLink(order,v) : ""}</section>
+    ${orderActions(order, v)}
     <section><h3>${v.t("dashAddress")}</h3><address>${address(order.shippingAddress || order)}</address>
       ${order.billing ? `<h3>${v.t("invoiceAddress")}</h3><address>${address(order.billing)}</address>` : ""}
       ${order.email ? `<p class="rgl-dash-email">${esc(order.email)}</p>` : ""}
       ${order.customerId ? `<button type="button" class="btn" data-admin-customer="${esc(order.customerId)}">${v.t("dashOpenCustomer")}</button>` : ""}
     </section></article>`;
+}
+
+// Cancel, ship, return and refund. Each form calls one action; the server
+// checks the order state again.
+function orderActions(order, v) {
+  const paid = ["paid","demo"].includes(order.paymentStatus || "demo");
+  const open = !["canceled","cancelled","shipped","complete","returned"].includes(order.status);
+  const left = Math.max(0, Number(order.total || 0) - Number(order.refunded || 0));
+  const box = (name, legend, body) => `<details class="rgl-dash-action"><summary>${legend}</summary>
+    <form class="stack" data-order-action="${name}" data-id="${esc(order.id)}">${body}</form></details>`;
+  const check = (name, label, on) => `<label class="checkbox"><input type="checkbox" name="${name}" ${on ? "checked" : ""}>${label}</label>`;
+  const text = (name, label, attrs = "") => `<label class="field"><span>${label}</span><input name="${name}" ${attrs}></label>`;
+  const reason = `<label class="field"><span>${v.t("reason")}</span><textarea name="reason" rows="2" maxlength="500"></textarea></label>`;
+  const forms = [];
+  if (paid && !["canceled","cancelled","returned"].includes(order.status))
+    forms.push(box("order.ship", v.t("orderShip"), text("carrier", v.t("carrier"), 'maxlength="60"') +
+      text("tracking", v.t("tracking"), 'maxlength="80" pattern="[A-Za-z0-9 ._/\\-]*"') + check("notify", v.t("notifyCustomer"), true) +
+      `<button class="btn primary">${v.t("orderShip")}</button>`));
+  if (["shipped","complete"].includes(order.status))
+    forms.push(box("order.return", v.t("orderReturn"), check("restock", v.t("restock"), true) + check("notify", v.t("notifyCustomer"), true) +
+      `<button class="btn">${v.t("orderReturn")}</button>`));
+  if (paid && left > 0)
+    forms.push(box("order.refund", v.t("orderRefund"), text("amount", v.t("refundAmount") + " (" + esc(order.currency || "EUR") + ")",
+      `type="number" min="0.01" step="0.01" max="${(left / 100).toFixed(2)}" value="${(left / 100).toFixed(2)}" required`) + reason +
+      `<button class="btn">${v.t("orderRefund")}</button>`));
+  if (open)
+    forms.push(box("order.cancel", v.t("orderCancel"), reason + (paid && left > 0 ? check("refund", v.t("refundOnCancel"), true) : "") +
+      `<button class="btn danger">${v.t("orderCancel")}</button>`));
+  const history = (order.history || []).map(h => `<li><small>${v.date(h.at * 1000, "instant")}</small> ${v.t("history_" + h.name)}${
+    h.detail?.amount ? " · " + v.money(h.detail.amount) : ""}${h.detail?.tracking ? " · " + esc(h.detail.tracking) : ""}${
+    h.detail?.reason ? " · " + esc(h.detail.reason) : ""}</li>`).join("");
+  return `<section class="rgl-dash-actions-panel"><h3>${v.t("orderActions")}</h3>${forms.join("")}
+    ${history ? `<h3>${v.t("orderHistory")}</h3><ul class="rgl-dash-history">${history}</ul>` : ""}</section>`;
 }
 
 export function renderAdminCustomer(customer, lang, t) {

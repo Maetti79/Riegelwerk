@@ -35,6 +35,14 @@ function imagePath(value) {
     /^\/(?:img\/[a-z0-9-]+\.webp|media\/[a-f0-9-]{32,36}\.(?:png|webp|jpeg))$/.test(value) ? value : "";
 }
 
+// The first 160 characters of a text on one line, cut at a word (as in native/seo.cpp).
+function summary(text) {
+  const flat = String(text).replace(/[\n\r\t]/g, " ");
+  if (flat.length <= 160) return flat;
+  let cut = flat.lastIndexOf(" ", 157);
+  if (cut < 80) cut = 157;
+  return flat.slice(0, cut) + "…";
+}
 function headTags(page, routes, messages, config, status) {
   const lang = languages.includes(page.route?.lang) ? page.route.lang : "de";
   const categories = page.state?.commerce?.categories?.map(category => category.id) || defaultCategories;
@@ -46,8 +54,10 @@ function headTags(page, routes, messages, config, status) {
   const brand = page.state?.design?.brand || "Riegelwerk";
   let name = page.route?.name || "missing", id = page.route?.params?.id || "";
   const product = name === "product" ? page.state?.products?.find(p => p.id === id && p.active === true) : null;
+  const pick = value => value?.[lang] || value?.en || value?.de || Object.values(value || {})[0] || "";
+  const custom = name === "page" && page.state?.commerce?.page?.id === id ? page.state.commerce.page : null;
   if (status === 404 || status === 410 || (name === "product" && !product) ||
-      (name === "category" && !categories.includes(id))) name = "missing";
+      (name === "category" && !categories.includes(id)) || (name === "page" && !custom)) name = "missing";
   const search = ["catalog", "home", "category"].includes(name) && Boolean(String(page.query?.q || "").trim());
   if (name === "catalog" && categories.includes(page.query?.category)) {
     name = "category";
@@ -56,13 +66,15 @@ function headTags(page, routes, messages, config, status) {
   const pageNo = ["category","catalog"].includes(name) && Number.isSafeInteger(page.state?.listing?.page)
     ? Math.max(1,page.state.listing.page) : 1;
   const alternateOrder = pageNo > 1 && ["low","high","nameSort"].includes(page.query?.sort);
-  const eligible = status >= 200 && status < 300 && !search && !alternateOrder && (sections.includes(name) || name === "category" || name === "product");
+  const eligible = status >= 200 && status < 300 && !search && !alternateOrder && (sections.includes(name) || name === "category" || name === "product" || name === "page");
   const link = (n, l = lang, item = "") => {
     const path = pathFor(routes, n, l, item);
     return config.origin && path ? config.origin + path : "";
   };
   let caption = name === "product" ? [product.name,product.kind?.[lang]].filter(Boolean).join(" – ") :
-    name === "category" ? categoryLabel(id) : t(pageTitles[name] || name);
+    name === "category" ? categoryLabel(id) : name === "page" ? pick(custom.title) :
+    name === "home" && pick(page.state?.commerce?.content?.footerLine) ? pick(page.state.commerce.content.footerLine) :
+    t(pageTitles[name] || name);
   if (pageNo > 1) caption += " · " + t("seoPage").replace("{page}", String(pageNo));
   const title = caption + " · " + brand;
   const tags = [];
@@ -75,7 +87,9 @@ function headTags(page, routes, messages, config, status) {
 
   const descriptionKey = {home:"heroText", catalog:"seoCatalog", categories:"seoCategories",
     category:"seoCategory", faq:"seoFaq", developers:"developerIntro"}[name];
+  const categoryIntro = name === "category" ? pick(page.state?.commerce?.categories?.find(c => c.id === id)?.descriptions) : "";
   const description = name === "product" ? product.description?.[lang] || product.name :
+    name === "page" ? summary(pick(custom.body)) : categoryIntro ? summary(categoryIntro) :
     t(descriptionKey).replace("{category}", categoryLabel(id));
   meta("description", description);
   const canonical = l => {

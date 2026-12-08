@@ -64,12 +64,13 @@ std::string Storefront::cookie(const std::string &token, bool secure) const {
          (token.empty() ? "0" : "604800") + (secure ? "; Secure" : "");
 }
 CustomerSession Storefront::session(const std::string &token, bool create) const {
+  if (token.starts_with("rgl_")) return apiKeySession(token);
   Connection c(app.databaseFile);
   CustomerSession me;
   bool known = false;
   if (!token.empty()) {
     Query q(c.db,
-            "SELECT s.owner,coalesce(u.id,''),u.contact,u.admin FROM "
+            "SELECT s.owner,coalesce(u.id,''),u.contact,u.admin,s.confirmed>unixepoch()-600 FROM "
             "customer_sessions s LEFT JOIN customer_accounts u ON "
             "s.owner='u:'||u.id WHERE s.hash=? AND s.expires>unixepoch()",
             {app.sessionIndex(token)});
@@ -80,6 +81,7 @@ CustomerSession Storefront::session(const std::string &token, bool create) const
         me.owner = q.text(0);
         me.user = q.text(1);
         me.admin = sqlite3_column_int(q.s, 3) == 1;
+        me.confirmed = sqlite3_column_int(q.s, 4) == 1;
         if (!me.user.empty()) {
           auto contact =
               app.vault->open(contactKey(me.user), Json::parse(q.text(2)));
@@ -150,7 +152,7 @@ void Storefront::preserveGuest(const CustomerSession &me,
     if (sqlite3_column_int(count.s, 0) >= 10000)
       throw RequestError(429, "busy");
     throttle(c.db, app.vault->index("guest.source", peer), 60);
-    Query(c.db, "INSERT INTO customer_sessions VALUES(?,?,unixepoch()+604800)",
+    Query(c.db, "INSERT INTO customer_sessions(hash,owner,expires) VALUES(?,?,unixepoch()+604800)",
           {hash, me.owner})
         .row();
   }
@@ -172,7 +174,7 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
     throw RequestError(404, "missing");
   if (!me.user.empty() || !input.is_object())
     throw RequestError(400, "form");
-  std::string id, encoded, contact, email, idx;
+  std::string id, encoded, contact, email, idx, language, displayName;
   if (mode != "complete") {
     email = normalizeEmail(input.value("email", Json(nullptr)));
     idx = fingerprint(*app.vault, email);
@@ -198,8 +200,12 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
         throw RequestError(400, "field.name");
       id = randomHex(16);
       encoded = hashPassword(password);
+      const auto lang = input.value("lang", Json("en"));
+      language = lang.is_string() && std::regex_match(lang.get<std::string>(), std::regex("de|en|fr|it|es"))
+                     ? lang.get<std::string>() : "en";
+      displayName = name;
       contact =
-          app.vault->seal(contactKey(id), {{"email", email}, {"name", name}})
+          app.vault->seal(contactKey(id), {{"email", email}, {"name", name}, {"lang", language}})
               .dump();
     } else {
       {
@@ -258,6 +264,7 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
         .row();
     if (sqlite3_changes(c.db) != 1)
       throw RequestError(409, "accountExists");
+    queueVerification(c.db, id, email, displayName, language);
   }
   auto owner = "u:" + id;
   // A deliberate currency choice made in the guest basket follows that basket.
@@ -286,7 +293,8 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
   Query(c.db, "UPDATE purchases SET owner=? WHERE owner=?", {owner, me.owner})
       .row();
   auto next = randomHex(32);
-  Query(c.db, "INSERT INTO customer_sessions VALUES(?,?,unixepoch()+604800)",
+  // Signing in with a password or passkey counts as a fresh confirmation.
+  Query(c.db, "INSERT INTO customer_sessions(hash,owner,expires,confirmed) VALUES(?,?,unixepoch()+604800,unixepoch())",
         {app.sessionIndex(next), owner})
       .row();
   tx.commit();
@@ -294,18 +302,52 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
   reply.value = true;
   return reply;
 }
+Json Storefront::confirmPassword(const CustomerSession &me, const Json &input, const std::string &peer) {
+  if (me.user.empty() || !me.apiKey.empty()) throw RequestError(401, "login");
+  const auto password = input.is_object() ? input.value("password", Json()) : Json();
+  if (!password.is_string() || password.get_ref<const std::string &>().empty() ||
+      password.get_ref<const std::string &>().size() > 1024)
+    throw RequestError(400, "field.password");
+  Connection c(app.databaseFile);
+  const auto key = app.vault->index("confirm.failure", me.user);
+  std::string encoded;
+  {
+    Query q(c.db, "SELECT password_hash FROM customer_accounts WHERE id=?", {me.user});
+    if (!q.row()) throw RequestError(401, "login");
+    encoded = q.text(0);
+  }
+  if (attempts(c.db, key) >= 10) throw RequestError(429, "busy");
+  if (!verifyPassword(password.get<std::string>(), encoded)) {
+    Transaction tx(c);
+    recordFailure(c.db, key);
+    throttle(c.db, app.vault->index("confirm.peer", peer), 30);
+    tx.commit();
+    throw RequestError(401, "credentials");
+  }
+  Transaction tx(c);
+  Query(c.db, "UPDATE customer_sessions SET confirmed=unixepoch() WHERE hash=? AND owner=?",
+        {app.sessionIndex(me.token), me.owner}).row();
+  tx.commit();
+  return {{"confirmed", true}, {"seconds", 600}};
+}
 void Storefront::confirmMailbox(const std::string &email) {
   Connection c(app.databaseFile);
   auto index = fingerprint(*app.vault, normalizeEmail(email));
+  // Read and write in one write transaction. A read snapshot cannot become a
+  // write in WAL mode once the running server has committed in between.
+  Transaction tx(c);
   Query q(c.db, "SELECT id FROM customer_accounts WHERE email_index=?",
           {index});
   if (!q.row())
     throw std::runtime_error("Account not found");
+  const auto account = q.text(0);
+  q.release();
   Query(c.db,
         "INSERT OR REPLACE INTO confirmed_mailboxes(account,email_index) "
         "VALUES(?,?)",
-        {q.text(0), index})
+        {account, index})
       .row();
+  tx.commit();
 }
 void Storefront::grant(const std::string &email) {
   Connection c(app.databaseFile);

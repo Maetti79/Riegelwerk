@@ -1,7 +1,7 @@
 import {shopLayout, sourceRepository} from "./shop/layout.js";
 import {shopCatalog} from "./shop/catalog.js";
 import {shopOrders} from "./shop/orders.js";
-import {contactPage, legalPage, storefrontCurrency} from "./shop/commerce.js";
+import {contactPage, customPage, legalPage, recoveryPage, storefrontCurrency} from "./shop/commerce.js";
 import {shopAdmin} from "./shop/admin.js";
 import { router } from "../framework/router.mjs";
 import { internationalize } from "../framework/i18n.mjs";
@@ -118,7 +118,9 @@ export function view(context, componentPage) {
       case "addresses":
         return addresses();
       case "reset":
-        return !context.native && s.shopAuth === true ? passwordReset() : missing();
+        // Native shop: email link. Hosted shop: recovery code.
+        if (context.native) return recoveryPage({r,t});
+        return s.shopAuth === true ? passwordReset() : missing();
       case "account":
       case "register":
       case "login":
@@ -131,6 +133,10 @@ export function view(context, componentPage) {
         return infos();
       case "contact":
         return contactPage({r,s,lang,t,native:context.native});
+      case "verify":
+        return context.native ? recoveryPage({r,t}) : missing();
+      case "page":
+        return s.commerce?.page && s.commerce.page.id === r.params.id ? customPage({s,lang}) : missing();
       case "imprint":
       case "privacy":
       case "terms":
