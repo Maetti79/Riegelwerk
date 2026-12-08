@@ -57,6 +57,7 @@ body:has(.site-header[data-mode=fixed]) main {
   margin-left: auto;
   gap: 5px;
 }
+.head-tools .header-login { padding-inline: .625rem; white-space: nowrap; }
 .lang {
   display: inline-flex;
   gap: 5px;
@@ -923,6 +924,17 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
   .account-actions { align-items: stretch; }
   .account-actions .btn { flex: 1 1 10rem; justify-content: center; }
   .account-identity strong { display: block; margin-top: .375rem; }
+}
+@media (min-width: 701px) and (max-width: 50rem) {
+  .head-tools:has(.header-login) { gap: .25rem; }
+  .head-tools:has(.header-login) > .tool-divider { display: none; }
+}
+/* Search and language selection are also available in the mobile menu. */
+@media (max-width: 32rem) {
+  .head-tools:has(.header-login) > [data-act="search"] { display: none; }
+}
+@media (max-width: 30rem) {
+  .head-tools:has(.header-login) > .locale-menu { display: none; }
 }
 @media (max-width: 22.5rem) {
   .wrap.header-inner { padding-inline: .5rem; gap: .25rem; }

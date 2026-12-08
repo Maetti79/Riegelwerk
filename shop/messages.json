@@ -2434,5 +2434,12 @@
     "fr": "La session de démonstration relie le panier à la connexion. Les réglages des cookies permettent de choisir si le navigateur peut mémoriser des préférences d’affichage supplémentaires et de modifier ce choix par la suite.",
     "it": "La sessione dimostrativa collega il carrello e l’accesso. Nelle impostazioni dei cookie puoi scegliere se il browser può ricordare altre preferenze di visualizzazione e modificare la scelta in seguito.",
     "es": "La sesión de demostración vincula la cesta y el acceso. En los ajustes de cookies puedes elegir si el navegador puede recordar otras preferencias de visualización y cambiar esa elección más adelante."
+  },
+  "forgotPassword": {
+    "de": "Passwort vergessen?",
+    "en": "Forgot your password?",
+    "fr": "Mot de passe oublié ?",
+    "it": "Password dimenticata?",
+    "es": "¿Has olvidado tu contraseña?"
   }
 }

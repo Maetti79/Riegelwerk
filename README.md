@@ -39,6 +39,8 @@ RGL executes reviewed project source with registered host functions and an execu
 
 The [hosted demo](https://riegelwerk.maetti79.chatgpt.site/en) runs the **Worker adapter**. Use your personal demo voucher to place a test order. [Try the hosted checkout](docs/demo-shop.md#try-the-hosted-checkout)
 
+Guests can use **Sign in** in the header or mobile menu. On the [demo sign-in page](https://riegelwerk.maetti79.chatgpt.site/en/login), **Forgot your password?** opens recovery help for the ChatGPT account used to enter the shop.
+
 To run the complete shop without Node.js, use the native server below. Its [API and MCP action coverage](docs/actions.md) also extends beyond the hosted demo's read-only MCP inspector tools.
 
 <a name="riegelwerk-shop-nativ-starten"></a>
