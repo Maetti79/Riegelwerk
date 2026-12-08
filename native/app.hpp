@@ -6,6 +6,7 @@
 #include <condition_variable>
 #include <deque>
 #include <filesystem>
+#include <set>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -83,6 +84,10 @@ void serve(App &, const std::string &host, unsigned short port,
            const std::string &cert = "", const std::string &key = "",
            bool restricted = false, const std::string &keyExchange = "");
 void restrictFiles(const fs::path &, const fs::path &);
+// Limits TCP bind to the listener and TCP connect to the given ports.
+// Returns false when the kernel lacks Landlock ABI 4 and required is false.
+bool restrictNetwork(unsigned short listener,
+                     const std::set<unsigned short> &connect, bool required);
 const char *settingEnvironment(const char *name);
 Json privateSettings();
 void initSettings(const fs::path &);
