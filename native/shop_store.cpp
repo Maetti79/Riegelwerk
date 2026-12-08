@@ -311,7 +311,7 @@ Json Storefront::pageState(const CustomerSession &me, const Json &route, const J
   if (!me.user.empty() && name=="account") state["downloads"]=inventory::downloads(db,me.owner);
   if (!me.user.empty() && (name=="checkout" || name=="addresses" || name=="account")) {
     Query contact(db,"SELECT contact FROM customer_accounts WHERE id=?",{me.user});
-    if (contact.row()) state["profile"]=app.vault->open("formwerk/account/"+me.user+"/contact/v1",Json::parse(contact.text(0)));
+    if (contact.row()) state["profile"]=app.vault->open(contactKey(me.user),Json::parse(contact.text(0)));
   }
   if (name == "checkout" && payments.enabled) state["stripeMode"] = payments.live ? "live" : "test";
   pageProducts(db,route,query,messages,me.owner,state);
@@ -366,10 +366,10 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
   auto loadContact=[&](){
     Query q(db,"SELECT contact FROM customer_accounts WHERE id=?",{me.user});
     if(!q.row())throw RequestError(401,"login");
-    return app.vault->open("formwerk/account/"+me.user+"/contact/v1",Json::parse(q.text(0)));
+    return app.vault->open(contactKey(me.user),Json::parse(q.text(0)));
   };
   auto storeContact=[&](const Json &v){
-    Query(db,"UPDATE customer_accounts SET contact=? WHERE id=?",{app.vault->seal("formwerk/account/"+me.user+"/contact/v1",v).dump(),me.user}).row();
+    Query(db,"UPDATE customer_accounts SET contact=? WHERE id=?",{app.vault->seal(contactKey(me.user),v).dump(),me.user}).row();
   };
   auto previous = [&]() -> std::string {
     Query q(db, "SELECT id FROM purchases WHERE owner=? AND request_key=?",

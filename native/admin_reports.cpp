@@ -130,7 +130,7 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
     return summary(vault,"formwerk/order/"+id+"/detail/v1",cipher,true);
   };
   auto contact = [&](const std::string &uid, const std::string &cipher) {
-    return summary(vault,"formwerk/account/"+uid+"/contact/v1",cipher,false);
+    return summary(vault,contactKey(uid),cipher,false);
   };
   auto byId = [&](const std::string &uid) {
     Query q(db,"SELECT contact FROM customer_accounts WHERE id=?",{uid});

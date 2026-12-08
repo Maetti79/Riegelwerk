@@ -5,14 +5,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+from browser_support import shot
 from test_storefront import Client, Server
-
-SHOTS = os.environ.get("RGL_SCREENSHOTS")
-
-
-def shot(page, name):
-    if SHOTS:
-        page.screenshot(path=str(Path(SHOTS) / (name + ".png")), full_page=True)
 
 
 def run():

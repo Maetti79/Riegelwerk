@@ -1,4 +1,4 @@
-import {languages} from "../../framework/i18n.mjs";
+import {anyText, languages} from "../../framework/i18n.mjs";
 
 const openGraphLocale = {de:"de_DE", en:"en_GB", fr:"fr_FR", it:"it_IT", es:"es_ES"};
 const sections = ["home", "catalog", "categories", "faq", "developers"];
@@ -54,7 +54,7 @@ function headTags(page, routes, messages, config, status) {
   const brand = page.state?.design?.brand || "Riegelwerk";
   let name = page.route?.name || "missing", id = page.route?.params?.id || "";
   const product = name === "product" ? page.state?.products?.find(p => p.id === id && p.active === true) : null;
-  const pick = value => value?.[lang] || value?.en || value?.de || Object.values(value || {})[0] || "";
+  const pick = value => anyText(value, lang);
   const custom = name === "page" && page.state?.commerce?.page?.id === id ? page.state.commerce.page : null;
   if (status === 404 || status === 410 || (name === "product" && !product) ||
       (name === "category" && !categories.includes(id)) || (name === "page" && !custom)) name = "missing";

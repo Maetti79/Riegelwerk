@@ -448,7 +448,7 @@ Json Storefront::deliverInvoice(const std::string &id) {
     if (!q.row())
       throw std::runtime_error("Recipient missing");
     recipient = app.vault
-                    ->open("formwerk/account/" + q.text(0) + "/contact/v1",
+                    ->open(contactKey(q.text(0)),
                            Json::parse(q.text(1)))
                     .at("email");
   }

@@ -1,22 +1,11 @@
 """Set the shop title and subtitle, describe and reorder a category, and publish a page in the back office."""
 import os
-import re
 import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from browser_support import shot, idle, sign_in
 from test_storefront import Client, Server
-
-SHOTS = os.environ.get("RGL_SCREENSHOTS")
-
-
-def shot(page, name):
-    if SHOTS:
-        page.screenshot(path=str(Path(SHOTS) / (name + ".png")), full_page=True)
-
-
-def idle(page):
-    expect(page.locator("body")).not_to_have_attribute("aria-busy", "true", timeout=10000)
 
 
 def run():
@@ -31,13 +20,7 @@ def run():
             server.grant(email)
             owner = browser.new_context(ignore_https_errors=True).new_page()
             owner.on("pageerror", lambda e: errors.append(str(e)))
-            owner.goto(server.origin + "/en/login?next=merchant")
-            login = owner.locator('[data-form="login"]')
-            expect(login).to_be_visible(timeout=8000)
-            login.locator('[name="email"]').fill(email)
-            login.locator('[name="password"]').fill(password)
-            login.locator("button.btn.primary").last.click()
-            expect(owner).not_to_have_url(re.compile(r"/login"), timeout=8000)
+            sign_in(owner, server, email, password, "merchant")
 
             # Shop: title and subtitle.
             owner.goto(server.origin + "/en/shop-settings?section=shop")

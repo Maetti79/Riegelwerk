@@ -7,6 +7,10 @@
 
 namespace rgl {
 bool mcpVersion(const std::string &);
+// Lower-case email address after a format check; throws field.email.
+std::string normalizeEmail(const Json &value);
+// Blind index of a normalized email address.
+std::string emailIndex(const Vault &, const std::string &email);
 // Refunds, shipments and the history of one order for the back office.
 Json orderExtras(sqlite3 *, const Vault &, const std::string &order);
 // The shipment and refunded amount a customer sees on an order.

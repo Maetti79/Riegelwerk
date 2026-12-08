@@ -70,7 +70,7 @@ CustomerSession Storefront::apiKeySession(const std::string &token) const {
   me.admin = true;
   me.apiKey = id;
   for (const auto &scope : Json::parse(q.text(1))) me.scopes.insert(scope.get<std::string>());
-  const auto contact = app.vault->open("formwerk/account/" + me.user + "/contact/v1", Json::parse(q.text(3)));
+  const auto contact = app.vault->open(contactKey(me.user), Json::parse(q.text(3)));
   me.email = contact.at("email");
   me.name = contact.at("name");
   q.release();

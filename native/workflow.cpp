@@ -22,7 +22,6 @@
 // with someone else's address cannot be used to send them mail. A mailbox is
 // confirmed by the link in the welcome message or by a password reset.
 namespace rgl {
-void throttle(sqlite3 *, const std::string &, int);
 namespace {
 constexpr int resetMinutes = 60;
 constexpr int verifyHours = 48;
@@ -61,19 +60,10 @@ std::string token(const Json &in) {
     throw RequestError(400, "tokenInvalid");
   return v;
 }
-std::string normalizedEmail(const Json &value) {
-  if (!value.is_string()) throw RequestError(400, "field.email");
-  auto s = value.get<std::string>();
-  if (s.size() > 254 || !std::regex_match(s, std::regex(R"([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63})")))
-    throw RequestError(400, "field.email");
-  std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return std::tolower(c); });
-  return s;
-}
 std::string messageKey(const std::string &id) { return "formwerk/mail/" + id + "/v1"; }
 std::string logKey(const std::string &order, const std::string &id) {
   return "formwerk/order/" + order + "/log/" + id + "/v1";
 }
-std::string contactKey(const std::string &id) { return "formwerk/account/" + id + "/contact/v1"; }
 Json setting(sqlite3 *db, const std::string &id) {
   Query q(db, "SELECT data FROM records WHERE collection='settings' AND id=?", {id});
   return q.row() ? Json::parse(q.text(0)) : Json::object();
@@ -196,7 +186,7 @@ void Storefront::queueVerification(sqlite3 *db, const std::string &account, cons
   const auto secret = randomHex(32);
   Query(db, "DELETE FROM account_tokens WHERE account=? AND purpose='verify'", {account}).row();
   Query(db, "INSERT INTO account_tokens VALUES(?,?,'verify',?,unixepoch()+?)",
-        {tokenHash(secret), account, app.vault->index("formwerk.account.email.v1", email),
+        {tokenHash(secret), account, emailIndex(*app.vault, email),
          std::to_string(verifyHours * 3600)}).row();
   queueMail(db, "account.verify", language(Json(lang)), email,
             {{"name", name}, {"link", link(routes, searchSeo.origin, "verify", language(Json(lang))) + "#" + secret}}, "");
@@ -301,9 +291,9 @@ Json Storefront::accountMailAction(const CustomerSession &me, const std::string 
     return {{"sent", true}};
   }
   if (name == "password.reset.request") {
-    const auto email = normalizedEmail(in.value("email", Json()));
+    const auto email = normalizeEmail(in.value("email", Json()));
     const auto lang = language(in.value("lang", Json()));
-    const auto index = app.vault->index("formwerk.account.email.v1", email);
+    const auto index = emailIndex(*app.vault, email);
     Transaction tx(c);
     throttle(c.db, app.vault->index("reset.peer", peer), 10);
     throttle(c.db, app.vault->index("reset.identifier", index), 3);

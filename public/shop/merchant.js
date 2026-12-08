@@ -159,9 +159,9 @@ function contentPages(value, text, lang) {
 // Panels that are part of the one settings form and saved together.
 const formPanels = ["shop","business","delivery","categories","content","legal","pages"];
 const lazyPanels = {emails:"./mail-admin.js", invoiceTemplate:"./mail-admin.js", outbox:"./mail-admin.js", apiKeys:"./keys-admin.js"};
-const mailPanels = Object.keys(lazyPanels);
-function mailSections() {
-  return mailPanels.map(key => `<section class="rgl-dash-panel stack" data-merchant-panel="${key}" data-mail-panel hidden></section>`).join("");
+const lazyPanelNames = Object.keys(lazyPanels);
+function lazySections() {
+  return lazyPanelNames.map(key => `<section class="rgl-dash-panel stack" data-merchant-panel="${key}" data-mail-panel hidden></section>`).join("");
 }
 function messagesPanel(text) {
   return `<section class="rgl-dash-panel stack" data-merchant-panel="messages" hidden><h2>${esc(text("messages"))}</h2>
@@ -297,9 +297,9 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
     for (const section of host.querySelectorAll("[data-merchant-panel]")) section.hidden = section.dataset.merchantPanel !== key;
     host.querySelector("[data-merchant-settings]").hidden = !formPanels.includes(key);
     if (key === "messages") void messages();
-    if (mailPanels.includes(key)) void mail(key);
+    if (lazyPanelNames.includes(key)) void mountLazy(key);
   }
-  async function mail(key) {
+  async function mountLazy(key) {
     const section = host.querySelector(`[data-merchant-panel="${key}"]`);
     if (!section || section.dataset.mounted) return;
     section.dataset.mounted = "true";
@@ -338,9 +338,9 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
       const result = await call("merchant.settings",{});
       if (events.signal.aborted || ticket !== generation) return;
       model = result;
-      host.innerHTML = shopForm(model.settings,text,lang,{brand:ctx.state.design?.brand,counts:model.categoryCounts}) + vouchers(text,model.settings.currency,model.settings.mode) + messagesPanel(text) + mailSections() + runtimePanel(model.runtime,text,lang);
+      host.innerHTML = shopForm(model.settings,text,lang,{brand:ctx.state.design?.brand,counts:model.categoryCounts}) + vouchers(text,model.settings.currency,model.settings.mode) + messagesPanel(text) + lazySections() + runtimePanel(model.runtime,text,lang);
       const section = ctx.query?.section;
-      selectPanel([...formPanels,"vouchers","messages","runtime",...mailPanels].includes(section) ? section : "business");
+      selectPanel([...formPanels,"vouchers","messages","runtime",...lazyPanelNames].includes(section) ? section : "business");
       voucherList(); taxField(); categoryButtons();
     } catch (error) {
       if (events.signal.aborted || ticket !== generation) return;

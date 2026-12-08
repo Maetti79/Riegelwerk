@@ -6,29 +6,8 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 from test_actions import order
+from browser_support import shot, idle, sign_in
 from test_storefront import Client, Server
-
-SHOTS = os.environ.get("RGL_SCREENSHOTS")
-
-
-def shot(page, name):
-    if SHOTS:
-        page.screenshot(path=str(Path(SHOTS) / (name + ".png")), full_page=True)
-
-
-def idle(page):
-    # The back office marks running work with aria-busy on <body> and ignores clicks meanwhile.
-    expect(page.locator("body")).not_to_have_attribute("aria-busy", "true", timeout=10000)
-
-
-def sign_in(page, server, email, password, next_route=""):
-    page.goto(server.origin + "/en/login" + ("?next=" + next_route if next_route else ""))
-    login = page.locator('[data-form="login"]')
-    expect(login).to_be_visible(timeout=8000)
-    login.locator('[name="email"]').fill(email)
-    login.locator('[name="password"]').fill(password)
-    login.locator("button.btn.primary").last.click()
-    expect(page).not_to_have_url(re.compile(r"/login"), timeout=8000)
 
 
 def run():

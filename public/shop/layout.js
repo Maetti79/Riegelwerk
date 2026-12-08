@@ -1,6 +1,6 @@
 import {escapeHtml as esc} from "../collection.js";
 import {internalReturn} from "./commerce.js";
-import {languageNames} from "../../framework/i18n.mjs";
+import {anyText, languageNames} from "../../framework/i18n.mjs";
 import {icon} from "../icons.js";
 import {themeButton} from "../riegelwerk.js";
 
@@ -45,7 +45,7 @@ export function shopLayout({asset, r, s, d, query, lang, url, A, T, L, t, bag, m
   }
   // Published pages the merchant chose to link in the footer.
   function customPages() {
-    const pick = value => value?.[lang] || value?.en || value?.de || Object.values(value || {})[0] || "";
+    const pick = value => anyText(value, lang);
     return (s.commerce?.pages || []).filter(p => p.footer).map(p =>
       '<a href="' + esc(L("page", p.id)) + '">' + esc(pick(p.title)) + '</a>').join("");
   }
