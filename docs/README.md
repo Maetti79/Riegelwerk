@@ -17,6 +17,7 @@ Start with the [repository README](../README.md) to run the reference shop. Use 
 | Upgrade an existing installation | [Migration guide](upgrade.md) |
 | Accept one-time card payments | [Stripe Checkout](payments.md) |
 | Find customers and manage orders | [Shop administration](management.md) |
+| Compare speed and load capacity with Node.js, Python and PHP | [Benchmark](benchmark.md) |
 | Publish product metadata and a multilingual sitemap | [Shop SEO](shop-seo.md) |
 | Look up Worker syntax, host operations and live messages | [Worker reference](reference.md) |
 | Compare browser payloads and native server throughput | [Caching and transport benchmark](performance.md) |

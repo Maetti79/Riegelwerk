@@ -17,6 +17,7 @@ Die [README des Projekts](../README.de.md) erklärt, wie du den Referenzshop sta
 | Eine bestehende Installation umstellen | [Migrationsanleitung](upgrade.de.md) |
 | Einmalzahlungen mit Stripe einrichten | [Stripe Checkout](payments.de.md) |
 | Kunden finden und Bestellungen verwalten | [Shopverwaltung](management.de.md) |
+| Geschwindigkeit und Lastgrenzen mit Node.js, Python und PHP vergleichen | [Benchmark](benchmark.de.md) |
 | Produktdaten und eine mehrsprachige Sitemap veröffentlichen | [Shop-SEO](shop-seo.de.md) |
 | Syntax, Hostoperationen und Live-Nachrichten des Workers nachschlagen | [Worker-Referenz](reference.de.md) |
 | Browserübertragung und Serverdurchsatz vergleichen | [Messbericht zu Cache und Transport](performance.de.md) |
