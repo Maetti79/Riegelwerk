@@ -16,6 +16,11 @@ def shot(page, name):
         page.screenshot(path=str(Path(SHOTS) / (name + ".png")), full_page=True)
 
 
+def idle(page):
+    # The back office marks running work with aria-busy on <body> and ignores clicks meanwhile.
+    expect(page.locator("body")).not_to_have_attribute("aria-busy", "true", timeout=10000)
+
+
 def sign_in(page, server, email, password, next_route=""):
     page.goto(server.origin + "/en/login" + ("?next=" + next_route if next_route else ""))
     login = page.locator('[data-form="login"]')
@@ -105,16 +110,17 @@ def run():
             ship.locator('[name="tracking"]').fill("00340434161234567890")
             ship.locator("button").click()
             expect(owner.locator(".rgl-dash-history")).to_contain_text("00340434161234567890")
+            idle(owner)
             owner.locator("summary", has_text="Refund").click()
             refund = owner.locator('form[data-order-action="order.refund"]')
             refund.locator('[name="amount"]').fill("10.00")
             refund.locator("button").click()
             expect(owner.locator(".rgl-dash-detail")).to_contain_text("Refunded")
-            # The panel reloads the order lists before it confirms; clicks during that are ignored.
-            expect(owner.locator("#notice")).to_contain_text("Saved")
+            idle(owner)
             shot(owner, "order-workflow")
             owner.locator("#window [data-window-close]").click()
             expect(owner.locator("#window")).not_to_be_visible()
+            idle(owner)
             owner.locator(f'[data-admin-order="{ids[1]}"]').first.click()
             expect(owner.locator(".rgl-dash-detail .rgl-dash-receipt strong")).to_have_text(ids[1])
             owner.locator("summary", has_text="Cancel order").click()
