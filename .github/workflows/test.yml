@@ -24,6 +24,7 @@ jobs:
       - name: Check shopping, passkeys and components in Chromium
         env:
           CHROMIUM_BIN: /usr/lib/chromium/chromium-headless-shell
+          RGL_TEST_LOGS: "1"
         run: |
           python3 -m venv /tmp/rgl-browser
           /tmp/rgl-browser/bin/pip install playwright==1.56.0
