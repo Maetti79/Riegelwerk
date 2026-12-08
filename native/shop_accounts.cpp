@@ -8,7 +8,6 @@
 #include <regex>
 
 namespace rgl {
-namespace {
 std::string normalizeEmail(const Json &value) {
   if (!value.is_string())
     throw RequestError(400, "field.email");
@@ -21,12 +20,11 @@ std::string normalizeEmail(const Json &value) {
                  [](unsigned char c) { return std::tolower(c); });
   return s;
 }
-std::string fingerprint(const Vault &vault, const std::string &email) {
+std::string emailIndex(const Vault &vault, const std::string &email) {
   return vault.index("formwerk.account.email.v1", email);
 }
-std::string contactKey(const std::string &id) {
-  return "formwerk/account/" + id + "/contact/v1";
-}
+namespace {
+std::string fingerprint(const Vault &vault, const std::string &email) { return emailIndex(vault, email); }
 } // namespace
 void throttle(sqlite3 *db, const std::string &key, int limit) {
   Query(db, "DELETE FROM login_limits WHERE until<=unixepoch()").row();

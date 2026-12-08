@@ -9,7 +9,6 @@
 // A hidden "website" field catches simple bots, and each source address may
 // send 20 messages in five minutes.
 namespace rgl {
-void throttle(sqlite3 *, const std::string &, int);
 namespace {
 std::string field(const Json &in, const char *key, size_t min, size_t max, bool multiline) {
   const auto v = in.value(key, Json());

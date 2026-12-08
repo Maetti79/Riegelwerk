@@ -1,5 +1,11 @@
 export const languageNames = Object.freeze({de:"Deutsch", en:"English", fr:"Français", it:"Italiano", es:"Español"});
 export const languages = Object.freeze(Object.keys(languageNames));
+
+// A merchant text in the wanted language, else English, German or any language
+// that has one (as shopLocale::anyText on the server).
+export function anyText(value, lang) {
+  return value?.[lang] || value?.en || value?.de || Object.values(value || {}).find(Boolean) || "";
+}
 const locales = {de:"de-DE", en:"en-GB", fr:"fr-FR", it:"it-IT", es:"es-ES"};
 const currencies = new Map(), calendars = new Map();
 

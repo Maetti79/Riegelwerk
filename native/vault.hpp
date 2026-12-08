@@ -23,4 +23,8 @@ std::string randomHex(size_t bytes);
 std::string tokenHash(const std::string &);
 std::string hashPassword(const std::string &);
 bool verifyPassword(const std::string &, const std::string &);
+// Vault context of an account's encrypted contact details.
+inline std::string contactKey(const std::string &account) {
+  return "formwerk/account/" + account + "/contact/v1";
+}
 } // namespace rgl

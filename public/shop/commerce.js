@@ -1,4 +1,5 @@
 import {escapeHtml as esc} from "../collection.js";
+import {anyText} from "../../framework/i18n.mjs";
 
 const languages = ["de", "en", "fr", "it", "es"];
 const copy = {
@@ -160,7 +161,7 @@ export function recoveryPage({r,t}) {
 // A static page from the back office: title and paragraphs per language.
 export function customPage({s,lang}) {
   const page = s.commerce?.page;
-  const pick = value => value?.[lang] || value?.en || value?.de || Object.values(value || {})[0] || "";
+  const pick = value => anyText(value, lang);
   const paragraphs = String(pick(page?.body)).trim().split(/\n\s*\n/).filter(Boolean)
     .map(p => '<p>' + esc(p).replace(/\r?\n/g,"<br>") + '</p>').join("");
   return '<section class="wrap page narrow"><article class="legal">' + '<h1>' + esc(pick(page?.title)) + '</h1>' + paragraphs + '</article></section>';
