@@ -87,6 +87,15 @@ export function internalReturn(name, match, lang) {
   }
   return "account";
 }
+// Keep the receipt id when a device must be confirmed before a private page opens.
+export function passkeyReturnHint(hint, match, lang, link) {
+  if (hint === "register") return hint;
+  if (typeof hint === "string" && hint.startsWith("/")) {
+    const page = match(hint);
+    if (page?.lang === lang && page.name === "receipt") return link("receipt", page.params.id);
+  }
+  return internalReturn(hint, match, lang);
+}
 export function checkoutMode(ctx) {
   if (!ctx.native) return ctx.state.commerce?.demoCheckout === true ? "demo" : "preview";
   if (ctx.state.stripeMode === "live") return ctx.state.commerce?.checkoutEnabled === true ? "live" : "closed";

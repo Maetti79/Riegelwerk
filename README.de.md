@@ -39,6 +39,8 @@ RGL führt geprüften Projektcode mit freigegebenen Hostfunktionen und einem Aus
 
 Die [gehostete Demo](https://riegelwerk.maetti79.chatgpt.site/de) läuft auf dem **Worker-Adapter**. Mit deinem persönlichen Demogutschein kannst du eine Testbestellung aufgeben. [In der gehosteten Demo bestellen](docs/demo-shop.de.md#in-der-gehosteten-demo-bestellen)
 
+Gäste finden **Anmelden** in der Kopfzeile und im mobilen Menü. Auf der [Anmeldeseite der Demo](https://riegelwerk.maetti79.chatgpt.site/de/anmelden) führt **Passwort vergessen?** zur Wiederherstellung des ChatGPT-Kontos, mit dem du den Shop öffnest.
+
 Der vollständige Shop ohne Node.js läuft auf dem nachfolgend beschriebenen nativen Server. Dessen [API- und MCP-Aktionen](docs/actions.de.md) gehen über die lesenden MCP-Inspektorwerkzeuge der gehosteten Demo hinaus.
 
 ## Riegelwerk-Shop nativ starten

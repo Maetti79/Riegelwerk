@@ -434,9 +434,13 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
     const query = Object.fromEntries(url.searchParams);
     if (shop.keys.count && !shop.keys.verified && ["receipt","checkout","addresses","register",...(shop.role?["admin","editor","merchant"]:[])].includes(route.name)) {
       if(snapshot)return json({error:"passkeyPending"},403);
-      return new Response(null,{status:303,headers:{Location:routes.link("account",route.lang)+"?next="+route.name,"Cache-Control":"private, no-store"}});
+      const next = route.name === "receipt" ? routes.link(route.name,route.lang,route.params) : route.name;
+      const params = new URLSearchParams({next});
+      if (query.currency === "USD") params.set("currency", "USD");
+      return new Response(null,{status:303,headers:{Location:routes.link("account",route.lang)+"?"+params,"Cache-Control":"private, no-store"}});
     }
     const page = await shop.page(route,query,shopMessages);
+    if (siteSeo?.chatgptAuth === true) page.state.chatgptAuth = true;
     if(route.name==="account" && passkeyOrigin){
       page.state.passkeyOrigin=passkeyOrigin;
       if(who.id && trustedKeys)page.state.hostedKeys=shop.keys;

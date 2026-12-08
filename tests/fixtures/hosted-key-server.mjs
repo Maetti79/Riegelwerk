@@ -36,7 +36,7 @@ const server = createServer({
       ...(chunks.length ? {body:Buffer.concat(chunks)} : {})
     });
     const principal = identities.get(incoming.headers["x-fixture-account"]);
-    const result = await serveRequest(request,env,undefined,principal,{origin,index:false,offers:false});
+    const result = await serveRequest(request,env,undefined,principal,{origin,index:false,offers:false,chatgptAuth:true});
     outgoing.writeHead(result.status,{...Object.fromEntries(result.headers),"set-cookie":result.headers.getSetCookie()});
     outgoing.end(Buffer.from(await result.arrayBuffer()));
   } catch (error) {

@@ -1,6 +1,8 @@
 import {escapeHtml as esc} from "../collection.js";
 import {icon} from "../icons.js";
-import {checkoutMode, commerceText, currencySelect, internalReturn, productPrice, quoteRows, validQuote} from "./commerce.js";
+import {checkoutMode, commerceText, currencySelect, internalReturn, passkeyReturnHint, productPrice, quoteRows, validQuote} from "./commerce.js";
+
+const helpLocales = {de:"de-de", en:"en", fr:"fr-fr", it:"it-it", es:"es-es"};
 
 export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t, money, i18n, formInput, missing, currency, priceLink, matchRoute}) {
   const c = key => commerceText(lang,key);
@@ -160,7 +162,11 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
     const next = internalReturn(protectedRoute || query.next,matchRoute,lang);
     const suffix = next !== "account" ? "?next=" + next : "";
     const adminLogin = ["admin","merchant","editor"].includes(next);
-    const accountURL = esc((s.passkeyOrigin || "") + L("account") + suffix);
+    const keyNext = passkeyReturnHint(protectedRoute || query.next, matchRoute, lang, L);
+    const accountParams = new URLSearchParams();
+    if (keyNext !== "account") accountParams.set("next", keyNext);
+    if (currency === "USD") accountParams.set("currency", currency);
+    const accountURL = esc((s.passkeyOrigin || "") + L("account") + (accountParams.size ? "?" + accountParams : ""));
     const directLink = (attribute, visible) => '<a class="btn" ' + attribute + ' target="_blank" rel="noopener noreferrer" href="' +
       accountURL + '"' + (visible ? "" : " hidden") + '>' + esc(t("passkeyOpenAccount")) + '</a>';
     function keyPanel(title,mode,controls) {
@@ -220,6 +226,11 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
       const switchForm = '<a class="btn" href="' + esc(priceLink(other)) + returnQuery + '">' + esc(t(other)) + '</a>';
       const direct = r.name === "account" && s.passkeyOrigin ? directLink("data-account-direct",false) : "";
       body = '<p>' + t("authInfo") + '</p>' + actions(signin + (adminLogin ? "" : switchForm) + direct);
+    }
+    if (!context.native && s.chatgptAuth === true && ["account","login","register"].includes(r.name)) {
+      body += '<p><a class="under" target="_blank" rel="noopener noreferrer" href="https://help.openai.com/' +
+        (helpLocales[lang] || "en") + '/articles/4936828-resetting-or-changing-your-chatgpt-password">' +
+        esc(t("forgotPassword")) + '</a></p>';
     }
     const savedAddresses = r.name === "account" && signed && addressBookEnabled && !addressBookLocked ? accountAddresses() : "";
     const orders = r.name === "account" ? '<section class="account-orders"><h2>' + t("orders") + '</h2>' +

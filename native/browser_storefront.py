@@ -194,6 +194,17 @@ def run():
                 page.locator('[data-act="catalogExport"]').click()
                 expect(page.locator('[data-export-status] a')).to_be_visible(timeout=15000)
                 assert not errors,errors
+                # Expiring the session in a second tab must return a stale account page to sign-in.
+                page.goto(server.origin + "/de/konto")
+                second = context.new_page()
+                second.goto(server.origin + "/de/konto")
+                second.locator('[data-act="logout"]').click()
+                second.wait_for_url(server.origin + "/de")
+                page.locator('.account-addresses a').click()
+                expect(page.locator('[data-form="login"]')).to_be_visible()
+                expect(page).to_have_url(re.compile(r"/de/anmelden\?next="))
+                expect(page.locator("#notice")).not_to_contain_text("Verbindung unterbrochen")
+                second.close()
                 checkout_with_voucher(browser,server)
                 browser.close()
         finally:
