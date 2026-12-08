@@ -46,7 +46,9 @@ def run():
             expect(customer.locator(".account-verify")).to_be_visible()
             customer.locator('[data-act="verifyResend"]').click()
             expect(customer.locator("#notice")).to_contain_text("on its way")
-            # Signed out, in a fresh browser: the login form links to the reset page.
+            # Signed out, in a fresh browser: the login form links to the reset page. Close the first
+            # browser so its live connection does not count against the per-address connection limit.
+            customer.context.close()
             customer = browser.new_context(ignore_https_errors=True).new_page()
             customer.on("pageerror", lambda e: errors.append(str(e)))
             customer.goto(server.origin + "/en/login")
@@ -62,6 +64,7 @@ def run():
             complete.locator("button").click()
             expect(customer.locator("#notice")).to_contain_text(re.compile("invalid|expired", re.I))
             shot(customer, "reset-invalid")
+            customer.context.close()
 
             # Owner: templates, invoice text and the order workflow.
             owner = browser.new_context(ignore_https_errors=True).new_page()
@@ -107,9 +110,13 @@ def run():
             refund.locator('[name="amount"]').fill("10.00")
             refund.locator("button").click()
             expect(owner.locator(".rgl-dash-detail")).to_contain_text("Refunded")
+            # The panel reloads the order lists before it confirms; clicks during that are ignored.
+            expect(owner.locator("#notice")).to_contain_text("Saved")
             shot(owner, "order-workflow")
-            owner.keyboard.press("Escape")
+            owner.locator("#window [data-window-close]").click()
+            expect(owner.locator("#window")).not_to_be_visible()
             owner.locator(f'[data-admin-order="{ids[1]}"]').first.click()
+            expect(owner.locator(".rgl-dash-detail .rgl-dash-receipt strong")).to_have_text(ids[1])
             owner.locator("summary", has_text="Cancel order").click()
             owner.locator('form[data-order-action="order.cancel"] button').click()
             expect(owner.locator(".rgl-dash-history")).to_contain_text("Canceled")
