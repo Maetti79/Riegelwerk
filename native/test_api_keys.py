@@ -10,6 +10,20 @@ from test_storefront import Client, Server
 OWNER = {**CREDS, "email": "owner@example.test"}
 
 
+class Manifest(unittest.TestCase):
+    def test_every_admin_action_declares_a_scope(self):
+        import json
+        from test_storefront import ROOT
+        operations = json.loads((ROOT / "shop/operations.json").read_text())
+        scopes = {"shop:read", "catalog:write", "orders:write", "payments:write", "settings:write"}
+        for name, op in operations.items():
+            with self.subTest(action=name):
+                if op["access"] == "admin" and not name.startswith("apikey."):
+                    self.assertIn(op.get("scope"), scopes)
+                else:
+                    self.assertNotIn("scope", op)
+
+
 class Bearer(Client):
     """A client that authenticates with an Authorization header and keeps no cookies."""
 
