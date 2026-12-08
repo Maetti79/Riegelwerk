@@ -42,6 +42,7 @@ jobs:
           npm run build
           /tmp/rgl-browser/bin/python tests/browser_hosted_keys.py
           /tmp/rgl-browser/bin/python tests/browser_hosted_checkout.py
+          /tmp/rgl-browser/bin/python tests/browser_shop_accounts.py
       - uses: actions/upload-artifact@v4
         with:
           name: riegelwerk-linux-x86_64

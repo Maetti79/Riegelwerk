@@ -54,7 +54,7 @@ function message(e) {
     image: "errImage",
     login: "errLogin",
     mailUnavailable:"mailUnavailable",mailUnverified:"mailUnverified",passkeyFailed:"securityFailure",passkeyPending:"securityFailure",passkeyUnavailable:"featureUnavailable",mediaFormat:"mediaFormat",recordingLimit:"recordingLimit",
-    credentials:"badCredentials",accountExists:"accountExists",busy:"tryLater",
+    credentials:"badCredentials",recoveryInvalid:"recoveryInvalid",accountExists:"accountExists",busy:"tryLater",
     adminOnly: "noAccess",
     emptyCart: "errEmpty",
     cartChanged: "errCart",
@@ -179,6 +179,53 @@ function mountAccountKeys() {
     void passkeyModule().then(({mountPasskeyControls}) => mountPasskeyControls(root, ui.t)).catch(failure);
   }
 }
+function mountShopReset() {
+  const page = root.querySelector("[data-shop-reset]");
+  if (!page) return;
+  const hasToken = location.hash.length > 1;
+  page.querySelector("[data-reset-options]").hidden = hasToken;
+  page.querySelector('[data-form="shopResetToken"]').hidden = !hasToken;
+}
+function showRecoveryBackup(code, destination, title) {
+  const box = document.createElement("dialog");
+  box.className = "window recovery-backup";
+  box.setAttribute("aria-labelledby","recovery-title");
+  box.innerHTML = ui.recoveryBackup(title);
+  const field = box.querySelector("input");
+  field.value = code;
+  const dispose = () => {
+    field.value = "";
+    box.close();
+    box.remove();
+    removeEventListener("pagehide",dispose);
+  };
+  box.addEventListener("cancel", event => event.preventDefault());
+  box.querySelector("[data-code-saved]").addEventListener("click", () => {
+    dispose();
+    location.assign(destination);
+  }, {once:true});
+  addEventListener("pagehide",dispose,{once:true});
+  document.body.append(box);
+  box.showModal();
+  field.select();
+}
+function shopAuthURL(name, requireKey = false) {
+  const hint = passkeyReturnHint(ctx.query.next || returnRoute(),routing.match,ctx.route.lang,ui.L);
+  const target = name || (requireKey ? "account" : hint);
+  const path = target.startsWith("/") ? target : ui.L(target);
+  const params = new URLSearchParams();
+  if ((requireKey || name === "login") && hint !== "account") params.set("next",hint);
+  if (ui.currency === "USD") params.set("currency","USD");
+  return path + (params.size ? "?" + params : "");
+}
+async function postAccountAction(name, input) {
+  const res = await fetch("/api/v1/actions/" + name,{
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(input), cache:"no-store"
+  });
+  const reply = await res.json();
+  if (!res.ok) throw Object.assign(Error(reply.error),{reference:reply.reference});
+  return reply.value;
+}
 function render() {
   closeShopTour?.();
   unmountDemo();
@@ -189,6 +236,7 @@ function render() {
   variables(ctx.state.design);
   root.innerHTML = ui.header() + '<main id="main" tabindex="-1">' + ui.content() + '</main>' + ui.footer();
   installUI();
+  mountShopReset();
   mountAccountKeys();
   mountDemo();
   void mountAdmin();
@@ -706,13 +754,59 @@ document.addEventListener("submit", e => {
       const {passkeyClient} = await passkeyModule();
       await passkeyClient().enroll(v.password);f.reset();notify(ui.t("saved"));return;
     }
-    if(ctx.native && (mode==="signup" || mode==="login")){
-      const res=await fetch("/api/v1/actions/"+(mode==="signup"?"account.register":"account.login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(v)});
-      if (!res.ok) {
-        const err = await res.json();
-        throw Object.assign(Error(err.error),{reference:err.reference});
+    const shopAuth = !ctx.native && ctx.state.shopAuth === true;
+    if (shopAuth && mode === "shopRecoveryRotate") {
+      const result = await postAccountAction("account.recovery.rotate",{password:v.password});
+      if (typeof result?.recoveryCode !== "string" || !result.recoveryCode) throw Error("internal");
+      f.reset();
+      showRecoveryBackup(result.recoveryCode,shopAuthURL("account"),"recoveryCode");
+      return;
+    }
+    if (shopAuth && mode === "shopResetMail") {
+      await postAccountAction("password.reset.request",{email:v.email,lang:ctx.route.lang});
+      const sent = document.createElement("p");
+      sent.setAttribute("role","status");
+      sent.textContent = ui.t("resetSent");
+      f.replaceWith(sent);
+      return;
+    }
+    if (shopAuth && (mode === "shopResetCode" || mode === "shopResetToken")) {
+      const proof = mode === "shopResetCode" ? {email:v.email,recoveryCode:v.recoveryCode.trim()} : {token:location.hash.slice(1)};
+      let result;
+      try {
+        result = await postAccountAction("password.reset.complete",{...proof,password:v.password});
+      } catch (error) {
+        if (error.message === "credentials") error.message = "recoveryInvalid";
+        throw error;
       }
-      const result = (await res.json()).value;
+      f.reset();
+      history.replaceState(history.state,"",location.pathname + location.search);
+      const destination = shopAuthURL("login");
+      const canShowNotice = rememberSession("rgl-password-changed","1");
+      if (typeof result?.recoveryCode === "string" && result.recoveryCode) {
+        showRecoveryBackup(result.recoveryCode,destination,"passwordChanged");
+      } else if (canShowNotice) location.replace(destination);
+      else {
+        const status = document.createElement("p");
+        status.setAttribute("role","status");
+        status.textContent = ui.t("resetDone");
+        const login = Object.assign(document.createElement("a"),{className:"btn primary",href:destination,target:"_self",textContent:ui.t("login")});
+        root.querySelector("[data-shop-reset] .account-panel").replaceChildren(status,login);
+      }
+      return;
+    }
+    if ((ctx.native || shopAuth) && (mode === "signup" || mode === "login")) {
+      const result = await postAccountAction(mode === "signup" ? "account.register" : "account.login",v);
+      if (shopAuth) {
+        if (result?.signed !== true) throw Error("internal");
+        const destination = shopAuthURL(null,Boolean(result.keyRequired || result.ownerSetup));
+        f.reset();
+        if (mode === "signup") {
+          if (typeof result.recoveryCode !== "string" || !result.recoveryCode) throw Error("internal");
+          showRecoveryBackup(result.recoveryCode,destination,"recoveryTitle");
+        } else location.assign(destination);
+        return;
+      }
       if (result.requiresPasskey) {
         passkeyTicket = result.ticket;
         const next = returnRoute();
@@ -800,11 +894,17 @@ addEventListener("popstate", () => navigate(location.href, false));
 syncLocation();
 if (ctx.native) render();
 else {
+  mountShopReset();
   mountAccountKeys();
   mountDemo();
   void mountAdmin();
   installConsent(ctx.route.lang);
   void mountCheckout();
+}
+addEventListener("hashchange",mountShopReset);
+if (ctx.state.shopAuth === true && ctx.route.name === "login" && sessionValue("rgl-password-changed")) {
+  rememberSession("rgl-password-changed","");
+  notify(ui.t("resetDone"));
 }
 wire.watch(ctx.state.revision);
 variables(ctx.state.design);
