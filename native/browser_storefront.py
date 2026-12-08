@@ -90,9 +90,15 @@ def checkout_with_voucher(browser, server):
     page.wait_for_url('**/fr/commande/*')
     expect(page.locator('main .total b').last).to_contain_text('0,00')
     expect(page.locator('[data-pay-order]')).to_have_count(0)
-    with page.expect_download() as downloaded:
-        page.locator('main a[download]').click()
-    pdf=downloaded.value.path()
+    # Chromium's download manager sometimes cancels HTTPS downloads from the self-signed
+    # test certificate when it opens a new connection. Fetch the linked PDF in the same
+    # browser context instead, with the customer's cookies.
+    link = page.locator('main a[download]')
+    expect(link).to_have_attribute('href', re.compile(r'^/api/invoices/RGL-[0-9a-f]+\.pdf$'))
+    response = page.request.get(server.origin + link.get_attribute('href'))
+    assert response.ok and response.headers['content-type'] == 'application/pdf', response.status
+    pdf = Path(tempfile.mkdtemp()) / 'invoice.pdf'
+    pdf.write_bytes(response.body())
     assert pdf.read_bytes().startswith(b'%PDF')
     invoice_text=subprocess.check_output(['pdftotext','-layout',pdf,'-']).decode()
     for part in ('Facture',invoice['street'],'USD'):
