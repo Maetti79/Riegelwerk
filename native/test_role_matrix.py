@@ -21,12 +21,13 @@ ACCESS = {
                 password.reset.complete""".split(),
     "customer": """profile.save order.place order.pay payment.status invoice.get invoice.email
                    recording.start recording.append recording.finish recording.list recording.delete
-                   passkey.enroll profile.addresses demo.voucher downloads.list account.verify.resend""".split(),
+                   passkey.enroll profile.addresses demo.voucher downloads.list account.verify.resend account.confirm""".split(),
     "admin": """admin.overview product.save design.save order.status catalog.export media.upload
                 admin.dashboard admin.customers admin.order admin.customer admin.products merchant.settings
                 merchant.save voucher.issue voucher.disable file.start file.append file.finish file.list contact.list contact.update
                 mail.templates mail.template.save mail.preview mail.outbox mail.retry invoice.template.save
-                invoice.preview order.ship order.return order.refund order.cancel""".split(),
+                invoice.preview order.ship order.return order.refund order.cancel apikey.list apikey.create
+                apikey.revoke""".split(),
     "owner-or-admin": ["task.get"],
 }
 POLICY = {name: access for access, names in ACCESS.items() for name in names}
@@ -136,6 +137,7 @@ class RoleMatrix(unittest.TestCase):
         for step in ("ship", "refund", "cancel"):
             self.ok("admin", "basket.set", {"id": "ripple", "qty": 1})
             self.flow[step] = self.ok("admin", "order.place", {**order(), "currency": "EUR", "key": key()})["id"]
+        self.api_key = self.ok("admin", "apikey.create", {"name": "Matrix", "scopes": ["shop:read"]})["id"]
 
     def ok(self, role, name, args=None, transport="api"):
         status, value = invoke(transport, self.clients[role], name, args or {})
@@ -189,6 +191,9 @@ class RoleMatrix(unittest.TestCase):
             "order.return": {"id": self.flow["ship"], "restock": True},
             "order.refund": {"id": self.flow["refund"], "amount": 100},
             "order.cancel": {"id": self.flow["cancel"], "reason": "Matrix"},
+            "account.confirm": {"password": PASSWORD},
+            "apikey.list": {}, "apikey.create": {"name": "Matrix " + role, "scopes": ["orders:write"], "days": 7},
+            "apikey.revoke": {"id": self.api_key},
         }
 
     def matrix(self, transport):

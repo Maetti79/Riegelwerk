@@ -117,3 +117,28 @@ Die Umsatzzahlen ziehen Erstattungen ab. Stornierte und zurückgesendete Bestell
 | `order.cancel` | Admin | `id`, optional `reason`, `refund` (Standard `true`) | `{"status": "canceled"}` plus Erstattung |
 
 Links in Nachrichten verwenden `publicOrigin` aus der privaten Konfiguration. Setze dort die öffentliche HTTPS-Adresse des Shops.
+
+## API-Schlüssel für Agenten und Skripte
+
+Unter **API-Schlüssel** erstellst du Schlüssel für KI-Agenten, MCP-Clients und Skripte. Ein Schlüssel handelt für die Administratorin oder den Administrator, die ihn erstellt haben, aber nur innerhalb seiner **Bereiche (Scopes)**. Er kann sich nie anmelden, kein Passwort bestätigen, keine Schlüssel oder Konten verwalten und nicht als Kunde handeln. Sende ihn als `Authorization: Bearer rgl_…` an `/api/v1/actions/<Aktion>` oder `/mcp`; aus einem Cookie wird er nie angenommen.
+
+| Bereich | Erlaubt |
+| --- | --- |
+| `shop:read` | Berichte, Bestellungen, Kunden, Einstellungen, Vorlagen, Postausgang, Katalogexport |
+| `catalog:write` | Produkte, Bilder, digitale Dateien |
+| `orders:write` | Bestellstatus, Versand, Rücksendungen, Kontaktnachrichten |
+| `payments:write` | Erstattungen, Stornierungen, Gutscheine |
+| `settings:write` | Händlerangaben, Layout, Mail- und Rechnungsvorlagen, Mails erneut senden |
+
+Jede Admin-Aktion nennt ihren Bereich in `shop/operations.json`, und die Aktionsliste (`GET /api/v1/actions`, MCP `tools/list`) zeigt ihn an. So sieht ein Agent, welchen Schlüssel er braucht. Das Geheimnis wird einmal angezeigt; die Datenbank speichert nur einen HMAC. Schlüssel laufen nach 1 bis 365 Tagen ab (Standard 90), lassen sich sofort widerrufen, funktionieren nicht mehr, wenn ihr Ersteller keine Adminrechte mehr hat, und erlauben etwa 300 Aufrufe pro Minute. Jeder Aufruf wird mit Aktion und Ergebnis protokolliert (die neuesten 10.000 pro Schlüssel). Höchstens 20 Schlüssel sind aktiv.
+
+**Passwortbestätigung.** Erstattungen, Stornierungen, Gutscheine ausgeben, Händlerangaben speichern sowie Schlüssel erstellen oder widerrufen verlangen einen Passwort- oder Passkey-Nachweis aus den letzten zehn Minuten. Die Anmeldung zählt; danach fragt die Verwaltung nach dem Passwort und wiederholt die Aktion. Ein Schlüssel mit `payments:write` oder `settings:write` braucht kein Passwort: Der Bereich ist die Berechtigung.
+
+| Aktion | Zugriff | Eingabe | Ergebnis |
+| --- | --- | --- | --- |
+| `account.confirm` | Kunde (Sitzung) | `password` | `{"confirmed": true, "seconds": 600}` |
+| `apikey.list` | Admin (Sitzung) | – | Schlüssel mit Name, Bereichen, Ablauf, letzter Nutzung, Aufrufzahl |
+| `apikey.create` | Admin (Sitzung, bestätigt) | `name`, `scopes`, optional `days` | `id` und der `token`, einmalig angezeigt |
+| `apikey.revoke` | Admin (Sitzung, bestätigt) | `id` | `true` |
+
+Fehler: `scope` (dem Schlüssel fehlt der Bereich), `stepUp` (erst Passwort bestätigen), `keyLimit` (20 aktive Schlüssel).

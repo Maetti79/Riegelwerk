@@ -90,35 +90,40 @@
     "handler": "admin",
     "access": "admin",
     "kind": "query",
-    "description": "Read products and orders for administration."
+    "description": "Read products and orders for administration.",
+    "scope": "shop:read"
   },
   "product.save": {
     "handler": "product",
     "access": "admin",
     "kind": "action",
     "description": "Save a catalog product.",
-    "form": "product"
+    "form": "product",
+    "scope": "catalog:write"
   },
   "design.save": {
     "handler": "design",
     "access": "admin",
     "kind": "action",
     "description": "Save the storefront design.",
-    "form": "design"
+    "form": "design",
+    "scope": "settings:write"
   },
   "order.status": {
     "handler": "orderStatus",
     "access": "admin",
     "kind": "action",
     "description": "Set the processing status of an order.",
-    "form": "orderStatus"
+    "form": "orderStatus",
+    "scope": "orders:write"
   },
   "catalog.export": {
     "handler": "exportCatalog",
     "access": "admin",
     "kind": "task",
     "description": "Queue a catalog ZIP export and return its task ID.",
-    "form": "exportCatalog"
+    "form": "exportCatalog",
+    "scope": "shop:read"
   },
   "task.get": {
     "handler": "jobStatus",
@@ -132,7 +137,8 @@
     "access": "admin",
     "kind": "action",
     "description": "Store a base64-encoded PNG, JPEG or WebP image.",
-    "form": "upload"
+    "form": "upload",
+    "scope": "catalog:write"
   },
   "invoice.get": {
     "handler": "invoice.get",
@@ -321,7 +327,8 @@
           ]
         }
       }
-    }
+    },
+    "scope": "shop:read"
   },
   "admin.customers": {
     "handler": "customers",
@@ -341,7 +348,8 @@
           "maximum": 1000000
         }
       }
-    }
+    },
+    "scope": "shop:read"
   },
   "admin.order": {
     "handler": "orderDetail",
@@ -360,7 +368,8 @@
       "required": [
         "id"
       ]
-    }
+    },
+    "scope": "shop:read"
   },
   "admin.customer": {
     "handler": "customerDetail",
@@ -379,7 +388,8 @@
       "required": [
         "id"
       ]
-    }
+    },
+    "scope": "shop:read"
   },
   "admin.products": {
     "handler": "adminProducts",
@@ -399,7 +409,8 @@
           "maximum": 1000000
         }
       }
-    }
+    },
+    "scope": "shop:read"
   },
   "commerce.currency": {
     "handler": "setCurrency",
@@ -543,7 +554,8 @@
       "properties": {},
       "required": [],
       "additionalProperties": false
-    }
+    },
+    "scope": "shop:read"
   },
   "merchant.save": {
     "handler": "merchantSave",
@@ -628,7 +640,9 @@
         "legal"
       ],
       "additionalProperties": false
-    }
+    },
+    "scope": "settings:write",
+    "stepUp": true
   },
   "voucher.issue": {
     "handler": "issueVoucher",
@@ -661,7 +675,9 @@
         "key"
       ],
       "additionalProperties": false
-    }
+    },
+    "scope": "payments:write",
+    "stepUp": true
   },
   "voucher.disable": {
     "handler": "disableVoucher",
@@ -680,7 +696,8 @@
         "id"
       ],
       "additionalProperties": false
-    }
+    },
+    "scope": "payments:write"
   },
   "demo.voucher": {
     "handler": "demoVoucher",
@@ -726,7 +743,8 @@
         "name",
         "size"
       ]
-    }
+    },
+    "scope": "catalog:write"
   },
   "file.append": {
     "handler": "file.append",
@@ -754,7 +772,8 @@
         "seq",
         "data"
       ]
-    }
+    },
+    "scope": "catalog:write"
   },
   "file.finish": {
     "handler": "file.finish",
@@ -772,13 +791,15 @@
       "required": [
         "id"
       ]
-    }
+    },
+    "scope": "catalog:write"
   },
   "file.list": {
     "handler": "file.list",
     "access": "admin",
     "kind": "query",
-    "description": "List uploaded files for digital products."
+    "description": "List uploaded files for digital products.",
+    "scope": "shop:read"
   },
   "downloads.list": {
     "handler": "downloads.list",
@@ -835,7 +856,8 @@
           ]
         }
       }
-    }
+    },
+    "scope": "shop:read"
   },
   "contact.update": {
     "handler": "contact.update",
@@ -861,7 +883,8 @@
         "id",
         "state"
       ]
-    }
+    },
+    "scope": "orders:write"
   },
   "account.verify": {
     "handler": "account.verify",
@@ -959,7 +982,8 @@
       "type": "object",
       "properties": {},
       "required": []
-    }
+    },
+    "scope": "shop:read"
   },
   "mail.template.save": {
     "handler": "mail.template.save",
@@ -1007,7 +1031,8 @@
         "subject",
         "body"
       ]
-    }
+    },
+    "scope": "settings:write"
   },
   "mail.preview": {
     "handler": "mail.preview",
@@ -1051,7 +1076,8 @@
         "type",
         "lang"
       ]
-    }
+    },
+    "scope": "shop:read"
   },
   "mail.outbox": {
     "handler": "mail.outbox",
@@ -1073,7 +1099,8 @@
         }
       },
       "required": []
-    }
+    },
+    "scope": "shop:read"
   },
   "mail.retry": {
     "handler": "mail.retry",
@@ -1090,7 +1117,8 @@
       "required": [
         "id"
       ]
-    }
+    },
+    "scope": "settings:write"
   },
   "invoice.template.save": {
     "handler": "invoice.template.save",
@@ -1126,7 +1154,8 @@
       "required": [
         "lang"
       ]
-    }
+    },
+    "scope": "settings:write"
   },
   "invoice.preview": {
     "handler": "invoice.preview",
@@ -1159,7 +1188,8 @@
       "required": [
         "lang"
       ]
-    }
+    },
+    "scope": "shop:read"
   },
   "order.cancel": {
     "handler": "order.cancel",
@@ -1183,7 +1213,9 @@
       "required": [
         "id"
       ]
-    }
+    },
+    "scope": "payments:write",
+    "stepUp": true
   },
   "order.ship": {
     "handler": "order.ship",
@@ -1211,7 +1243,8 @@
       "required": [
         "id"
       ]
-    }
+    },
+    "scope": "orders:write"
   },
   "order.return": {
     "handler": "order.return",
@@ -1238,7 +1271,8 @@
       "required": [
         "id"
       ]
-    }
+    },
+    "scope": "orders:write"
   },
   "order.refund": {
     "handler": "order.refund",
@@ -1264,6 +1298,93 @@
         "id",
         "amount"
       ]
+    },
+    "scope": "payments:write",
+    "stepUp": true
+  },
+  "account.confirm": {
+    "handler": "account.confirm",
+    "access": "customer",
+    "kind": "action",
+    "description": "Confirm the password of the signed-in account. Sensitive back-office actions need a confirmation from the last 10 minutes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "password"
+      ]
     }
+  },
+  "apikey.list": {
+    "handler": "apikey.list",
+    "access": "admin",
+    "kind": "action",
+    "description": "List the operator API keys with name, scopes, expiry and last use. Never returns the secret.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  "apikey.create": {
+    "handler": "apikey.create",
+    "access": "admin",
+    "kind": "action",
+    "description": "Create an operator API key for HTTP and MCP with a name, scopes and a lifetime of 1 to 365 days. Returns the secret once.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "shop:read",
+              "catalog:write",
+              "orders:write",
+              "payments:write",
+              "settings:write"
+            ]
+          },
+          "minItems": 1
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        }
+      },
+      "required": [
+        "name",
+        "scopes"
+      ]
+    },
+    "stepUp": true
+  },
+  "apikey.revoke": {
+    "handler": "apikey.revoke",
+    "access": "admin",
+    "kind": "action",
+    "description": "Revoke an operator API key immediately.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "stepUp": true
   }
 }

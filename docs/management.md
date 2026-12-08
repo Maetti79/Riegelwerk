@@ -121,3 +121,28 @@ The revenue figures subtract refunds. Canceled and returned orders change only t
 | `order.cancel` | Admin | `id`, optional `reason`, `refund` (default `true`) | `{"status": "canceled"}` plus the refund |
 
 Links in messages use `publicOrigin` from the private configuration. Set it to the shop's public HTTPS address.
+
+## API keys for agents and scripts
+
+Under **API keys** you create keys for AI agents, MCP clients and scripts. A key acts for the administrator who created it, but only within its **scopes**, and it can never sign in, confirm a password, manage keys or accounts, or act as a customer. Send it as `Authorization: Bearer rgl_…` to `/api/v1/actions/<action>` or `/mcp`; browsers never accept it from a cookie.
+
+| Scope | Allows |
+| --- | --- |
+| `shop:read` | Reports, orders, customers, settings, templates, outbox, catalog export |
+| `catalog:write` | Products, images, digital files |
+| `orders:write` | Order status, shipping, returns, contact messages |
+| `payments:write` | Refunds, cancellations, vouchers |
+| `settings:write` | Merchant details, layout, email and invoice templates, resending mail |
+
+Each admin action declares its scope in `shop/operations.json`, and the action list (`GET /api/v1/actions`, MCP `tools/list`) shows it, so an agent can see which key it needs. The secret is shown once; the database keeps only an HMAC. Keys expire after 1 to 365 days (default 90), can be revoked at once, stop working when their creator loses admin rights, and allow about 300 calls a minute. Every call is recorded with action and result (newest 10,000 per key). At most 20 keys are active.
+
+**Password confirmation.** Refunds, cancellations, issuing vouchers, saving merchant details and creating or revoking keys need a password or passkey proof from the last ten minutes. Signing in counts; later the back office asks for the password and then repeats the action. A key with `payments:write` or `settings:write` needs no password: the scope is the permission.
+
+| Action | Access | Input | Result |
+| --- | --- | --- | --- |
+| `account.confirm` | Customer (session) | `password` | `{"confirmed": true, "seconds": 600}` |
+| `apikey.list` | Admin (session) | – | Keys with name, scopes, expiry, last use, call count |
+| `apikey.create` | Admin (session, confirmed) | `name`, `scopes`, optional `days` | `id` and the `token`, shown once |
+| `apikey.revoke` | Admin (session, confirmed) | `id` | `true` |
+
+Errors: `scope` (the key lacks the scope), `stepUp` (confirm the password first), `keyLimit` (20 active keys).

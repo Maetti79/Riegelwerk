@@ -3,6 +3,7 @@
 #include "admin_reports.hpp"
 #include "seo.hpp"
 #include "stripe.hpp"
+#include <set>
 
 namespace rgl {
 bool mcpVersion(const std::string &);
@@ -13,6 +14,11 @@ Json orderProgress(sqlite3 *, const Vault &, const std::string &order);
 struct CustomerSession {
   std::string token, owner, user, email, name;
   bool admin = false, fresh = false;
+  // A password or passkey proof in the last ten minutes (sessions only).
+  bool confirmed = false;
+  // Set for operator API keys: the key id and its scopes.
+  std::string apiKey;
+  std::set<std::string> scopes;
 };
 class Storefront {
   App &app;
@@ -67,6 +73,15 @@ public:
   Json invoiceAction(const CustomerSession &, const std::string &, const Json &,
                      const std::string &peer);
   Json deliverInvoice(const std::string &);
+  // Operator API keys and password confirmation (apikeys.cpp, shop_accounts.cpp).
+  void initApiKeys();
+  CustomerSession apiKeySession(const std::string &token) const;
+  void auditKey(const CustomerSession &, const std::string &action, int status) const;
+  Json apiKeyAction(const CustomerSession &, const std::string &, const Json &);
+  Json confirmPassword(const CustomerSession &, const Json &, const std::string &peer);
+  Reply performAction(const CustomerSession &, const std::string &name,
+                      const Json &input, bool secure, const std::string &peer,
+                      const std::string *upload);
   // Transactional mail, account recovery and the order workflow (workflow.cpp).
   void initWorkflow();
   // Sends the next due message of the outbox. False when nothing was due.

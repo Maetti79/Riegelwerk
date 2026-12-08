@@ -70,7 +70,8 @@ The severe web flaws of 2025/2026 follow three patterns. For each:
 - **Payment fraud:** prices only from the server in cents; Stripe webhooks with HMAC-SHA256, a five-minute window, and checks of amount, currency, session and attempt id. Refunds with an idempotency key, never paid twice. Cancelling expires open Checkout Sessions.
 - **Brute force and enumeration:** failed sign-ins counted per source (10) and per account (200); sign-in checks a dummy hash for unknown addresses; reset answers the same for unknown addresses; contact form and guest sessions are throttled.
 - **Mail abuse:** order emails only to confirmed mailboxes. Registering someone else's address does not let you send them shop mail.
-- **Permissions:** the role matrix runs every action as guest, customer and admin over HTTP, MCP and storefront ([`native/test_role_matrix.py`](../native/test_role_matrix.py), 207 cases per transport).
+- **Confirmation and API keys:** refunds, cancellations, vouchers, merchant details and key management need a password or passkey proof from the last 10 minutes in a session. Automation uses API keys with scopes, expiry, revocation, a rate limit and an audit log instead of session tokens ([API keys](management.md#api-keys-for-agents-and-scripts)).
+- **Permissions:** the role matrix runs every action as guest, customer and admin over HTTP, MCP and storefront ([`native/test_role_matrix.py`](../native/test_role_matrix.py), 219 cases per transport).
 
 ## Error handling
 
@@ -93,7 +94,6 @@ The severe web flaws of 2025/2026 follow three patterns. For each:
 
 | Priority | Item | Recommendation |
 | --- | --- | --- |
-| High | Admin sessions last 7 days without re-authentication | Step-up (password or passkey) for refunds, cancellations and merchant settings; shorter admin sessions |
 | Medium | No seccomp filter | Add `SystemCallFilter=@system-service`, `SystemCallArchitectures=native`, `RestrictNamespaces=yes`, `ProtectKernelLogs`, `ProtectClock`, `RestrictRealtime` to the unit and test image conversion and FFmpeg |
 | Medium | Landlock is optional | Enable it by default in the package; warn at start-up when the kernel lacks it |
 | Medium | Keys live on the same host as the data | Put the key directory on a separate volume or in an HSM/TPM; back up data and keys separately |

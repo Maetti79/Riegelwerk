@@ -1015,3 +1015,8 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 
 /* A notice inside the page flow (the .notice class is the floating toast) */
 .rgl-inline-note { padding: .8rem 1rem; border: 1px solid var(--line, #ddd); border-radius: var(--radius, 8px); background: var(--surface, #f6f6f4); }
+
+/* Password confirmation before sensitive back-office actions */
+.rgl-stepup { max-width: min(28rem, 92vw); border: 1px solid var(--line, #ddd); border-radius: var(--radius, 8px); padding: 1.4rem; background: var(--paper, #fff); color: var(--ink, #121212); }
+.rgl-stepup::backdrop { background: rgb(0 0 0 / .45); }
+.rgl-key-secret { word-break: break-all; user-select: all; }

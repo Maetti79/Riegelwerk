@@ -70,7 +70,8 @@ Die schweren Weblücken 2025/2026 folgen drei Mustern. Für jedes gilt:
 - **Zahlungsbetrug:** Preise nur vom Server in Cent; Stripe-Webhooks mit HMAC-SHA256, 5-Minuten-Fenster, Abgleich von Betrag, Währung, Sitzung und Versuchs-ID. Erstattungen mit Idempotenzschlüssel, nie doppelt. Stornieren beendet offene Checkout-Sitzungen.
 - **Brute Force und Enumeration:** Fehlversuche pro Quelle (10) und pro Konto (200) gezählt; Login gegen Dummy-Hash bei unbekannter Adresse; Reset antwortet gleich für unbekannte Adressen; Kontaktformular und Gastsitzungen gedrosselt.
 - **Mail-Missbrauch:** Bestellmails nur an bestätigte Postfächer. Wer eine fremde Adresse registriert, kann ihr keine Shop-Mails schicken.
-- **Rechte:** Rollenmatrix prüft jede der Aktionen mit Gast, Kunde und Admin über HTTP, MCP und Storefront ([`native/test_role_matrix.py`](../native/test_role_matrix.py), 207 Fälle pro Transport).
+- **Bestätigung und API-Schlüssel:** Erstatten, Stornieren, Gutscheine, Händlerangaben und Schlüsselverwaltung verlangen in einer Sitzung einen Passwort- oder Passkey-Nachweis der letzten 10 Minuten. Automatisierung nutzt API-Schlüssel mit Bereichen, Ablauf, Widerruf, Ratenlimit und Audit-Log statt Sitzungs-Tokens ([API-Schlüssel](management.de.md#api-schlüssel-für-agenten-und-skripte)).
+- **Rechte:** Rollenmatrix prüft jede der Aktionen mit Gast, Kunde und Admin über HTTP, MCP und Storefront ([`native/test_role_matrix.py`](../native/test_role_matrix.py), 219 Fälle pro Transport).
 
 ## Fehlerbehandlung
 
@@ -93,7 +94,6 @@ Die schweren Weblücken 2025/2026 folgen drei Mustern. Für jedes gilt:
 
 | Priorität | Punkt | Empfehlung |
 | --- | --- | --- |
-| Hoch | Admin-Sitzungen gelten 7 Tage ohne erneute Bestätigung | Step-up (Passwort oder Passkey) für Erstattung, Stornierung, Händlereinstellungen; kürzere Admin-Sitzungen |
 | Mittel | Kein seccomp-Filter | In der systemd-Unit `SystemCallFilter=@system-service`, `SystemCallArchitectures=native`, `RestrictNamespaces=yes`, `ProtectKernelLogs`, `ProtectClock`, `RestrictRealtime` ergänzen und mit Bildkonvertierung und FFmpeg testen |
 | Mittel | Landlock ist optional | Im Paket standardmäßig aktivieren; beim Start warnen, wenn der Kernel es nicht kann |
 | Mittel | Schlüssel liegen auf demselben Host wie die Daten | Schlüsselverzeichnis auf ein getrenntes Volume oder in ein HSM/TPM; Backups von Daten und Schlüsseln getrennt aufbewahren |

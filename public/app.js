@@ -41,7 +41,7 @@ function message(e) {
   if (["shippingCountry","countryUnavailable"].includes(code)) return commerceText(ctx.route.lang,"checkoutCountry");
   if (code==="checkoutClosed" || code==="merchantIncomplete") return commerceText(ctx.route.lang,"setup");
   if (code==="quoteChanged") return commerceText(ctx.route.lang,"quoteChanged");
-  if (["tokenInvalid","orderState","nothingToRefund","outOfStock"].includes(code)) return commerceText(ctx.route.lang,code);
+  if (["tokenInvalid","orderState","nothingToRefund","outOfStock","scope","keyLimit","stepUp","stepUpCanceled"].includes(code)) return commerceText(ctx.route.lang,code);
   if (["passkeyDirect","passkeyHttps","passkeyPolicy","passkeyUnsupported","passkeyIncomplete","passkeyDuplicate"].includes(code)) return ui.t(code);
   if (code.startsWith("field.")) {
     const key = code.slice(6);
@@ -230,8 +230,61 @@ async function accountCall(name, input) {
   if (!res.ok) throw Object.assign(Error(body.error || "network"), {reference:body.reference});
   return body.value;
 }
-async function call(name, input) {
-  const response = await wire.call(ctx.native ? (ctx.actionNames[name] || name) : name, input);
+// Sensitive back-office actions need a password confirmation from the last ten
+// minutes. The server answers "stepUp"; ask once, confirm over HTTP and retry.
+function confirmPassword() {
+  return new Promise((resolve, reject) => {
+    const box = document.createElement("dialog");
+    box.className = "rgl-stepup";
+    const form = document.createElement("form");
+    form.method = "dialog";
+    form.className = "stack";
+    const title = Object.assign(document.createElement("h2"), {textContent: ui.t("stepUpTitle")});
+    const text = Object.assign(document.createElement("p"), {textContent: ui.t("stepUpText")});
+    const label = Object.assign(document.createElement("label"), {className: "field"});
+    const input = Object.assign(document.createElement("input"), {name: "password", type: "password", required: true, autocomplete: "current-password"});
+    label.append(Object.assign(document.createElement("span"), {textContent: ui.t("password")}), input);
+    const error = Object.assign(document.createElement("p"), {className: "inline-error", hidden: true});
+    error.setAttribute("role", "alert");
+    const actions = Object.assign(document.createElement("div"), {className: "kit-actions"});
+    const ok = Object.assign(document.createElement("button"), {className: "btn primary", value: "ok", textContent: ui.t("stepUpConfirm")});
+    const cancel = Object.assign(document.createElement("button"), {className: "btn", value: "cancel", textContent: ui.t("cancel"), formNoValidate: true});
+    actions.append(ok, cancel);
+    form.append(title, text, label, error, actions);
+    box.append(form);
+    let confirmed = false;
+    form.addEventListener("submit", async event => {
+      if (event.submitter === cancel) return;
+      event.preventDefault();
+      ok.disabled = true;
+      try {
+        await accountCall("account.confirm", {password: input.value});
+        confirmed = true;
+        box.close();
+      } catch (err) {
+        error.textContent = message(err);
+        error.hidden = false;
+        input.select();
+      } finally { ok.disabled = false; }
+    });
+    box.addEventListener("close", () => {
+      box.remove();
+      if (confirmed) resolve(); else reject(Error("stepUpCanceled"));
+    });
+    document.body.append(box);
+    box.showModal();
+    input.focus();
+  });
+}
+async function call(name, input, retried = false) {
+  let response;
+  try {
+    response = await wire.call(ctx.native ? (ctx.actionNames[name] || name) : name, input);
+  } catch (error) {
+    if (error.message !== "stepUp" || retried || !ctx.native) throw error;
+    await confirmPassword();
+    return call(name, input, true);
+  }
   apply(response.commands);
   return response.value;
 }
