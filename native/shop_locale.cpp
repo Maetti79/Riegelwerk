@@ -1,4 +1,5 @@
 #include "shop_locale.hpp"
+#include "currency.hpp"
 #include <algorithm>
 #include <charconv>
 
@@ -80,10 +81,7 @@ const Json *category(const Json &categories, const std::string &id) {
   return item == categories.end() ? nullptr : &*item;
 }
 std::optional<int64_t> price(const Json &product, const std::string &currency) {
-  if (currency!="USD" && currency!="EUR") return {};
-  const auto value=product.find(currency=="USD" ? "usdPrice" : "price");
-  if (value==product.end() || !value->is_number_integer() || *value<=0) return {};
-  return value->get<int64_t>();
+  return currency::price(product,currency);
 }
 std::string money(int64_t cents, const std::string &currency, const std::string &language) {
   // Match the currency formats used by Intl.NumberFormat in the storefront.
@@ -98,7 +96,7 @@ std::string money(int64_t cents, const std::string &currency, const std::string 
     for (size_t pos=whole.size(); pos>3; pos-=3) whole.insert(pos-3,style.group);
   }
   std::string result=whole+style.decimal+std::to_string(100+cents%100).substr(1);
-  const auto symbol=currency=="USD" ? style.usd : "€";
+  const auto symbol=currency=="USD" ? style.usd : currency::symbol(currency,language);
   return language=="en" ? symbol+result : result+" "+symbol;
 }
 std::string territory(const std::string &language) {

@@ -1,7 +1,7 @@
 import {escapeHtml as esc} from "../collection.js";
 
 const languages = ["de", "en", "fr", "it", "es"];
-const currencies = ["EUR", "USD"];
+const currencies = ["EUR", "USD", "GBP", "CHF", "SEK", "DKK", "NOK", "PLN", "CZK"];
 const policies = ["imprint", "terms", "privacy", "cookies"];
 const copy = {
   business: ["Händler", "Merchant", "Vendeur", "Venditore", "Vendedor"],
@@ -24,6 +24,15 @@ const copy = {
   publishHint: ["Vor der Freigabe Preise, Versand, Steuerangaben und alle Rechtstexte prüfen.", "Review prices, shipping, tax information and all policies before enabling sales.", "Vérifiez les prix, la livraison, la TVA et les textes juridiques avant d’autoriser les ventes.", "Verifica prezzi, spedizione, imposte e testi legali prima di abilitare le vendite.", "Revisa precios, envíos, impuestos y textos legales antes de habilitar las ventas."],
   legal: ["Rechtstexte", "Legal pages", "Pages juridiques", "Pagine legali", "Páginas legales"],
   categories: ["Kategorien", "Categories", "Catégories", "Categorie", "Categorías"],
+  enabledCurrencies: ["Angebotene Währungen", "Currencies offered", "Devises proposées", "Valute offerte", "Monedas ofrecidas"],
+  currencyHelp: ["Produkte brauchen einen Preis je Währung. Ohne Preis erscheinen sie in dieser Währung nicht.", "Products need a price per currency. Without one they are hidden in that currency.", "Chaque produit a besoin d’un prix par devise. Sans prix, il est masqué dans cette devise.", "Ogni prodotto richiede un prezzo per valuta. Senza prezzo non appare in quella valuta.", "Cada producto necesita un precio por moneda. Sin precio no aparece en esa moneda."],
+  taxClasses: ["Steuerklassen", "Tax classes", "Catégories de TVA", "Aliquote IVA", "Tipos de IVA"],
+  taxClassHelp: ["Die erste Klasse gilt auch für den Versand.", "The first class also applies to shipping.", "La première catégorie s’applique aussi à la livraison.", "La prima aliquota vale anche per la spedizione.", "El primer tipo también se aplica al envío."],
+  taxClassId: ["Kennung", "Identifier", "Identifiant", "Identificativo", "Identificador"],
+  addTaxClass: ["Steuerklasse hinzufügen", "Add tax class", "Ajouter une catégorie", "Aggiungi aliquota", "Añadir tipo"],
+  removeTaxClass: ["Steuerklasse entfernen", "Remove tax class", "Supprimer la catégorie", "Rimuovi aliquota", "Eliminar tipo"],
+  downloadDays: ["Download gültig (Tage)", "Download valid for (days)", "Validité du téléchargement (jours)", "Validità del download (giorni)", "Validez de la descarga (días)"],
+  downloadLimit: ["Downloads pro Kauf", "Downloads per purchase", "Téléchargements par achat", "Download per acquisto", "Descargas por compra"],
   demoOrders: ["Demo-Betrieb. Bestellungen und Gutscheine werden als Testdaten geführt.", "Demo mode. Orders and vouchers are recorded as test data.", "Mode démo. Les commandes et les chèques-cadeaux sont enregistrés comme données de test.", "Modalità demo. Ordini e buoni sono registrati come dati di prova.", "Modo de demostración. Los pedidos y vales se registran como datos de prueba."],
   stripeTest: ["Stripe-Testbetrieb. Der Checkout verwendet die Stripe-Testumgebung.", "Stripe test mode. Checkout uses the Stripe testing environment.", "Mode test Stripe. Le paiement utilise l’environnement de test de Stripe.", "Modalità di prova Stripe. Il checkout utilizza l’ambiente di test di Stripe.", "Modo de prueba de Stripe. El pago utiliza el entorno de pruebas de Stripe."],
   liveVouchers: ["Gutscheine gelten für den Live-Shop.", "Vouchers are issued for the live shop.", "Les chèques-cadeaux sont émis pour la boutique en production.", "I buoni vengono emessi per il negozio in produzione.", "Los vales se emiten para la tienda en producción."],
@@ -90,6 +99,14 @@ function categoryGroup(category, text) {
     ${field}<div class="rgl-merchant-locales">${translations.join("")}</div>
     <button class="text-btn" type="button" data-remove-category>${esc(text("removeCategory"))}</button></fieldset>`;
 }
+function taxClassGroup(entry, text, first) {
+  const translations = languages.map(code => input("label_" + code, languageNames[code], entry.labels?.[code], `lang="${code}" required maxlength="60"`));
+  return `<fieldset class="rgl-merchant-category" data-tax-class><legend>${esc(text("taxClasses"))}</legend>
+    <div class="fields-two">${input("taxClassId",text("taxClassId"),entry.id,'required type="text" maxlength="40" pattern="[a-z][a-z0-9\\-]*"')}
+    ${input("taxClassRate",text("vat"),displayAmount(entry.rateBps ?? 0),'type="number" min="0" max="100" step=".01" required')}</div>
+    <div class="rgl-merchant-locales">${translations.join("")}</div>
+    ${first ? "" : `<button class="text-btn" type="button" data-remove-tax-class>${esc(text("removeTaxClass"))}</button>`}</fieldset>`;
+}
 function legalPages(value, text, lang) {
   return languages.map(code => `<details class="rgl-merchant-legal" ${code === lang ? "open" : ""}>
     <summary lang="${code}">${languageNames[code]}</summary>
@@ -117,9 +134,16 @@ function shopForm(settings, text, lang) {
       <div class="fields-two">${select("currency",text("currency"),currencies.map(code => [code,code]),settings.currency)}
         ${input("countries",text("countries"),(settings.countries || []).join(", "),'aria-describedby="rgl-country-help" maxlength="1300"')}</div>
       <p class="muted small" id="rgl-country-help">${esc(text("countryHelp"))}</p>
+      <fieldset><legend>${esc(text("enabledCurrencies"))}</legend><div class="rgl-currency-options">${currencies.map(code =>
+        `<label class="checkbox"><input type="checkbox" name="currency_${code}" ${(settings.currencies || ["EUR","USD"]).includes(code) ? "checked" : ""}>${code}</label>`).join("")}</div>
+        <p class="muted small">${esc(text("currencyHelp"))}</p></fieldset>
       <div class="fields-two">${shipping.join("")}</div>
-      <div class="fields-two">${select("taxMode",text("taxMode"),taxModes,settings.taxMode || "unset")}
-        ${input("taxRate",text("vat"),displayAmount(settings.taxRateBps ?? 0),'type="number" min="0" max="100" step=".01" required')}</div>
+      ${select("taxMode",text("taxMode"),taxModes,settings.taxMode || "unset")}
+      <fieldset><legend>${esc(text("taxClasses"))}</legend><p class="muted small">${esc(text("taxClassHelp"))}</p>
+        <div data-tax-class-list class="stack">${(settings.taxClasses || [{id:"standard",labels:{},rateBps:settings.taxRateBps || 0}]).map((c,i) => taxClassGroup(c,text,i === 0)).join("")}</div>
+        <button type="button" class="btn" data-add-tax-class>${esc(text("addTaxClass"))}</button></fieldset>
+      <div class="fields-two">${input("downloadDays",text("downloadDays"),settings.downloads?.days ?? 7,'type="number" min="1" max="365" step="1" required')}
+        ${input("downloadLimit",text("downloadLimit"),settings.downloads?.limit ?? 5,'type="number" min="1" max="100" step="1" required')}</div>
     </section>
     <section data-merchant-panel="categories" class="rgl-dash-panel stack" hidden><h2>${esc(text("categories"))}</h2>
       <div data-category-list class="stack">${(settings.categories || []).map(c => categoryGroup(c,text)).join("")}</div>
@@ -161,7 +185,7 @@ function runtimePanel(runtime, text, lang) {
 }
 function voucherRows(list, text, lang) {
   if (!list.length) return `<p class="muted">${esc(text("empty"))}</p>`;
-  const format = (v,code) => new Intl.NumberFormat(lang,{style:"currency",currency:code === "USD" ? "USD" : "EUR"}).format(v / 100);
+  const format = (v,code) => new Intl.NumberFormat(lang,{style:"currency",currency:currencies.includes(code) ? code : "EUR"}).format(v / 100);
   return `<div class="rgl-dash-scroll"><table><thead><tr>${["code","amount","balance","status"].map(k => `<th scope="col">${esc(text(k))}</th>`).join("")}</tr></thead>
   <tbody>${list.map(v => `<tr><th scope="row"><code>•••• ${esc(v.last4)}</code></th><td>${esc(format(v.issued,v.currency))}</td>
     <td>${esc(format(v.remaining,v.currency))}</td><td>${esc(text(v.active ? "enabled" : "disabled"))}
@@ -232,13 +256,22 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
     for (const field of form.querySelectorAll("[data-policy]")) {
       field.setCustomValidity(bytes.encode(field.value).byteLength > 8000 ? text("tooLong") : "");
     }
+    const enabled = currencies.filter(code => fields.namedItem("currency_" + code)?.checked);
+    fields.currency.setCustomValidity(enabled.includes(fields.currency.value) ? "" : text("currencyHelp"));
+    const vat = value("taxMode") === "inclusive_vat";
+    const taxClasses = Array.from(form.querySelectorAll("[data-tax-class]"),row => ({
+      id: row.querySelector('[name="taxClassId"]').value.trim(),
+      rateBps: vat ? money(row.querySelector('[name="taxClassRate"]').value) : 0,
+      labels: Object.fromEntries(languages.map(l => [l,row.querySelector(`[name="label_${l}"]`).value.trim()]))
+    }));
     const invalid = Array.from(fields).find(f => f.willValidate && !f.validity.valid);
     if (invalid) { showInvalid(invalid); return null; }
     const legal = Object.fromEntries(policies.map(page => [page,Object.fromEntries(languages.map(l => [l,value(page + "_" + l)]))]));
     return {
       company:value("company"), address:value("address"), email:value("email"), vatId:value("vatId"),
-      currency:value("currency"), countries:[...new Set(countries)], taxMode:value("taxMode"), taxRateBps:value("taxMode") === "inclusive_vat" ? money(value("taxRate")) : 0,
-      selling:fields.selling.checked, shippingCents:{EUR:money(value("shippingEUR")),USD:money(value("shippingUSD"))},
+      currency:value("currency"), countries:[...new Set(countries)], taxMode:value("taxMode"), taxClasses, currencies:enabled,
+      downloads:{days:Number(value("downloadDays")),limit:Number(value("downloadLimit"))},
+      selling:fields.selling.checked, shippingCents:Object.fromEntries(enabled.map(code => [code,money(value("shipping" + code))])),
       categories, legal, revision:model.settings.revision
     };
   }
@@ -256,7 +289,7 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
     model.settings = result?.settings || result;
     if (!model.settings?.revision && model.settings?.revision !== 0) model.settings = (await call("merchant.settings",{})).settings;
     if (events.signal.aborted) return;
-    if (ctx.state.commerce) ctx.state.commerce.categories = model.settings.categories;
+    if (ctx.state.commerce) for (const key of ["categories","currencies","taxClasses","currency"]) ctx.state.commerce[key] = model.settings[key];
     notify(t("saved"));
   }
   // Persist only the retry identity. The redeemable code lives in this page's DOM until dismissed.
@@ -316,6 +349,15 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
     } else if (button.hasAttribute("data-remove-category")) {
       button.closest("[data-category]").remove(); categoryButtons();
       host.querySelector("[data-add-category]").focus();
+    } else if (button.hasAttribute("data-add-tax-class")) {
+      const list = host.querySelector("[data-tax-class-list]");
+      list.insertAdjacentHTML("beforeend",taxClassGroup({id:"",labels:{},rateBps:0},text,false));
+      list.lastElementChild.querySelector("input").focus();
+      button.disabled = list.children.length >= 20;
+    } else if (button.hasAttribute("data-remove-tax-class")) {
+      button.closest("[data-tax-class]").remove();
+      host.querySelector("[data-add-tax-class]").disabled = false;
+      host.querySelector("[data-add-tax-class]").focus();
     } else if (button.hasAttribute("data-dismiss-code")) {
       const notice = host.querySelector("[data-issued-code]");
       notice.replaceChildren(); notice.hidden = true;

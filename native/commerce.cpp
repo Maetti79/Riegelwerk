@@ -1,8 +1,11 @@
 #include "commerce.hpp"
 #include "app.hpp"
+#include "currency.hpp"
+#include "inventory.hpp"
 #include "vault.hpp"
 #include <algorithm>
 #include <regex>
+#include <map>
 #include <set>
 
 namespace rgl::commerce {
@@ -22,10 +25,25 @@ int cents(const Json &v, int max=99999999) {
   require(v.is_number_integer() && v>=0 && v<=max);
   return v.get<int>();
 }
+const Json defaultLabels(const std::string &de,const std::string &en,const std::string &fr,const std::string &it,const std::string &es){
+  return {{"de",de},{"en",en},{"fr",fr},{"it",it},{"es",es}};
+}
+// Settings written before currencies, tax classes and downloads existed get
+// the equivalent defaults: EUR and USD, one standard rate, 7 days / 5 downloads.
+Json normalized(Json s) {
+  if (!s.contains("currencies") || !s["currencies"].is_array()) s["currencies"]={"EUR","USD"};
+  if (!s.contains("taxClasses") || !s["taxClasses"].is_array() || s["taxClasses"].empty())
+    s["taxClasses"]=Json::array({{{"id","standard"},{"labels",defaultLabels("Normalsatz","Standard rate","Taux normal","Aliquota ordinaria","Tipo general")},{"rateBps",s.value("taxRateBps",0)}}});
+  s["taxRateBps"]=s["taxClasses"][0].value("rateBps",0);
+  if (!s.contains("downloads") || !s["downloads"].is_object()) s["downloads"]={{"days",7},{"limit",5}};
+  if (!s.contains("shippingCents") || !s["shippingCents"].is_object()) s["shippingCents"]=Json::object();
+  for (const auto &iso:s["currencies"]) if (!s["shippingCents"].contains(iso)) s["shippingCents"][iso.get<std::string>()]=0;
+  return s;
+}
 Json saved(sqlite3 *db) {
   Query q(db,"SELECT data FROM records WHERE collection='settings' AND id='merchant'");
   if (!q.row()) throw std::runtime_error("Merchant settings unavailable");
-  return Json::parse(q.text(0));
+  return normalized(Json::parse(q.text(0)));
 }
 bool ready(const Json &v) {
   for (const char *key : {"company","address","email"}) if (!present(v.value(key,""))) return false;
@@ -48,7 +66,18 @@ std::string canonicalCode(std::string code) {
 }
 }
 void initialize(Connection &c,const Json &base) {
-  c.exec("CREATE TABLE IF NOT EXISTS shop_currency(owner TEXT PRIMARY KEY,iso TEXT NOT NULL CHECK(iso IN ('EUR','USD')));"
+  {
+    // Version 0.4 limited stored preferences to EUR and USD in the schema.
+    Query old(c.db,"SELECT 1 FROM sqlite_master WHERE name='shop_currency' AND sql LIKE '%''EUR'',''USD''%'");
+    if (old.row()) {
+      old.release();
+      c.exec("BEGIN IMMEDIATE;DROP TRIGGER IF EXISTS expire_guest_currency;"
+             "ALTER TABLE shop_currency RENAME TO shop_currency_v1;"
+             "CREATE TABLE shop_currency(owner TEXT PRIMARY KEY,iso TEXT NOT NULL CHECK(length(iso)=3));"
+             "INSERT INTO shop_currency SELECT owner,iso FROM shop_currency_v1;DROP TABLE shop_currency_v1;COMMIT;");
+    }
+  }
+  c.exec("CREATE TABLE IF NOT EXISTS shop_currency(owner TEXT PRIMARY KEY,iso TEXT NOT NULL CHECK(length(iso)=3));"
     "CREATE TRIGGER IF NOT EXISTS expire_guest_currency AFTER DELETE ON customer_sessions WHEN OLD.owner GLOB 'g:*' BEGIN DELETE FROM shop_currency WHERE owner=OLD.owner; END;"
     "CREATE TABLE IF NOT EXISTS merchant_vouchers(id TEXT PRIMARY KEY,digest TEXT NOT NULL UNIQUE,last4 TEXT NOT NULL,currency TEXT NOT NULL,issued INTEGER NOT NULL CHECK(issued>0),remaining INTEGER NOT NULL CHECK(remaining BETWEEN 0 AND issued),active INTEGER NOT NULL,live INTEGER NOT NULL,issuer TEXT NOT NULL,request_key TEXT NOT NULL,UNIQUE(issuer,request_key));"
     "CREATE TABLE IF NOT EXISTS voucher_holds(purchase TEXT PRIMARY KEY,voucher TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),state TEXT NOT NULL,expires INTEGER NOT NULL);"
@@ -58,8 +87,20 @@ void initialize(Connection &c,const Json &base) {
   Query(c.db,"INSERT OR IGNORE INTO records VALUES('settings','merchant',?)",{value.dump()}).row();
 }
 std::string currency(const Json &v) {
-  if(v!="EUR" && v!="USD") throw RequestError(400,"field.currency");
+  if(!v.is_string() || !currency::known(v.get<std::string>())) throw RequestError(400,"field.currency");
   return v.get<std::string>();
+}
+std::string enabledCurrency(const Json &s,const Json &v) {
+  const auto iso=currency(v);
+  const auto &list=s.at("currencies");
+  if(std::find(list.begin(),list.end(),iso)==list.end()) throw RequestError(400,"field.currency");
+  return iso;
+}
+std::string taxClassOf(const Json &s,const Json &product) {
+  const auto &classes=s.at("taxClasses");
+  const auto wanted=product.value("taxClass",classes[0].value("id","standard"));
+  for(const auto &c:classes) if(c.at("id")==wanted) return wanted;
+  return classes[0].at("id");
 }
 Json settings(sqlite3 *db,const stripe::Configuration &pay) {
   auto s=saved(db);
@@ -83,16 +124,42 @@ Json saveSettings(sqlite3 *db,const Json &v,const stripe::Configuration &pay) {
     out[key]=v.at(key);
   }
   require(out["email"]=="" || std::regex_match(out["email"].get<std::string>(),std::regex(R"([^\s@]+@[^\s@]+\.[^\s@]+)")));
-  require(v.contains("currency")&&v.contains("selling")&&v["selling"].is_boolean()&&v.contains("taxRateBps")&&v.contains("taxMode"));
-  out["currency"]=currency(v["currency"]);out["selling"]=v["selling"];
+  require(v.contains("currency")&&v.contains("selling")&&v["selling"].is_boolean()&&v.contains("taxMode"));
+  out["selling"]=v["selling"];
+  if(v.contains("currencies")){
+    require(v["currencies"].is_array()&&!v["currencies"].empty()&&v["currencies"].size()<=currency::supported().size(),"field.currencies");
+    out["currencies"]=Json::array();std::set<std::string> seen;
+    for(const auto &iso:v["currencies"]){require(seen.insert(currency(iso)).second,"field.currencies");out["currencies"].push_back(iso);}
+  }
+  out["currency"]=enabledCurrency(out,v["currency"]);
   require(v["taxMode"]=="unset" || v["taxMode"]=="small_business" || v["taxMode"]=="inclusive_vat");
-  out["taxMode"]=v["taxMode"];out["taxRateBps"]=cents(v["taxRateBps"],10000);
-  require(out["taxMode"]=="inclusive_vat" || out["taxRateBps"]==0);
+  out["taxMode"]=v["taxMode"];
+  if(v.contains("taxClasses")){
+    require(v["taxClasses"].is_array()&&!v["taxClasses"].empty()&&v["taxClasses"].size()<=20,"field.taxClasses");
+    out["taxClasses"]=Json::array();std::set<std::string> ids;
+    for(const auto &c:v["taxClasses"]){
+      require(c.is_object()&&c.contains("id")&&stringField(c["id"],40)&&std::regex_match(c["id"].get<std::string>(),std::regex("[a-z][a-z0-9-]{0,39}"))&&ids.insert(c["id"]).second,"field.taxClasses");
+      require(c.contains("labels")&&c["labels"].is_object()&&c.contains("rateBps"),"field.taxClasses");Json labels=Json::object();
+      for(const auto &l:locales){require(c["labels"].contains(l)&&stringField(c["labels"][l],60)&&present(c["labels"][l]),"field.taxClasses");labels[l]=c["labels"][l];}
+      out["taxClasses"].push_back({{"id",c["id"]},{"labels",labels},{"rateBps",cents(c["rateBps"],10000)}});
+    }
+    Query used(db,"SELECT DISTINCT json_extract(data,'$.taxClass') FROM records WHERE collection='products' AND json_extract(data,'$.taxClass') IS NOT NULL");
+    while(used.row()) if(!ids.contains(used.text(0))) throw RequestError(409,"taxClassInUse");
+  } else if(v.contains("taxRateBps"))
+    out["taxClasses"][0]["rateBps"]=cents(v["taxRateBps"],10000);
+  for(const auto &c:out["taxClasses"]) require(out["taxMode"]=="inclusive_vat" || c["rateBps"]==0,"field.taxRateBps");
+  out["taxRateBps"]=out["taxClasses"][0]["rateBps"];
+  if(v.contains("downloads")){
+    require(v["downloads"].is_object()&&v["downloads"].contains("days")&&v["downloads"].contains("limit"),"field.downloads");
+    out["downloads"]={{"days",cents(v["downloads"]["days"],365)},{"limit",cents(v["downloads"]["limit"],100)}};
+    require(out["downloads"]["days"]>0&&out["downloads"]["limit"]>0,"field.downloads");
+  }
   require(v.contains("countries") && v.at("countries").is_array() && v["countries"].size()<=100);
   out["countries"]=Json::array();std::set<std::string> countries;
   for(const auto &code:v["countries"]){require(country(code)&&countries.insert(code).second);out["countries"].push_back(code);}
   require(v.contains("shippingCents") && v["shippingCents"].is_object());
-  for(const char *iso:{"EUR","USD"}) {require(v["shippingCents"].contains(iso));out["shippingCents"][iso]=cents(v["shippingCents"][iso],1000000);}
+  out["shippingCents"]=Json::object();
+  for(const auto &iso:out["currencies"]) {const auto code=iso.get<std::string>();out["shippingCents"][code]=v["shippingCents"].contains(code)?cents(v["shippingCents"][code],1000000):0;}
   require(v.contains("categories")&&v["categories"].is_array()&&!v["categories"].empty()&&v["categories"].size()<=50);
   out["categories"]=Json::array();std::set<std::string> ids;
   for(const auto &cat:v["categories"]){
@@ -157,16 +224,20 @@ Json lines(sqlite3 *db,const std::string &owner,const std::string &iso) {
   Query q(db,"SELECT b.product,b.qty,r.data FROM basket b LEFT JOIN records r ON r.collection='products' AND r.id=b.product WHERE owner=? ORDER BY product",{owner});
   auto out=Json::array();while(q.row()){
     if(q.text(2).empty()) throw RequestError(409,"cartChanged");
-    auto p=Json::parse(q.text(2));const auto key=iso=="USD"?"usdPrice":"price";
-    if(!p.value("active",false)||!p.contains(key)||!p[key].is_number_integer()||p[key]<=0) throw RequestError(409,"unavailable");
-    out.push_back({{"id",q.text(0)},{"qty",sqlite3_column_int(q.s,1)},{"price",p[key]},{"kind",p.at("kind")},{"name",p.at("name")},{"image",p.at("image")}});
+    auto p=Json::parse(q.text(2));const auto price=currency::price(p,iso);
+    if(!p.value("active",false)||!price) throw RequestError(409,"unavailable");
+    Json line={{"id",q.text(0)},{"qty",sqlite3_column_int(q.s,1)},{"price",*price},{"kind",p.at("kind")},{"name",p.at("name")},{"image",p.at("image")},{"type",p.value("type","physical")}};
+    if(p.contains("taxClass")) line["taxClass"]=p["taxClass"];
+    out.push_back(std::move(line));
   }
   return out;
 }
 Quote quote(sqlite3 *db,const Vault &vault,const Json &s,const Json &v,const Json &rows,const std::string &iso,bool live,const std::string &account) {
   if(rows.empty()) throw RequestError(409,"emptyCart");
   int64_t subtotal=0;for(const auto &p:rows){subtotal+=int64_t(cents(p.at("price"),10000000))*cents(p.at("qty"),99);if(subtotal>99999999)throw RequestError(400,"paymentAmount");}
-  auto shipping=cents(s.at("shippingCents").at(iso));const auto gross=subtotal+shipping;
+  const bool physical=std::any_of(rows.begin(),rows.end(),[](const Json &p){return p.value("type","physical")!="digital";});
+  const int minimum=currency::minimum(iso);
+  auto shipping=physical?cents(s.at("shippingCents").value(iso,Json(0))):0;const auto gross=subtotal+shipping;
   if(gross>99999999)throw RequestError(400,"paymentAmount");
   require(!v.contains("voucher")||stringField(v["voucher"],80),"voucherInvalid");
   auto code=v.value("voucher","");int64_t applied=0;std::string vid;
@@ -175,12 +246,26 @@ Quote quote(sqlite3 *db,const Vault &vault,const Json &s,const Json &v,const Jso
     Query balance(db,"SELECT id,remaining,issuer FROM merchant_vouchers WHERE digest=? AND currency=? AND live=? AND active=1 AND remaining>0",{digest,iso,live?"1":"0"});
     if(!balance.row() || (balance.text(2).starts_with("demo:") && balance.text(2)!="demo:"+account+":"+iso)) throw RequestError(409,"voucherInvalid");
     vid=balance.text(0);applied=std::min<int64_t>(gross,sqlite3_column_int64(balance.s,1));
-    if(gross>applied && gross-applied<50) applied=std::max<int64_t>(0,gross-50);
+    if(gross>applied && gross-applied<minimum) applied=std::max<int64_t>(0,gross-minimum);
   }
-  if(s.value("mode","demo")!="demo" && gross-applied>0 && gross-applied<50)throw RequestError(400,"paymentAmount");
-  const int rate=s.value("taxRateBps",0);
-  const auto tax=(s.at("taxMode")=="inclusive_vat" ? (gross*rate+(10000+rate)/2)/(10000+rate):0);
-  return {{{"currency",iso},{"subtotal",subtotal},{"shipping",shipping},{"gross",gross},{"discount",applied},{"total",gross-applied},{"tax",tax},{"taxMode",s.at("taxMode")},{"taxRateBps",rate}},vid};
+  if(s.value("mode","demo")!="demo" && gross-applied>0 && gross-applied<minimum)throw RequestError(400,"paymentAmount");
+  // Prices include VAT. Each line carries its product's tax class; shipping
+  // uses the first (standard) class. Value vouchers are multi-purpose
+  // vouchers, a means of payment: they do not reduce the taxable amount.
+  const bool vat=s.at("taxMode")=="inclusive_vat";
+  std::map<std::string,int64_t> bases;
+  for(const auto &p:rows) bases[taxClassOf(s,p)]+=int64_t(p.at("price").get<int>())*p.at("qty").get<int>();
+  if(shipping) bases[s.at("taxClasses")[0].at("id")]+=shipping;
+  Json taxes=Json::array();int64_t tax=0;
+  for(const auto &c:s.at("taxClasses")){
+    const auto id=c.at("id").get<std::string>();
+    if(!bases.contains(id)) continue;
+    const int rate=vat?c.at("rateBps").get<int>():0;
+    const int64_t amount=(bases[id]*rate+(10000+rate)/2)/(10000+rate);
+    tax+=amount;
+    taxes.push_back({{"class",id},{"rateBps",rate},{"gross",bases[id]},{"tax",amount}});
+  }
+  return {{{"currency",iso},{"subtotal",subtotal},{"shipping",shipping},{"gross",gross},{"discount",applied},{"total",gross-applied},{"tax",tax},{"taxes",taxes},{"taxMode",s.at("taxMode")},{"taxRateBps",s.at("taxClasses")[0].value("rateBps",0)}},vid};
 }
 void reserve(sqlite3 *db,const Quote &q,const std::string &id,bool settled) {
   auto amount=q.amounts["discount"].get<int>(); if(!amount)return;
@@ -192,6 +277,7 @@ bool reserved(sqlite3 *db,const std::string &id){
   Query q(db,"SELECT 1 FROM voucher_holds WHERE purchase=? AND state='reserved'",{id});return q.row();
 }
 void release(sqlite3 *db,const std::string &id){
+  inventory::release(db,id);
   if(!reserved(db,id))return;
   Query(db,"UPDATE merchant_vouchers SET remaining=remaining+(SELECT amount FROM voucher_holds WHERE purchase=?) WHERE id=(SELECT voucher FROM voucher_holds WHERE purchase=?)",{id,id}).row();
   Query(db,"UPDATE voucher_holds SET state='released' WHERE purchase=? AND state='reserved'",{id}).row();

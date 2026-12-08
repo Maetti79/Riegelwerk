@@ -1,6 +1,7 @@
 #include "storefront.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
+#include "currency.hpp"
 #include <cairo/cairo-pdf.h>
 #include <curl/curl.h>
 #include "egress.hpp"
@@ -165,8 +166,17 @@ std::string pdf(const Json &d) {
   if (taxMode == "inclusive_vat") {
     const auto tax = d.at("tax").get<int64_t>();
     amount(labels.net,gross-tax);
-    auto label = std::string(labels.tax) + " (" + decimal(d.at("taxRateBps"),lang) + " %)";
-    amount(label.c_str(),tax);
+    // Orders with several tax classes list the VAT of each rate.
+    const auto taxes = d.value("taxes", Json::array());
+    if (taxes.is_array() && taxes.size() > 1) {
+      for (const auto &entry : taxes) {
+        auto label = std::string(labels.tax) + " (" + decimal(entry.at("rateBps"),lang) + " %)";
+        amount(label.c_str(),entry.at("tax").get<int64_t>());
+      }
+    } else {
+      auto label = std::string(labels.tax) + " (" + decimal(d.at("taxRateBps"),lang) + " %)";
+      amount(label.c_str(),tax);
+    }
   } else if (taxMode == "small_business") {
     line(labels.exemption,10);
   }
@@ -354,7 +364,7 @@ Json documentCapability(App &app, const std::string &op, const Json &args) {
         (invoice.contains("subtotal") && invoice.at("subtotal") != subtotal) ||
         (invoice.contains("gross") && invoice.at("gross") != gross))
       throw RequestError(400,"form");
-    if (invoice.contains("currency") && invoice.at("currency") != "EUR" && invoice.at("currency") != "USD")
+    if (invoice.contains("currency") && (!invoice.at("currency").is_string() || !currency::known(invoice.at("currency"))))
       throw RequestError(400,"form");
     for (const auto *key : {"lang","mode","taxMode"})
       if (invoice.contains(key) && !invoice.at(key).is_string()) throw RequestError(400,"form");

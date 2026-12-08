@@ -20,10 +20,10 @@ ACCESS = {
                 element.inspect commerce.currency checkout.quote""".split(),
     "customer": """profile.save order.place order.pay payment.status invoice.get invoice.email
                    recording.start recording.append recording.finish recording.list recording.delete
-                   passkey.enroll profile.addresses demo.voucher""".split(),
+                   passkey.enroll profile.addresses demo.voucher downloads.list""".split(),
     "admin": """admin.overview product.save design.save order.status catalog.export media.upload
                 admin.dashboard admin.customers admin.order admin.customer admin.products merchant.settings
-                merchant.save voucher.issue voucher.disable""".split(),
+                merchant.save voucher.issue voucher.disable file.start file.append file.finish file.list""".split(),
     "owner-or-admin": ["task.get"],
 }
 POLICY = {name: access for access, names in ACCESS.items() for name in names}
@@ -121,6 +121,7 @@ class RoleMatrix(unittest.TestCase):
                                                               "currency": "EUR", "expectedTotal": 0})["id"]
             self.tasks[role] = self.ok(role, "invoice.email", {"id": self.receipts[role]})
             self.recordings[role] = self.ok(role, "recording.start", {"kind": "video"})["id"]
+        self.digital = self.ok("admin", "file.start", {"name": "matrix.bin", "size": 4})["id"]
 
     def ok(self, role, name, args=None, transport="api"):
         status, value = invoke(transport, self.clients[role], name, args or {})
@@ -157,6 +158,9 @@ class RoleMatrix(unittest.TestCase):
             "merchant.settings": {}, "merchant.save": {**self.merchant, "company": "Matrix Store"},
             "voucher.issue": {"currency": "EUR", "value": 1000, "key": key()},
             "voucher.disable": {"id": self.voucher["id"]},
+            "file.start": {"name": "matrix.bin", "size": 4},
+            "file.append": {"id": self.digital, "seq": 0, "data": base64.b64encode(b"data").decode()},
+            "file.finish": {"id": self.digital}, "file.list": {}, "downloads.list": {},
         }
 
     def matrix(self, transport):

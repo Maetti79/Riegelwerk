@@ -703,5 +703,87 @@
       ],
       "additionalProperties": false
     }
+  },
+  "file.start": {
+    "handler": "file.start",
+    "access": "admin",
+    "kind": "action",
+    "description": "Start uploading a file for a digital product. Send name and size in bytes (at most 64 MiB). Returns an id and the chunk size.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        }
+      },
+      "required": [
+        "name",
+        "size"
+      ]
+    }
+  },
+  "file.append": {
+    "handler": "file.append",
+    "access": "admin",
+    "kind": "action",
+    "description": "Append the next chunk: id, seq (0, 1, ...) and data as base64 of at most chunkSize bytes. Retrying a sent chunk is harmless.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data": {
+          "type": "string",
+          "description": "base64, at most chunkSize bytes decoded"
+        }
+      },
+      "required": [
+        "id",
+        "seq",
+        "data"
+      ]
+    }
+  },
+  "file.finish": {
+    "handler": "file.finish",
+    "access": "admin",
+    "kind": "action",
+    "description": "Complete an upload after all chunks arrived. Then reference the id as the product's download.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  "file.list": {
+    "handler": "file.list",
+    "access": "admin",
+    "kind": "query",
+    "description": "List uploaded files for digital products."
+  },
+  "downloads.list": {
+    "handler": "downloads.list",
+    "access": "customer",
+    "kind": "query",
+    "description": "List the signed-in customer's downloads with remaining count, expiry and URL."
   }
 }

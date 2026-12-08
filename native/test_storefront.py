@@ -60,6 +60,11 @@ class Server:
         if self.process.poll() is None:
             self.process.terminate()
         self.process.communicate(timeout=6)
+        # In CI, show the server's private error log so a failure can be diagnosed.
+        log = self.data / "error.log"
+        if os.environ.get("RGL_TEST_LOGS") and log.exists() and log.stat().st_size:
+            print("--- server error.log", self.root, flush=True)
+            print(log.read_text(errors="replace")[-4000:], flush=True)
 
     def grant(self,email):
         subprocess.run([BIN,"grant-admin",self.manifest,"--data",self.data,email],env=self.env,check=True,capture_output=True)

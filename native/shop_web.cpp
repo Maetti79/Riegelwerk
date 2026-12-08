@@ -416,6 +416,8 @@ Reply Storefront::request(const std::string &method, const std::string &path,
   }
   if ((method == "GET" || media.head) && path.starts_with("/api/recordings/"))
     return recordingFile(me, path.substr(16), media);
+  if ((method == "GET" || media.head) && path.starts_with("/api/downloads/"))
+    return downloadFile(me, path.substr(15), media);
   if (method == "GET" && path.starts_with("/api/invoices/") &&
       path.ends_with(".pdf"))
     return invoiceFile(me, path.substr(14, path.size() - 18));

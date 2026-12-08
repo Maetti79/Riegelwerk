@@ -50,7 +50,7 @@ class CommerceReports(unittest.TestCase):
                         for whole in (100,19,119,29,90):
                             self.assertIn(f"{whole}{separator}00 USD",out)
                         self.assertNotIn("EUR",out)
-                for invalid in ({"currency":"GBP"}, {"discount":11901}, {"total":9001}, {"gross":10000}):
+                for invalid in ({"currency":"XYZ"}, {"discount":11901}, {"total":9001}, {"gross":10000}):
                     self.assertEqual(client.request("/api/v1/actions/invoice",{**data,**invalid})[0],400)
                 for mode in ("unset","small_business"):
                     exempt = {**data,"lang":"en","taxMode":mode,"taxRateBps":0,"tax":0,"discount":11900,"total":0}

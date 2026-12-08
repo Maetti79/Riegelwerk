@@ -15,7 +15,7 @@ export function management({ctx, call, modal, dialog, t, notify, failure, run}) 
     return group === "products" ? inventory?.querySelector("[data-products-host]") :
       host?.querySelector(group === "orders" ? "[data-orders-host]" : "[data-customers-host]");
   }
-  const currencyFormats = Object.fromEntries(["EUR","USD"].map(currency => [currency,new Intl.NumberFormat(lang,{style:"currency",currency})]));
+  const currencyFormats = Object.fromEntries(["EUR","USD","GBP","CHF","SEK","DKK","NOK","PLN","CZK"].map(currency => [currency,new Intl.NumberFormat(lang,{style:"currency",currency})]));
   function products(result) {
     const images = host.dataset.section === "images";
     const photo = p => esc(p.image.startsWith("/img/") ? ctx.assetBase+p.image : p.image);

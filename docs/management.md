@@ -16,6 +16,30 @@ Search orders by any part of an order number, customer ID, name or email address
 
 Select a customer to see their contact details and ten most recent orders. For a longer history, filter the full order table to that customer. Open an order to see its items, quantities, unit prices, line totals, delivery address and processing status. The status selector offers **Received**, **Prepared** and **Completed**.
 
+<a name="sortiment-und-lieferung"></a>
+
+## Currencies, tax classes, stock and digital products
+
+These features are part of the native shop. The Worker adapter continues to offer EUR and USD with a single tax rate.
+
+**Currencies.** Under **Shipping and tax**, choose the currencies the shop offers: EUR, USD, GBP, CHF, SEK, DKK, NOK, PLN or CZK. Each one gets its own flat shipping fee. A product needs a price in every currency in which it should appear. Customers see only the offered currencies, and a product without a price in the selected currency is hidden from listings and cannot go into an order. Card payments use the currency of the order and Stripe's minimum amount for that currency.
+
+**Tax classes.** With **Prices include VAT**, define up to 20 tax classes, each with an identifier, a rate and labels in five languages. The first class is the standard rate and also applies to shipping. Assign a class to a product in the product editor. The checkout summary and the invoice show VAT per rate. Value vouchers are a means of payment and do not reduce the taxable amount. A class that a product still uses cannot be removed.
+
+**Stock.** Leave **Stock** empty for unlimited goods. With a number, the shop refuses to put more into a basket than is available and reserves the quantity when the order is placed. A card payment that expires or is canceled returns the reserved quantity. Product pages show "Only N left" from five downwards and "Sold out" at zero.
+
+**Digital products.** Set **Product type** to **Digital** and upload the file (up to 64 MiB). The file is stored encrypted in the database. Orders with only digital goods have no shipping fee. When an order is settled (a demo order at once, a card payment once Stripe confirms it), the buyer finds the download on their account page. The link works only for the buyer's account, for the number of days and downloads set under **Shipping and tax** (7 days and 5 downloads by default). Resuming a download with a byte range does not count again. Stock can limit digital products, for example a numbered edition.
+
+| Action | Access | Input | Result |
+| --- | --- | --- | --- |
+| `file.start` | Admin | `name`, `size` in bytes | Upload ID and `chunkSize` |
+| `file.append` | Admin | `id`, `seq` from 0, `data` as Base64 of at most `chunkSize` bytes | Next expected `seq`; a retried chunk is accepted |
+| `file.finish` | Admin | `id` | The finished file. Reference it as the product's `download` |
+| `file.list` | Admin | – | Uploaded files |
+| `downloads.list` | Customer | – | The customer's downloads with remaining count, expiry and URL |
+
+An AI agent can upload a file over MCP with the same three calls. `product.save` accepts the optional fields `type` (`physical` or `digital`), `stock` (an integer, or `null` for unlimited), `taxClass`, `prices` (for example `{"CHF": 4200}`) and `download`. Fields an older client does not send keep their stored values.
+
 <a name="aktionen"></a>
 
 ## Actions

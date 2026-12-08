@@ -1,6 +1,7 @@
 #include "page_state.hpp"
 #include "sql.hpp"
 #include "shop_locale.hpp"
+#include "currency.hpp"
 #include <algorithm>
 #include <charconv>
 #include <codecvt>
@@ -14,9 +15,10 @@ constexpr auto rank = "json_extract(data,'$.rank'),json_extract(data,'$.name'),i
 // Curated listings exclude an unavailable price list. The basket retains
 // such a line so its owner can remove it or switch currency.
 std::string forCurrency(const Json &state) {
-  return state.value("currency","EUR") == "USD"
-    ? std::string(active) + " AND json_type(data,'$.usdPrice')='integer' AND json_extract(data,'$.usdPrice')>0"
-    : std::string(active);
+  const auto iso = state.value("currency","EUR");
+  if (iso == "EUR" || !currency::known(iso)) return std::string(active);
+  const auto path = currency::path(iso);
+  return std::string(active) + " AND json_type(data,'" + path + "')='integer' AND json_extract(data,'" + path + "')>0";
 }
 
 // Listings walk the product_rank index (app.cpp) in display order. Without
@@ -62,7 +64,7 @@ int compareNames(void *context, int n, const void *left, int m, const void *righ
 Json card(const Json &p, const std::string &lang) {
   Json fields;
   for (const auto *key : {"id","name","image","category","price","active"}) fields[key] = p.at(key);
-  if (p.contains("usdPrice")) fields["usdPrice"] = p.at("usdPrice");
+  for (const auto *key : {"usdPrice","prices","stock","type"}) if (p.contains(key)) fields[key] = p.at(key);
   for (const auto *key : {"kind","material"}) fields[key] = {{lang,shopLocale::text(p.at(key),lang)}};
   return fields;
 }
@@ -110,7 +112,8 @@ void listing(sqlite3 *db, const Json &route, const Json &q,
   }
   std::string order=" ORDER BY ";
   if (sort=="low" || sort=="high") {
-    order += state.value("currency","EUR")=="USD" ? "json_extract(data,'$.usdPrice')" : "json_extract(data,'$.price')";
+    const auto iso = state.value("currency","EUR");
+    order += "json_extract(data,'" + currency::path(currency::known(iso) ? iso : "EUR") + "')";
     order += sort=="low" ? " ASC," : " DESC,";
   }
   if (sort=="nameSort") {

@@ -63,7 +63,14 @@
       [
         "oneOf",
         "EUR",
-        "USD"
+        "USD",
+        "GBP",
+        "CHF",
+        "SEK",
+        "DKK",
+        "NOK",
+        "PLN",
+        "CZK"
       ]
     ],
     "voucher": [
@@ -153,6 +160,40 @@
         "nullableInt",
         1,
         10000000
+      ]
+    ],
+    "prices": [
+      "optional",
+      [
+        "prices"
+      ]
+    ],
+    "stock": [
+      "optional",
+      [
+        "nullableInt",
+        0,
+        1000000
+      ]
+    ],
+    "type": [
+      "optional",
+      [
+        "oneOf",
+        "physical",
+        "digital"
+      ]
+    ],
+    "download": [
+      "optional",
+      [
+        "fileRef"
+      ]
+    ],
+    "taxClass": [
+      "optional",
+      [
+        "slug"
       ]
     ]
   },

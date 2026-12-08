@@ -14,6 +14,7 @@ const lines = {
   box: '<path d="m3 7 9-4 9 4v10l-9 4-9-4V7Zm0 0 9 5 9-5m-9 5v9"/>',
   check: '<path d="m4 12 5 5L20 6"/>',
   upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/>',
+  download: '<path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>',
   file: '<path d="M5 2h9l5 5v15H5Zm9 0v6h6"/>',
   globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
   light: '<path d="M3 13a9 9 0 0 1 18 0H3Zm9 0v7m-5 1h10"/>',

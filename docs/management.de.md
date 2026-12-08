@@ -27,3 +27,27 @@ Der Kundenname führt zur Kontaktansicht und den letzten zehn Bestellungen. Bei 
 Alle fünf Abfragen werden im Riegelwerk-Programm `shop/shop.rgl` durch `auth.admin()` geschützt. Der native Handler prüft die Berechtigung auch vor dem Zugriff auf die Daten. HTTP verwendet `POST /api/v1/actions/<aktion>`. Die native MCP-Laufzeit verwendet denselben Aktionskatalog und dieselben Berechtigungen. Private HTML- und JSON-Antworten tragen `Cache-Control: private, no-store`.
 
 Für historische Auswertungen entschlüsselt der C++-Server Bestell- und Kontodaten innerhalb des Prozesses. Ein begrenzter Speicher für bis zu 8.192 Auszüge verwendet einen Fingerabdruck des verschlüsselten Datensatzes. Geänderte Datensätze werden neu gelesen. Detaillierte Lieferadressen werden bei der Einzelabfrage entschlüsselt. Die Datenbank erhält keine zusätzliche unverschlüsselte Kopie der Kontakte oder Bestellungen.
+
+<a name="sortiment-und-lieferung"></a>
+
+## Währungen, Steuerklassen, Lagerbestand und digitale Produkte
+
+Diese Funktionen gehören zum nativen Shop. Der Worker-Adapter bietet weiterhin EUR und USD mit einem Steuersatz.
+
+**Währungen.** Unter **Versand und Steuern** wählst du die angebotenen Währungen: EUR, USD, GBP, CHF, SEK, DKK, NOK, PLN oder CZK. Jede bekommt eine eigene Versandpauschale. Ein Produkt braucht in jeder Währung, in der es erscheinen soll, einen Preis. Kunden sehen nur die angebotenen Währungen. Ein Produkt ohne Preis in der gewählten Währung fehlt in den Listen und kann nicht bestellt werden. Kartenzahlungen laufen in der Währung der Bestellung, mit dem Mindestbetrag von Stripe für diese Währung.
+
+**Steuerklassen.** Mit **Preise enthalten MwSt.** legst du bis zu 20 Steuerklassen an, jeweils mit Kennung, Steuersatz und Bezeichnungen in fünf Sprachen. Die erste Klasse ist der Normalsatz und gilt auch für den Versand. Im Produkt-Editor ordnest du jedem Produkt eine Klasse zu. Bestellübersicht und Rechnung weisen die MwSt. je Steuersatz aus. Wertgutscheine sind ein Zahlungsmittel und mindern die Bemessungsgrundlage nicht. Eine Klasse, die noch ein Produkt verwendet, lässt sich nicht entfernen.
+
+**Lagerbestand.** Lass **Lagerbestand** leer, wenn die Ware unbegrenzt verfügbar ist. Mit einer Zahl legt der Shop nicht mehr in den Warenkorb, als vorhanden ist, und reserviert die Menge bei der Bestellung. Läuft eine Kartenzahlung ab oder wird sie abgebrochen, kehrt die Menge in den Bestand zurück. Produktseiten zeigen ab fünf Stück „Nur noch N verfügbar“ und bei null „Ausverkauft“.
+
+**Digitale Produkte.** Stelle **Produktart** auf **Digital** und lade die Datei hoch (bis 64 MiB). Die Datei liegt verschlüsselt in der Datenbank. Bestellungen mit ausschließlich digitaler Ware haben keine Versandkosten. Sobald eine Bestellung abgeschlossen ist (eine Demobestellung sofort, eine Kartenzahlung nach Bestätigung durch Stripe), findet der Käufer den Download auf seiner Kontoseite. Der Link funktioniert nur im Konto des Käufers, für die unter **Versand und Steuern** eingestellte Zahl an Tagen und Downloads (standardmäßig 7 Tage und 5 Downloads). Das Fortsetzen eines Downloads mit einem Byte-Bereich zählt nicht erneut. Auch digitale Produkte lassen sich über den Lagerbestand begrenzen, etwa als nummerierte Auflage.
+
+| Aktion | Zugriff | Eingabe | Ergebnis |
+| --- | --- | --- | --- |
+| `file.start` | Admin | `name`, `size` in Byte | Upload-ID und `chunkSize` |
+| `file.append` | Admin | `id`, `seq` ab 0, `data` als Base64 von höchstens `chunkSize` Byte | Nächste erwartete `seq`; ein wiederholtes Stück wird akzeptiert |
+| `file.finish` | Admin | `id` | Die fertige Datei. Verweise im Produkt mit `download` darauf |
+| `file.list` | Admin | – | Hochgeladene Dateien |
+| `downloads.list` | Kunde | – | Downloads des Kunden mit Restanzahl, Ablauf und URL |
+
+Ein KI-Agent lädt Dateien über MCP mit denselben drei Aufrufen hoch. `product.save` akzeptiert die optionalen Felder `type` (`physical` oder `digital`), `stock` (Ganzzahl oder `null` für unbegrenzt), `taxClass`, `prices` (zum Beispiel `{"CHF": 4200}`) und `download`. Felder, die ein älterer Client nicht sendet, behalten ihren gespeicherten Wert.

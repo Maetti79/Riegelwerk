@@ -555,7 +555,8 @@ document.addEventListener("change", e => {
   const el = e.target;
   if (el.matches("[data-currency]")) {
     const value = el.value;
-    if (!["EUR","USD"].includes(value)) return;
+    const offered = ctx.native && Array.isArray(ctx.state.commerce?.currencies) ? ctx.state.commerce.currencies : ["EUR","USD"];
+    if (!offered.includes(value)) return;
     return run(async () => {
       if (ctx.native) {
         try {
@@ -586,6 +587,32 @@ document.addEventListener("change", e => {
     u.searchParams.delete("page");
     navigate(u.pathname + u.search + (ctx.route.name === "home" ? "#collection" : ""));
     return;
+  }
+  if (el.matches("[data-product-type]")) {
+    el.closest("[data-delivery]").querySelector("[data-download-box]").hidden = el.value !== "digital";
+    return;
+  }
+  if (el.matches("[data-download-upload]")) {
+    // Digital product files go up in base64 chunks through the same actions
+    // that an MCP agent uses: file.start, file.append, file.finish.
+    const file = el.files[0], box = el.closest("[data-download-box]");
+    if (!file) return;
+    return run(async () => {
+      const progress = box.querySelector("[data-download-progress]");
+      const started = await call("file.start", {name: file.name, size: file.size});
+      progress.hidden = false;
+      for (let seq = 0, offset = 0; offset < file.size; seq++, offset += started.chunkSize) {
+        const bytes = new Uint8Array(await file.slice(offset, offset + started.chunkSize).arrayBuffer());
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        await call("file.append", {id: started.id, seq, data: btoa(binary)});
+        progress.value = Math.min(1, (offset + bytes.length) / file.size);
+      }
+      await call("file.finish", {id: started.id});
+      box.querySelector("input[name=download]").value = started.id;
+      box.querySelector("[data-download-name]").textContent = file.name;
+      notify(commerceText(ctx.route.lang,"fileUploaded"));
+    });
   }
   if (el.matches("[data-upload]")) {
     const file = el.files[0];
