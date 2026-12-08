@@ -35,11 +35,11 @@ RGL executes reviewed project source with registered host functions and an execu
 | --- | --- | --- | --- |
 | Native C++ shop (primary runtime) | Shop email/password accounts, optional passkeys | Local SQLite and private files | Grant an existing account with `rgl grant-admin` |
 | Self-hosted Cloudflare Worker | Verified Cloudflare Access JWT | D1 for records, R2 for files | Stored admin flag initially granted to the verified account matching `SHOP_ADMIN_EMAIL` |
-| Hosted demo on ChatGPT Sites (Worker adapter) | ChatGPT platform sign-in, optional shop profile | D1 and R2 | Stored admin flag initially granted to the verified platform account matching `SHOP_ADMIN_EMAIL` |
+| Hosted demo on ChatGPT Sites (Worker adapter) | Shop email and password, optional customer passkey | D1 and R2 | Pre-provisioned account with a stored admin flag and a verified passkey |
 
 The [hosted demo](https://riegelwerk.maetti79.chatgpt.site/en) runs the **Worker adapter**. Use your personal demo voucher to place a test order. [Try the hosted checkout](docs/demo-shop.md#try-the-hosted-checkout)
 
-Guests can use **Sign in** in the header or mobile menu. On the [demo sign-in page](https://riegelwerk.maetti79.chatgpt.site/en/login), **Forgot your password?** opens recovery help for the ChatGPT account used to enter the shop.
+Guests can use **Sign in** in the header or mobile menu. On the [demo sign-in page](https://riegelwerk.maetti79.chatgpt.site/en/login), **Forgot your password?** lets you set a new shop password with your one-time recovery code. Save the code when you register.
 
 To run the complete shop without Node.js, use the native server below. Its [API and MCP action coverage](docs/actions.md) also extends beyond the hosted demo's read-only MCP inspector tools.
 
@@ -85,7 +85,7 @@ node scripts/rgl.mjs check shop/shop.rgl
 node scripts/rgl.mjs run shop/shop.rgl CartPrice.total '[[{"price":3400,"qty":2}]]'
 ```
 
-The last command returns `6800` cents. To develop locally as an administrator, set `RGL_DEV_EMAIL` and `SHOP_ADMIN_EMAIL` to the same test email address before starting the server. The development identity is scoped to the local adapter. The hosted shop uses a verified platform identity and an explicitly configured admin email address.
+The last command returns `6800` cents. To develop locally as an administrator, set `RGL_DEV_EMAIL` and `SHOP_ADMIN_EMAIL` to the same test email address before starting the server. The development identity is scoped to the local adapter. The hosted shop checks its own session and a verified passkey before granting administrator access.
 
 <a name="integrationen"></a>
 
@@ -113,7 +113,7 @@ SOAP, media recording and conversion, PDF invoices, SMTP and catalog export demo
 
 Filter products by category or search term and sort them by name or price. Checkout saves a demo order with a price snapshot and an order number. Retrying the same checkout returns the same order. The native shop accepts fixed-value vouchers and supports one-time EUR and USD card payments through [Stripe Checkout](docs/payments.md). The operator configures flat shipping and tax treatment. Inventory reservation and carrier booking require separate integrations. The legal notice, terms and privacy pages describe the private demo. A commercial deployment needs operator details and terms appropriate to the business.
 
-Guests can fill a cart before signing in. The shop merges the guest cart into the customer's account on sign-in. On the private hosted demo, visitors encounter the platform's access gate first.
+Guests can fill a cart before signing in. The shop merges the guest cart into the customer's account on sign-in. The hosting audience can be managed separately from shop accounts.
 
 The multilingual [admin dashboard](docs/management.md) shows total order value, order count, distinct buyers and average order value. Date, status and search filters apply to the charts and the order table. Customer search opens the customer's profile and orders. The [shop SEO guide](docs/shop-seo.md) covers product metadata, structured data and multilingual sitemaps.
 
@@ -127,7 +127,7 @@ Administrators can create and edit products and translations, upload images, hid
 
 `npm run build` produces `dist/server/index.js` and the portable source archive `dist/riegelwerk.zip`. The example in `deploy/wrangler.example.toml` configures D1, R2 and an optional Durable Object for WebSocket updates across instances. SQLite migrations live in `drizzle/`.
 
-The portable Worker verifies users through a signed Cloudflare Access assertion. Set `RGL_ACCESS_ISSUER` to the team URL without a trailing slash, `RGL_ACCESS_AUD` to the application's audience tag, and `SHOP_ADMIN_EMAIL` to the administrator's email address. The adapter checks the signature, expiration, issuer, audience, token type, user ID and email. Without identity verification configured, public pages and guest actions remain available. The private Sites shop uses a separate entry point behind platform sign-in. The local development identity, `RGL_DEV_EMAIL`, is restricted to loopback.
+The portable Worker defaults to signed Cloudflare Access assertions. The [shop account configuration](docs/operations.md#hosted-shop-accounts) enables email and password sign-in on your own Worker. Set `RGL_ACCESS_ISSUER` to the team URL without a trailing slash, `RGL_ACCESS_AUD` to the application's audience tag, and `SHOP_ADMIN_EMAIL` to the administrator's email address. The adapter checks the signature, expiration, issuer, audience, token type, user ID and email. Without identity verification configured, public pages and guest actions remain available. The private Sites shop uses a separate entry point behind platform sign-in. The local development identity, `RGL_DEV_EMAIL`, is restricted to loopback.
 
 Apply the D1 migrations from `drizzle/` before updating the Worker. To save shipping and billing addresses, set the Worker secret `RGL_PROFILE_KEY` to 32 randomly generated bytes encoded as unpadded base64url. Keep the same key across deployments to read previously saved addresses. The native server uses its own key vault.
 

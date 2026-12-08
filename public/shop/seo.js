@@ -2,6 +2,7 @@ import {languages} from "../../framework/i18n.mjs";
 
 const openGraphLocale = {de:"de_DE", en:"en_GB", fr:"fr_FR", it:"it_IT", es:"es_ES"};
 const sections = ["home", "catalog", "categories", "faq", "developers"];
+const pageTitles = {home:"heroSmall", reset:"forgotPassword"};
 const defaultCategories = ["light", "table", "living", "desk"];
 const slug = /^[a-z0-9][a-z0-9-]{0,59}$/;
 const esc = value => String(value).replace(/[&<>"']/g, c => ({
@@ -61,7 +62,7 @@ function headTags(page, routes, messages, config, status) {
     return config.origin && path ? config.origin + path : "";
   };
   let caption = name === "product" ? [product.name,product.kind?.[lang]].filter(Boolean).join(" – ") :
-    name === "category" ? categoryLabel(id) : t(name === "home" ? "heroSmall" : name);
+    name === "category" ? categoryLabel(id) : t(pageTitles[name] || name);
   if (pageNo > 1) caption += " · " + t("seoPage").replace("{page}", String(pageNo));
   const title = caption + " · " + brand;
   const tags = [];

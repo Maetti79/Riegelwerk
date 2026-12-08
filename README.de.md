@@ -35,11 +35,11 @@ RGL führt geprüften Projektcode mit freigegebenen Hostfunktionen und einem Aus
 | --- | --- | --- | --- |
 | Nativer C++-Shop (Hauptlaufzeit) | Eigene Konten mit E-Mail/Passwort und optionalen Passkeys | Lokales SQLite und private Dateien | Bestehendes Konto per `rgl grant-admin` freischalten |
 | Selbst gehosteter Cloudflare-Worker | Verifiziertes Cloudflare-Access-JWT | D1 für Datensätze, R2 für Dateien | Gespeichertes Admin-Flag, einmalig an das bestätigte Konto mit `SHOP_ADMIN_EMAIL` vergeben |
-| Gehostete Demo auf ChatGPT Sites (Worker-Adapter) | ChatGPT-Plattformanmeldung, optionales Shopprofil | D1 und R2 | Gespeichertes Admin-Flag, einmalig an das bestätigte Plattformkonto mit `SHOP_ADMIN_EMAIL` vergeben |
+| Gehostete Demo auf ChatGPT Sites (Worker-Adapter) | E-Mail und Shop-Kennwort, optionaler Passkey für Kunden | D1 und R2 | Vorab eingerichtetes Betreiberkonto mit Admin-Flag und bestätigtem Passkey |
 
 Die [gehostete Demo](https://riegelwerk.maetti79.chatgpt.site/de) läuft auf dem **Worker-Adapter**. Mit deinem persönlichen Demogutschein kannst du eine Testbestellung aufgeben. [In der gehosteten Demo bestellen](docs/demo-shop.de.md#in-der-gehosteten-demo-bestellen)
 
-Gäste finden **Anmelden** in der Kopfzeile und im mobilen Menü. Auf der [Anmeldeseite der Demo](https://riegelwerk.maetti79.chatgpt.site/de/anmelden) führt **Passwort vergessen?** zur Wiederherstellung des ChatGPT-Kontos, mit dem du den Shop öffnest.
+Gäste finden **Anmelden** in der Kopfzeile und im mobilen Menü. Auf der [Anmeldeseite der Demo](https://riegelwerk.maetti79.chatgpt.site/de/anmelden) kannst du unter **Passwort vergessen?** mit deinem einmaligen Wiederherstellungscode ein neues Shop-Kennwort setzen. Bewahre den Code bei der Registrierung auf.
 
 Der vollständige Shop ohne Node.js läuft auf dem nachfolgend beschriebenen nativen Server. Dessen [API- und MCP-Aktionen](docs/actions.de.md) gehen über die lesenden MCP-Inspektorwerkzeuge der gehosteten Demo hinaus.
 
@@ -83,7 +83,7 @@ node scripts/rgl.mjs check shop/shop.rgl
 node scripts/rgl.mjs run shop/shop.rgl CartPrice.total '[[{"price":3400,"qty":2}]]'
 ```
 
-Die letzte Zeile ergibt `6800` Cent. Für lokale Entwicklung mit Adminrechten lassen sich `RGL_DEV_EMAIL` und `SHOP_ADMIN_EMAIL` vor dem Start auf dieselbe lokale Testadresse setzen. Die Entwicklungsidentität gilt ausschließlich im lokalen Adapter. Der gehostete Worker verwendet die bestätigte Plattformidentität und eine explizit konfigurierte Administratoradresse.
+Die letzte Zeile ergibt `6800` Cent. Für lokale Entwicklung mit Adminrechten lassen sich `RGL_DEV_EMAIL` und `SHOP_ADMIN_EMAIL` vor dem Start auf dieselbe lokale Testadresse setzen. Die Entwicklungsidentität gilt ausschließlich im lokalen Adapter. Die gehostete Demo prüft vor jedem Zugriff auf die Verwaltung die Shopsitzung und einen bestätigten Passkey.
 
 ## Integrationen
 
@@ -117,7 +117,7 @@ Im Adminbereich lassen sich Produkte und Übersetzungen anlegen oder ändern, Bi
 
 `npm run build` erzeugt `dist/server/index.js` und das portable Quellpaket `dist/riegelwerk.zip`. Die Konfiguration in `deploy/wrangler.example.toml` zeigt D1, R2 und das optionale Durable Object für instanzübergreifende WebSockets. Die SQLite-Migrationen liegen in `drizzle/`.
 
-Ein portabler Worker ermittelt Nutzer ausschließlich aus einer signierten Cloudflare-Access-Assertion. Konfiguriere `RGL_ACCESS_ISSUER` (Team-URL ohne abschließenden Schrägstrich), `RGL_ACCESS_AUD` (AUD-Tag der Anwendung) und `SHOP_ADMIN_EMAIL`. Der Adapter prüft Signatur, Ablauf, Aussteller, Audience, Token-Typ, Nutzer-ID und E-Mail. Ohne Verifikationskonfiguration funktionieren öffentliche Seiten und Gastzugriffe. Der private Sites-Shop verwendet einen separaten Einstiegspunkt hinter seiner Plattformanmeldung. Die lokale Entwicklungsidentität `RGL_DEV_EMAIL` ist auf Loopback beschränkt.
+Ein portabler Worker verwendet standardmäßig signierte Cloudflare-Access-Assertions. Mit der [Konfiguration für Shop-Konten](docs/operations.de.md#shop-konten-auf-dem-worker) kannst du den Worker mit E-Mail und Kennwort betreiben. Konfiguriere `RGL_ACCESS_ISSUER` (Team-URL ohne abschließenden Schrägstrich), `RGL_ACCESS_AUD` (AUD-Tag der Anwendung) und `SHOP_ADMIN_EMAIL`. Der Adapter prüft Signatur, Ablauf, Aussteller, Audience, Token-Typ, Nutzer-ID und E-Mail. Ohne Verifikationskonfiguration funktionieren öffentliche Seiten und Gastzugriffe. Die Sites-Demo verwendet einen separaten Einstiegspunkt mit eigenen Shop-Konten. Die lokale Entwicklungsidentität `RGL_DEV_EMAIL` ist auf Loopback beschränkt.
 
 Wende vor einem Worker-Update die D1-Migrationen aus `drizzle/` an. Für Liefer- und Rechnungsadressen benötigt der Worker das Secret `RGL_PROFILE_KEY`. Erzeuge dafür 32 zufällige Bytes und kodiere sie als Base64url ohne Füllzeichen. Behalte den Schlüssel bei Updates, damit gespeicherte Adressen lesbar bleiben. Der native Server nutzt seinen eigenen Schlüsseltresor.
 

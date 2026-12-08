@@ -7,15 +7,21 @@ The native C++ server runs a complete example store for **Demo GmbH**. The first
 ## Try the hosted checkout
 
 1. Open the [demo shop](https://riegelwerk.maetti79.chatgpt.site/en), choose EUR or USD, and add one **Ripple** cup to the cart. The sample price is EUR 34 or USD 39.
-2. Go to checkout, sign in with your ChatGPT account and select **Use demo voucher**. Each account starts with EUR 100 and USD 100 in separate balances. Checkout shows how much credit you have left in the selected currency.
+2. Go to checkout, sign in with your shop email and password and select **Use demo voucher**. Each account starts with EUR 100 and USD 100 in separate balances. Checkout shows how much credit you have left in the selected currency.
 3. Review the amount, tick the box for a non-binding test order and select **Place test order**. This also works if the voucher only covers part of the total. The shop simulates the remainder. It does not request payment details or a real address, charge money or ship goods.
 4. The receipt opens automatically. Keep the order number. You can reopen the order from **My account → Orders**. With the sample prices and an unused balance, one cup leaves EUR 66 or USD 61 for another order in that currency.
+
+## Shop account and recovery
+
+Register with your email address and a password of at least twelve characters. The shop displays a one-time recovery code to save in your password manager. Under **Sign in → Forgot your password?**, use it to set a new shop password. Recovery gives you a replacement code and ends existing sessions. Enrolled passkeys stay with the account. Shops with transactional email configured also offer a recovery link by email.
+
+Passkeys are optional for customers. Opening the administration area requires the designated administrator’s password and passkey verification.
 
 ## Addresses and passkeys
 
 Under **My account → My addresses**, choose **Add addresses**. Enter your shipping address. Leave **Use the shipping address for billing** selected or enter a separate billing address, then choose **Save**. To change either address later, choose **Edit addresses**. Saving an address is optional for the hosted test order.
 
-On the native shop a registered customer can add an optional passkey under **My account** and use it to sign in. On the hosted shop, sign in with ChatGPT first, then select **Add a passkey or security key** in your account. If you already enrolled a key, select **Verify a security key** when asked to unlock your saved addresses. If an embedded preview does not show the device prompt, open the account page at the shop’s own HTTPS address in a new tab. Start the passkey action there and confirm on your device. [Open the hosted account page](https://riegelwerk.maetti79.chatgpt.site/en/account)
+On the native shop a registered customer can add an optional passkey under **My account** and use it to sign in. On the hosted shop, sign in with your shop password first, then select **Add a passkey or security key** in your account. If you already enrolled a key, select **Verify a security key** when asked to unlock your saved addresses. If an embedded preview does not show the device prompt, open the account page at the shop’s own HTTPS address in a new tab. Start the passkey action there and confirm on your device. [Open the hosted account page](https://riegelwerk.maetti79.chatgpt.site/en/account)
 
 ## Start from source or an archive
 

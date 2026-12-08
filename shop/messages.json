@@ -2429,11 +2429,11 @@
     "es": "La tienda trata los artículos elegidos, los datos de la cuenta y las direcciones de envío y facturación introducidas. Tras acceder, puedes consultar tus propios pedidos. Utiliza direcciones y datos de pedido ficticios en las demostraciones.\n\nPara una tienda en funcionamiento, el responsable indica aquí sus datos de contacto, fines, bases jurídicas, destinatarios, plazos de conservación y derechos de las personas. La página de cookies explica las preferencias de almacenamiento."
   },
   "demoCookiesPolicy": {
-    "de": "Die Beispielsitzung verbindet Warenkorb und Anmeldung. Du kannst im Cookie-Bereich wählen, ob sich der Browser zusätzliche Anzeigeeinstellungen merken darf, und die Auswahl später ändern.",
-    "en": "The sample shop links your basket and sign-in using its session. In the cookie controls you can choose whether the browser may remember additional display preferences and change that choice later.",
-    "fr": "La session de démonstration relie le panier à la connexion. Les réglages des cookies permettent de choisir si le navigateur peut mémoriser des préférences d’affichage supplémentaires et de modifier ce choix par la suite.",
-    "it": "La sessione dimostrativa collega il carrello e l’accesso. Nelle impostazioni dei cookie puoi scegliere se il browser può ricordare altre preferenze di visualizzazione e modificare la scelta in seguito.",
-    "es": "La sesión de demostración vincula la cesta y el acceso. En los ajustes de cookies puedes elegir si el navegador puede recordar otras preferencias de visualización y cambiar esa elección más adelante."
+    "de": "Die Beispielsitzung verbindet Warenkorb und Anmeldung. Du kannst im Cookie-Bereich wählen, ob sich der Browser zusätzliche Anzeigeeinstellungen merken darf, und die Auswahl später ändern. Bei der Anmeldung mit E-Mail und Kennwort bleibt das Sitzungscookie bis zu sieben Tage gültig. Nach einer Passkey-Bestätigung merkt sich ein weiteres Cookie diese Bestätigung für höchstens eine Stunde. Beim Abmelden werden beide ungültig.",
+    "en": "The sample shop links your basket and sign-in using its session. In the cookie controls you can choose whether the browser may remember additional display preferences and change that choice later. When you sign in with email and password, the session cookie lasts up to seven days. A separate cookie remembers a successful passkey check for up to one hour. Signing out invalidates both.",
+    "fr": "La session de démonstration relie le panier à la connexion. Les réglages des cookies permettent de choisir si le navigateur peut mémoriser des préférences d’affichage supplémentaires et de modifier ce choix par la suite. Après une connexion par e-mail et mot de passe, le cookie de session reste valable jusqu’à sept jours. Un autre cookie conserve la confirmation par clé d’accès pendant une heure au maximum. La déconnexion invalide les deux.",
+    "it": "La sessione dimostrativa collega il carrello e l’accesso. Nelle impostazioni dei cookie puoi scegliere se il browser può ricordare altre preferenze di visualizzazione e modificare la scelta in seguito. Quando accedi con e-mail e password, il cookie di sessione dura al massimo sette giorni. Un altro cookie ricorda la verifica con passkey per un massimo di un’ora. Uscendo, entrambi perdono validità.",
+    "es": "La sesión de demostración vincula la cesta y el acceso. En los ajustes de cookies puedes elegir si el navegador puede recordar otras preferencias de visualización y cambiar esa elección más adelante. Al acceder con correo y contraseña, la cookie de sesión dura hasta siete días. Otra cookie recuerda la verificación con una llave de acceso durante una hora como máximo. Al cerrar la sesión, ambas dejan de ser válidas."
   },
   "contactIntro": {
     "de": "Fragen zu einem Produkt oder einer Bestellung? Schreib uns, wir antworten so schnell wie möglich.",
@@ -2469,13 +2469,6 @@
     "fr": "Nous utilisons vos données uniquement pour répondre à votre demande.",
     "it": "Usiamo i tuoi dati solo per rispondere alla tua richiesta.",
     "es": "Usamos tus datos solo para responder a tu consulta."
-  },
-  "verify": {
-    "de": "E-Mail bestätigen",
-    "en": "Confirm email",
-    "fr": "Confirmer l’e-mail",
-    "it": "Conferma e-mail",
-    "es": "Confirmar correo"
   },
   "forgotPassword": {
     "de": "Passwort vergessen?",
@@ -2525,6 +2518,104 @@
     "fr": "Votre mot de passe a été modifié et toutes les sessions sont fermées. Reconnectez-vous.",
     "it": "La password è stata cambiata e tutte le sessioni sono chiuse. Accedi di nuovo.",
     "es": "Tu contraseña ha cambiado y todas las sesiones se han cerrado. Inicia sesión de nuevo."
+  },
+  "recoveryCode": {
+    "de": "Wiederherstellungscode",
+    "en": "Recovery code",
+    "fr": "Code de récupération",
+    "it": "Codice di recupero",
+    "es": "Código de recuperación"
+  },
+  "recoveryUse": {
+    "de": "Gib die E-Mail-Adresse deines Shopkontos, deinen einmaligen Wiederherstellungscode und ein neues Passwort ein.",
+    "en": "Enter your shop account email, one-time recovery code and a new password.",
+    "fr": "Saisissez l’adresse e-mail de votre compte boutique, votre code de récupération à usage unique et un nouveau mot de passe.",
+    "it": "Inserisci l’email del tuo account del negozio, il codice di recupero monouso e una nuova password.",
+    "es": "Introduce el correo de tu cuenta de la tienda, el código de recuperación de un solo uso y una contraseña nueva."
+  },
+  "passwordChanged": {
+    "de": "Dein Passwort ist geändert",
+    "en": "Your password has been changed",
+    "fr": "Votre mot de passe a été modifié",
+    "it": "La tua password è stata cambiata",
+    "es": "Se ha cambiado tu contraseña"
+  },
+  "recoveryTitle": {
+    "de": "Dein Konto ist erstellt",
+    "en": "Your account is ready",
+    "fr": "Votre compte est créé",
+    "it": "Il tuo account è pronto",
+    "es": "Tu cuenta está creada"
+  },
+  "recoverySave": {
+    "de": "Speichere diesen Code an einem sicheren Ort, etwa in deinem Passwortmanager. Er wird nur jetzt angezeigt und kann einmal zum Zurücksetzen deines Passworts verwendet werden.",
+    "en": "Save this code somewhere safe, such as your password manager. It is shown only once and can be used once to reset your password.",
+    "fr": "Conservez ce code dans un endroit sûr, par exemple dans votre gestionnaire de mots de passe. Il ne s’affiche qu’une fois et permet de réinitialiser votre mot de passe une seule fois.",
+    "it": "Conserva questo codice in un luogo sicuro, ad esempio nel tuo gestore di password. Viene mostrato una sola volta e puoi usarlo una volta per reimpostare la password.",
+    "es": "Guarda este código en un lugar seguro, como tu gestor de contraseñas. Solo se muestra ahora y puedes utilizarlo una vez para restablecer tu contraseña."
+  },
+  "recoverySaved": {
+    "de": "Ich habe den Code gespeichert",
+    "en": "I’ve saved my code",
+    "fr": "J’ai enregistré mon code",
+    "it": "Ho salvato il codice",
+    "es": "He guardado el código"
+  },
+  "ownerSetupGo": {
+    "de": "Einrichtung freigeben",
+    "en": "Approve setup",
+    "fr": "Autoriser la configuration",
+    "it": "Autorizza la configurazione",
+    "es": "Autorizar la configuración"
+  },
+  "ownerSetupInfo": {
+    "de": "Bestätige als Shopbetreiber die Einrichtung deines ersten Passkeys. Anschließend kannst du ihn auf diesem Gerät hinzufügen.",
+    "en": "As the shop owner, approve the setup of your first passkey. You can then add it on this device.",
+    "fr": "En tant que propriétaire de la boutique, autorisez la configuration de votre première clé d’accès. Vous pourrez ensuite l’ajouter sur cet appareil.",
+    "it": "Come proprietario del negozio, autorizza la configurazione della prima passkey. Potrai quindi aggiungerla su questo dispositivo.",
+    "es": "Como titular de la tienda, autoriza la configuración de tu primera llave de acceso. Después podrás añadirla en este dispositivo."
+  },
+  "recoveryInvalid": {
+    "de": "Der Code oder Link ist ungültig oder abgelaufen.",
+    "en": "The code or link is invalid or has expired.",
+    "fr": "Le code ou le lien est invalide ou a expiré.",
+    "it": "Il codice o il link non è valido o è scaduto.",
+    "es": "El código o enlace no es válido o ha caducado."
+  },
+  "recoveryManage": {
+    "de": "Wiederherstellungscode erstellen oder erneuern",
+    "en": "Create or renew a recovery code",
+    "fr": "Créer ou renouveler un code de récupération",
+    "it": "Crea o rinnova un codice di recupero",
+    "es": "Crear o renovar un código de recuperación"
+  },
+  "currentPassword": {
+    "de": "Aktuelles Passwort",
+    "en": "Current password",
+    "fr": "Mot de passe actuel",
+    "it": "Password attuale",
+    "es": "Contraseña actual"
+  },
+  "recoveryRotateInfo": {
+    "de": "Ein neuer Wiederherstellungscode macht deinen bisherigen Code sofort ungültig.",
+    "en": "Creating a new recovery code immediately invalidates your previous code.",
+    "fr": "Créer un nouveau code de récupération invalide immédiatement le précédent.",
+    "it": "Creando un nuovo codice di recupero, quello precedente diventa subito inutilizzabile.",
+    "es": "Al crear un nuevo código de recuperación, tu código anterior deja de ser válido de inmediato."
+  },
+  "recoveryGenerate": {
+    "de": "Neuen Code erstellen",
+    "en": "Create new code",
+    "fr": "Créer un nouveau code",
+    "it": "Crea un nuovo codice",
+    "es": "Crear un código nuevo"
+  },
+  "verify": {
+    "de": "E-Mail bestätigen",
+    "en": "Confirm email",
+    "fr": "Confirmer l’e-mail",
+    "it": "Conferma e-mail",
+    "es": "Confirmar correo"
   },
   "verifyWorking": {
     "de": "Deine E-Mail-Adresse wird bestätigt …",
