@@ -114,6 +114,15 @@ int64_t refunded(sqlite3 *db, const std::string &order) {
 }
 } // namespace
 
+// The shop name customers see: the title from the shop settings (design),
+// else the company name.
+std::string Storefront::shopName(sqlite3 *db) const {
+  Query q(db, "SELECT json_extract(data,'$.brand') FROM records WHERE collection='settings' AND id='design'");
+  if (q.row() && !q.text(0).empty()) return q.text(0);
+  q.release();
+  const auto brand = design.value("brand", "");
+  return brand.empty() ? commerce::settings(db, payments).value("company", "Shop") : brand;
+}
 void Storefront::initWorkflow() {
   Connection c(app.databaseFile);
   c.exec("CREATE TABLE IF NOT EXISTS mail_outbox(id TEXT PRIMARY KEY,created INTEGER NOT NULL,type TEXT NOT NULL,"
@@ -142,8 +151,7 @@ void Storefront::queueMail(sqlite3 *db, const std::string &type, const std::stri
     Query seen(db, "SELECT 1 FROM mail_outbox WHERE dedupe=?", {dedupe});
     if (seen.row()) return;
   }
-  const auto merchant = commerce::settings(db, payments);
-  if (!values.contains("shop")) values["shop"] = merchant.value("company", "Shop");
+  if (!values.contains("shop")) values["shop"] = shopName(db);
   const auto message = mail::render(setting(db, "mailTemplates"), type, lang, values);
   const auto id = randomHex(12);
   const bool smtp = app.settings.value("smtp", Json(nullptr)).is_object();
@@ -399,7 +407,7 @@ Json Storefront::mailAction(const CustomerSession &me, const std::string &name, 
     }
     if (name == "mail.preview") {
       auto values = mail::sample(type, lang);
-      values["shop"] = commerce::settings(c.db, payments).value("company", "Shop");
+      values["shop"] = shopName(c.db);
       return mail::render(templates, type, lang, values);
     }
     Transaction tx(c);

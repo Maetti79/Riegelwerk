@@ -305,7 +305,8 @@ Json Storefront::pageState(const CustomerSession &me, const Json &route, const J
   auto db=connection.db;
   const auto name=route.at("name").get<std::string>();
   auto state=sessionState(db,me,design,name=="account" || name=="login" || name=="register" || name=="checkout");
-  state["commerce"]=commerce::storefrontSettings(db,payments,name,route.at("lang"));
+  state["commerce"]=commerce::storefrontSettings(db,payments,name,route.at("lang"),
+      route.contains("params") ? route.at("params").value("id","") : std::string());
   state["currency"]=query.contains("currency") ? commerce::currency(query.at("currency")) : commerce::preferred(db,me.owner,state["commerce"]);
   if (!me.user.empty() && name=="account") state["downloads"]=inventory::downloads(db,me.owner);
   if (!me.user.empty() && (name=="checkout" || name=="addresses" || name=="account")) {
@@ -415,7 +416,12 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
         save(db,"settings","revision",randomHex(16));emit("public","catalog.changed",Json::object());
         return updated;
       }
-      return {{"settings",commerce::settings(db,payments)},{"runtime",commerce::runtime(app,payments)},{"vouchers",commerce::listVouchers(db,payments.live)}};
+      Json counts=Json::object();
+      Query used(db,"SELECT json_extract(data,'$.category'),count(*) FROM records WHERE collection='products' GROUP BY 1");
+      while(used.row()) if(sqlite3_column_type(used.s,0)==SQLITE_TEXT) counts[used.text(0)]=sqlite3_column_int(used.s,1);
+      used.release();
+      return {{"settings",commerce::settings(db,payments)},{"runtime",commerce::runtime(app,payments)},{"vouchers",commerce::listVouchers(db,payments.live)},
+              {"categoryCounts",counts}};
     }
     if(op=="shop.setCurrency"){
       const auto iso=commerce::enabledCurrency(commerce::settings(db,payments),a.at(0).value("currency",""));commerce::setPreferred(db,me.owner,iso);return {{"currency",iso}};

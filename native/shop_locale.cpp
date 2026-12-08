@@ -63,6 +63,13 @@ std::string preferred(std::string_view cookies, std::string_view acceptLanguage)
   }
   return selected;
 }
+std::string anyText(const Json &translations, const std::string &language) {
+  auto found = text(translations, language);
+  if (!found.empty() || !translations.is_object()) return found;
+  for (const auto &[key, value] : translations.items())
+    if (value.is_string() && !value.get_ref<const std::string &>().empty()) return value.get<std::string>();
+  return {};
+}
 std::string text(const Json &translations, const std::string &language,const std::string &fallback) {
   const auto translated = [&](const std::string &key) -> const std::string * {
     const auto it = translations.find(key);

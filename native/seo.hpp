@@ -16,5 +16,5 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
 std::string productIntro(const Json &product, const std::string &lang, const Json &routes,
                          const Json &messages, const Json &state, const std::string &assetPrefix);
 std::string robots(const Config &);
-std::string sitemap(const Json &routes, const Json &products, const Json &categories, const Config &, size_t part = 0);
+std::string sitemap(const Json &routes, const Json &products, const Json &categories, const Config &, size_t part = 0, const Json &pages = Json::array());
 } // namespace rgl::seo

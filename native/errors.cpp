@@ -69,7 +69,7 @@ Json App::failure(const std::exception &e, const char *channel) {
       "kind",   "material", "active","currency","address","usdPrice","billing","voucher","expectedTotal",
       "prices","stock","type","download","taxClass","taxClasses","currencies","downloads","taxRateBps","data",
       "content","message","subject","body","lang","amount","tracking","carrier","reason","title","intro","footer",
-      "state","note","scopes","days"};
+      "state","note","scopes","days","pages"};
   if (!known.contains(reason) &&
       !(reason.starts_with("field.") && fields.contains(reason.substr(6))))
     reason = status >= 500   ? "internal"

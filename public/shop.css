@@ -1023,3 +1023,6 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 .rgl-stepup { max-width: min(28rem, 92vw); border: 1px solid var(--line, #ddd); border-radius: var(--radius, 8px); padding: 1.4rem; background: var(--paper, #fff); color: var(--ink, #121212); }
 .rgl-stepup::backdrop { background: rgb(0 0 0 / .45); }
 .rgl-key-secret { word-break: break-all; user-select: all; }
+
+/* Category introduction from the back office */
+.category-intro { max-width: 62ch; margin: -.4rem 0 1.2rem; color: var(--muted, #555); }
