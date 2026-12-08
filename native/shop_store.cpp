@@ -279,6 +279,7 @@ Storefront::Storefront(App &a, const Json &cfg) : app(a), settings(cfg) {
   }
   initPasskeys();
   initRecordings();
+  initContact();
   content = renderContent();
   Json names = Json::object();
   for (const auto &[key, def] : operations.items())

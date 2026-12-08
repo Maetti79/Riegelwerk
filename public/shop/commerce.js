@@ -118,6 +118,21 @@ export function quoteRows(quote, lang, money) {
     (quote.discount ? row("credit",-quote.discount) : "") + '<div class="total"><b>' + esc(commerceText(lang,"due")) +
     '</b><b>' + esc(money(quote.total,quote.currency)) + '</b></div>';
 }
+// Contact details from the merchant settings, plus a form in the native shop.
+export function contactPage({r,s,lang,t,native}) {
+  const commerce = s.commerce || {};
+  const paragraphs = value => String(value || "").trim().split(/\n\s*\n/).filter(Boolean)
+    .map(p => '<p>' + esc(p).replace(/\r?\n/g,"<br>") + '</p>').join("");
+  const mail = commerce.email ? '<p><a class="under" href="mailto:' + esc(encodeURIComponent(commerce.email).replace("%40","@")) + '">' + esc(commerce.email) + '</a></p>' : "";
+  const address = commerce.company ? '<address><strong>' + esc(commerce.company) + '</strong>' + paragraphs(commerce.address) + mail + '</address>' : mail;
+  const field = (name, label, attrs) => '<label class="field"><span>' + esc(t(label)) + '</span><input name="' + name + '" ' + attrs + '></label>';
+  const form = native ? '<form data-form="contact" class="stack contact-form">' + field("name","name",'required minlength="2" maxlength="100" autocomplete="name"') +
+    field("email","email",'type="email" required maxlength="254" autocomplete="email"') +
+    '<label class="field"><span>' + esc(t("contactMessage")) + '</span><textarea name="message" required minlength="10" maxlength="4000" rows="6"></textarea></label>' +
+    '<label class="contact-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>' +
+    '<p class="small muted">' + esc(t("contactPrivacy")) + '</p><button class="btn primary">' + esc(t("contactSend")) + '</button></form>' : "";
+  return '<section class="wrap page narrow"><h1>' + esc(t(r.name)) + '</h1>' + paragraphs(t("contactIntro")) + address + form + '</section>';
+}
 export function legalPage({r,s,lang,t}) {
   const title = '<h1>' + esc(t(r.name)) + '</h1>';
   const commerce=s.commerce || {}, policy=commerce.legal?.[r.name];

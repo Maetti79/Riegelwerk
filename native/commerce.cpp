@@ -36,6 +36,7 @@ Json normalized(Json s) {
     s["taxClasses"]=Json::array({{{"id","standard"},{"labels",defaultLabels("Normalsatz","Standard rate","Taux normal","Aliquota ordinaria","Tipo general")},{"rateBps",s.value("taxRateBps",0)}}});
   s["taxRateBps"]=s["taxClasses"][0].value("rateBps",0);
   if (!s.contains("downloads") || !s["downloads"].is_object()) s["downloads"]={{"days",7},{"limit",5}};
+  if (!s.contains("content") || !s["content"].is_object()) s["content"]=Json::object();
   if (!s.contains("shippingCents") || !s["shippingCents"].is_object()) s["shippingCents"]=Json::object();
   for (const auto &iso:s["currencies"]) if (!s["shippingCents"].contains(iso)) s["shippingCents"][iso.get<std::string>()]=0;
   return s;
@@ -149,6 +150,29 @@ Json saveSettings(sqlite3 *db,const Json &v,const stripe::Configuration &pay) {
     out["taxClasses"][0]["rateBps"]=cents(v["taxRateBps"],10000);
   for(const auto &c:out["taxClasses"]) require(out["taxMode"]=="inclusive_vat" || c["rateBps"]==0,"field.taxRateBps");
   out["taxRateBps"]=out["taxClasses"][0]["rateBps"];
+  if(v.contains("content")){
+    // Editable storefront copy. Each key overrides the message of the same name;
+    // an empty text falls back to the built-in translation.
+    static const std::vector<std::pair<std::string,size_t>> keys{{"heroSmall",80},{"heroTitle",80},{"heroItalic",80},
+      {"heroText",400},{"footerLine",200},{"contactIntro",1000}};
+    require(v["content"].is_object(),"field.content");
+    out["content"]=Json::object();
+    for(const auto &[key,max]:keys){
+      if(!v["content"].contains(key)) continue;
+      const auto &texts=v["content"][key];require(texts.is_object(),"field.content");
+      for(const auto &l:locales) if(texts.contains(l)){
+        require(stringField(texts[l],max,key=="contactIntro"||key=="heroText"),"field.content");
+        if(present(texts[l].get<std::string>())) out["content"][key][l]=texts[l];
+      }
+    }
+    if(v["content"].contains("heroImage") && v["content"]["heroImage"]!=""){
+      require(stringField(v["content"]["heroImage"],100)&&std::regex_match(v["content"]["heroImage"].get<std::string>(),
+        std::regex(R"(/(img/[a-z0-9-]+\.webp|media/[a-f0-9-]{32,36}\.(png|jpeg|webp)))")),"field.content");
+      out["content"]["heroImage"]=v["content"]["heroImage"];
+    }
+    for(auto &[key,value]:v["content"].items())
+      require(key=="heroImage"||std::any_of(keys.begin(),keys.end(),[&](const auto &k){return k.first==key;}),"field.content");
+  }
   if(v.contains("downloads")){
     require(v["downloads"].is_object()&&v["downloads"].contains("days")&&v["downloads"].contains("limit"),"field.downloads");
     out["downloads"]={{"days",cents(v["downloads"]["days"],365)},{"limit",cents(v["downloads"]["limit"],100)}};

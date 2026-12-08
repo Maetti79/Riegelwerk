@@ -754,6 +754,10 @@ document.addEventListener("submit", e => {
       await refresh();
       await loadAdmin();
       notify(ui.t("saved"));
+    } else if (mode === "contact") {
+      await call("contact.send", {name: v.name, email: v.email, message: v.message, website: v.website || "", lang: ctx.route.lang});
+      f.reset();
+      notify(ui.t("contactSent"));
     } else if (mode === "design") {
       await call("design", theme(f));
       await refresh();

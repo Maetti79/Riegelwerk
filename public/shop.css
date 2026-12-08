@@ -1006,3 +1006,5 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 /* Currencies offered, in the merchant delivery settings. */
 .rgl-currency-options{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem}
 .stock-note{margin:.25rem 0;font-weight:600}
+.contact-form{margin-top:1.5rem}.contact-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.rgl-merchant-message{border-bottom:1px solid var(--line,#ddd);padding-bottom:1rem}.rgl-merchant-message-body{white-space:pre-wrap}

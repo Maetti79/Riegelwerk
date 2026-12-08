@@ -210,6 +210,20 @@
     }
   },
   {
+    "name": "contact",
+    "paths": {
+      "de": "kontakt",
+      "en": "contact",
+      "fr": "contact",
+      "it": "contatti",
+      "es": "contacto"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
     "name": "imprint",
     "paths": {
       "de": "impressum",

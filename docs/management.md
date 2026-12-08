@@ -55,3 +55,19 @@ An AI agent can upload a file over MCP with the same three calls. `product.save`
 All five queries call `auth.admin()` in `shop/shop.rgl`. The native handler also checks authorization before accessing data. Use `POST /api/v1/actions/<action>` over HTTP. The native MCP runtime uses the same action catalog and permissions. Private HTML and JSON responses carry `Cache-Control: private, no-store`.
 
 For historical reports, the C++ server decrypts order and account data inside the process. It caches up to 8,192 summaries keyed by a fingerprint of the encrypted record. Changed records are read again. It decrypts a detailed delivery address when an individual order is opened. This keeps the summaries in memory and avoids an additional plaintext copy of contacts or orders in the database.
+
+<a name="shop-texte-und-kontakt"></a>
+
+## Shop texts and contact messages
+
+**Shop texts** (native shop) replace the built-in copy per language: the home page eyebrow, title, italic title and introduction, the subtitle in the footer and the introduction on the contact page. You can also replace the home page image. Empty fields fall back to the default text. The shop name and logo are set in the layout editor. Imprint, terms, privacy and cookie texts remain under **Legal pages**. Search engines see the edited texts in the page title and description.
+
+The **contact page** (`/en/contact`, `/de/kontakt`) shows the company, address and email from the merchant details. In the native shop it also has a form. Messages are stored encrypted and appear under **Messages**, where you can reply by email, mark them as done or delete them. A hidden field catches simple bots, and each source address can send 20 messages in five minutes.
+
+| Action | Access | Input | Result |
+| --- | --- | --- | --- |
+| `contact.send` | Guest | `name`, `email`, `message` (10–4,000 characters), optional `lang` | `{"received": true}` |
+| `contact.list` | Admin | Optional `state`: `open` (default) or `all` | Messages, newest first |
+| `contact.update` | Admin | `id`, `state`: `new`, `done` or `deleted` | `true` |
+
+`merchant.save` accepts `content` with the keys `heroSmall`, `heroTitle`, `heroItalic`, `heroText`, `footerLine` and `contactIntro`, each an object with texts per language, plus `heroImage` as an image path.

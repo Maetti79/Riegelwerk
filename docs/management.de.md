@@ -51,3 +51,19 @@ Diese Funktionen gehören zum nativen Shop. Der Worker-Adapter bietet weiterhin 
 | `downloads.list` | Kunde | – | Downloads des Kunden mit Restanzahl, Ablauf und URL |
 
 Ein KI-Agent lädt Dateien über MCP mit denselben drei Aufrufen hoch. `product.save` akzeptiert die optionalen Felder `type` (`physical` oder `digital`), `stock` (Ganzzahl oder `null` für unbegrenzt), `taxClass`, `prices` (zum Beispiel `{"CHF": 4200}`) und `download`. Felder, die ein älterer Client nicht sendet, behalten ihren gespeicherten Wert.
+
+<a name="shop-texte-und-kontakt"></a>
+
+## Shop-Texte und Kontaktnachrichten
+
+**Shop-Texte** (nativer Shop) ersetzen die eingebauten Texte pro Sprache: Überzeile, Titel, kursiver Titel und Einleitung der Startseite, den Untertitel in der Fußzeile und die Einleitung der Kontaktseite. Auch das Bild der Startseite lässt sich austauschen. Leere Felder zeigen den Standardtext. Shopname und Logo stellst du im Layout-Editor ein. Impressum, AGB, Datenschutz und Cookie-Texte bleiben unter **Rechtstexte**. Suchmaschinen sehen die geänderten Texte in Seitentitel und Beschreibung.
+
+Die **Kontaktseite** (`/de/kontakt`, `/en/contact`) zeigt Firma, Anschrift und E-Mail aus den Händlerdaten. Im nativen Shop enthält sie zusätzlich ein Formular. Nachrichten werden verschlüsselt gespeichert und erscheinen unter **Nachrichten**. Dort antwortest du per E-Mail, markierst sie als erledigt oder löschst sie. Ein verstecktes Feld fängt einfache Bots ab, und jede Quelladresse kann 20 Nachrichten in fünf Minuten senden.
+
+| Aktion | Zugriff | Eingabe | Ergebnis |
+| --- | --- | --- | --- |
+| `contact.send` | Gast | `name`, `email`, `message` (10–4.000 Zeichen), optional `lang` | `{"received": true}` |
+| `contact.list` | Admin | Optional `state`: `open` (Standard) oder `all` | Nachrichten, neueste zuerst |
+| `contact.update` | Admin | `id`, `state`: `new`, `done` oder `deleted` | `true` |
+
+`merchant.save` akzeptiert `content` mit den Schlüsseln `heroSmall`, `heroTitle`, `heroItalic`, `heroText`, `footerLine` und `contactIntro`, jeweils als Objekt mit Texten pro Sprache, sowie `heroImage` als Bildpfad.

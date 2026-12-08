@@ -1,7 +1,7 @@
 import {shopLayout, sourceRepository} from "./shop/layout.js";
 import {shopCatalog} from "./shop/catalog.js";
 import {shopOrders} from "./shop/orders.js";
-import {legalPage, storefrontCurrency} from "./shop/commerce.js";
+import {contactPage, legalPage, storefrontCurrency} from "./shop/commerce.js";
 import {shopAdmin} from "./shop/admin.js";
 import { router } from "../framework/router.mjs";
 import { internationalize } from "../framework/i18n.mjs";
@@ -51,7 +51,9 @@ export function view(context, componentPage) {
     currency = storefrontCurrency(s, query, context.native),
     categories = Array.isArray(s.commerce?.categories) ? s.commerce.categories : [],
     cats = categories.length ? categories.map(category => category.id) : defaultCategories,
-    t = i18n.get,
+    // Shop texts the merchant edited replace the built-in message of the same key.
+    edited = s.commerce?.content || {},
+    t = key => (typeof edited[key]?.[lang] === "string" && edited[key][lang].trim()) || i18n.get(key),
     categoryLabel = id => categories.find(category => category.id === id)?.labels?.[lang] || t(id),
     money = (cents, code = currency) => i18n.money(cents, code);
   const L = (n, id, l = lang) => links.link(n, l, id ? {
@@ -125,6 +127,8 @@ export function view(context, componentPage) {
         return s.identity.signed ? manage() : account(r.name);
       case "faq":
         return infos();
+      case "contact":
+        return contactPage({r,s,lang,t,native:context.native});
       case "imprint":
       case "privacy":
       case "terms":

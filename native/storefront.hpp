@@ -52,6 +52,8 @@ public:
   Json passkeyAction(const CustomerSession &, const std::string &, const Json &,
                      const std::string &peer);
   void initRecordings();
+  void initContact();
+  Json contactAction(const CustomerSession &, const std::string &, const Json &, const std::string &peer);
   Json digitalAction(const CustomerSession &, const std::string &, const Json &);
   Reply downloadFile(const CustomerSession &, const std::string &, const MediaRequest &);
   Reply recordingFile(const CustomerSession &, const std::string &, const MediaRequest &);
