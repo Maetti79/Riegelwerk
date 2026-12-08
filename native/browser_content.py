@@ -32,6 +32,8 @@ def run():
             shot(visitor, "contact-page")
             form.locator("button").click()
             expect(visitor.locator("#notice")).to_contain_text("Thank you")
+            # The server limits connections per address; the visitor's live connection would hold one.
+            visitor.context.close()
 
             owner = browser.new_context(ignore_https_errors=True).new_page()
             owner.on("pageerror", lambda e: errors.append(str(e)))
@@ -40,11 +42,7 @@ def run():
             server.grant(email)
             owner.goto(server.origin + "/en/login?next=merchant")
             login = owner.locator('[data-form="login"]')
-            try:
-                expect(login).to_be_visible(timeout=8000)
-            except AssertionError:
-                print("DEBUG url", owner.url, errors, owner.locator("main").inner_text()[:500])
-                raise
+            expect(login).to_be_visible(timeout=8000)
             login.locator('[name="email"]').fill(email)
             login.locator('[name="password"]').fill(password)
             login.locator("button.btn.primary").last.click()
