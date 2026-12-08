@@ -59,6 +59,10 @@ jobs:
           touch "$HOME/rgl-test-project/visible" "$HOME/rgl-private-test"
           data=$(mktemp -d)
           /tmp/rgl-sandbox-test "$HOME/rgl-test-project" "$HOME/rgl-private-test" "$data"
+      - name: Check kernel-enforced TCP ports
+        run: |
+          g++ -std=c++20 -I native native/sandbox.cpp -x c++ native/sandbox_network_test.cpp.in -o /tmp/rgl-network-test
+          /tmp/rgl-network-test
   worker:
     runs-on: ubuntu-24.04
     steps:

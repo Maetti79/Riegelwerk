@@ -62,6 +62,12 @@ Only the exact URL mappings in `publicFiles` serve project files. Adding a docum
 
 <a name="daten-konten-und-fehler"></a>
 
+### Outgoing network allowlist
+
+The sandbox also limits TCP on Linux 6.7 or later (Landlock ABI 4). The server may bind only its listener port. It may connect only to the ports that its configuration needs: 443 for Stripe and HTTPS services, the port in `smtp.url`, the ports of configured services and port 53 for DNS over TCP. Child programs such as `curl`, `wget`, FFmpeg and ImageMagick inherit these limits. The server logs the result at startup, for example `Network sandbox: TCP bind 8443, connect 53, 443, 465`. On older kernels it starts with a warning. With `--sandbox-network required` or `RGL_SANDBOX_NETWORK=required` it refuses to start instead.
+
+Ports do not name hosts. To allow only specific hosts, run an egress proxy and set `RGL_EGRESS_PROXY=http://127.0.0.1:3128`. Stripe, service and SMTP connections, as well as `curl` and `wget` profiles, then open a CONNECT tunnel through the proxy. TLS stays end to end, including the post-quantum key exchange. Loopback services stay direct. The sandbox then allows only the proxy port, loopback service ports and DNS. [`deploy/egress/squid.conf`](../deploy/egress/squid.conf) lists the allowed hosts. [`deploy/egress/riegelwerk-egress.nft`](../deploy/egress/riegelwerk-egress.nft) lets the `riegelwerk` user reach only loopback and DNS, even if the process is compromised.
+
 ## Data, accounts and errors
 
 - The native runtime uses authenticated encryption for contacts, order details, configured sensitive fields, recording data, and the payloads and results of new jobs. OpenSSL encapsulates a key with ML-KEM-768. HKDF-SHA-384 derives the AES-256-GCM key. Authenticated context binds the ciphertext to its intended use. Email search indexes use HMAC. Order status, timestamps, record IDs and sizes remain metadata.

@@ -1,0 +1,14 @@
+# The riegelwerk service user may reach only loopback (the proxy and local
+# services) and DNS. Everything else is dropped, even if the process is
+# compromised. Load with: nft -f /etc/nftables.d/riegelwerk-egress.nft
+table inet riegelwerk_egress {
+  chain output {
+    type filter hook output priority 0; policy accept;
+    meta skuid != "riegelwerk" accept
+    ct state established,related accept
+    oif "lo" accept
+    udp dport 53 accept
+    tcp dport 53 accept
+    counter drop
+  }
+}

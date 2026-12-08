@@ -1,3 +1,4 @@
+#include "egress.hpp"
 #include "app.hpp"
 #include "storefront.hpp"
 #include "input_json.hpp"
@@ -83,7 +84,7 @@ int main(int argc, char **argv) {
     }
     if (cmd != "serve")
       throw std::runtime_error("Unknown command or invalid arguments");
-    std::string host = "127.0.0.1", data = "", cert, key, sandbox, keyExchange;
+    std::string host = "127.0.0.1", data = "", cert, key, sandbox, keyExchange, network;
     unsigned port = 8080;
     for (int i = 3; i < argc; i += 2) {
       if (i + 1 == argc)
@@ -103,6 +104,8 @@ int main(int argc, char **argv) {
         key = v;
       else if (k == "--tls-key-exchange")
         keyExchange = v;
+      else if (k == "--sandbox-network")
+        network = v;
       else if (k == "--port") {
         auto [end, ec] = std::from_chars(v.data(), v.data() + v.size(), port);
         if (ec != std::errc{} || end != v.data() + v.size() || port > 65535)
@@ -118,7 +121,26 @@ int main(int argc, char **argv) {
       data = defaultDataDirectory();
     if (!sandbox.empty())
       restrictFiles(sandbox, data);
+    egress::proxy(); // Rejects an invalid RGL_EGRESS_PROXY before startup.
     App application(file, data);
+    if (!sandbox.empty()) {
+      // Applied before any thread starts, so every worker and child inherits it.
+      if (network.empty())
+        if (const char *configured = settingEnvironment("RGL_SANDBOX_NETWORK"))
+          network = configured;
+      if (!network.empty() && network != "required" && network != "preferred")
+        throw std::runtime_error("Use 'required' or 'preferred' for --sandbox-network");
+      auto ports = egress::connectPorts(application.config, application.settings);
+      std::string list;
+      for (auto p : ports)
+        list += (list.empty() ? "" : ", ") + std::to_string(p);
+      if (restrictNetwork(static_cast<unsigned short>(port), ports, network == "required"))
+        std::cerr << "Network sandbox: TCP bind " << port << ", connect " << list
+                  << (egress::proxy() ? " (via egress proxy)" : "") << std::endl;
+      else
+        std::cerr << "Warning: network sandbox unavailable, Linux 6.7 or newer "
+                     "(Landlock ABI 4) restricts outgoing TCP ports" << std::endl;
+    }
     serve(application, host, static_cast<unsigned short>(port), cert, key,
           !sandbox.empty(), keyExchange);
   } catch (const Error &e) {

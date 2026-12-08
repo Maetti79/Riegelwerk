@@ -1,0 +1,56 @@
+#include "app.hpp"
+#include <arpa/inet.h>
+#include <cerrno>
+#include <iostream>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+// Executed on a Linux runner with Landlock ABI 4 or newer.
+namespace {
+sockaddr_in loopback(unsigned short port) {
+  sockaddr_in a{};
+  a.sin_family = AF_INET;
+  a.sin_port = htons(port);
+  a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  return a;
+}
+int listener() {
+  int s = socket(AF_INET, SOCK_STREAM, 0);
+  auto a = loopback(0);
+  bind(s, reinterpret_cast<sockaddr *>(&a), sizeof(a));
+  listen(s, 4);
+  return s;
+}
+unsigned short portOf(int s) {
+  sockaddr_in a{};
+  socklen_t n = sizeof(a);
+  getsockname(s, reinterpret_cast<sockaddr *>(&a), &n);
+  return ntohs(a.sin_port);
+}
+int attempt(bool bindOnly, unsigned short port) {
+  int s = socket(AF_INET, SOCK_STREAM, 0);
+  auto a = loopback(port);
+  int rc = bindOnly ? bind(s, reinterpret_cast<sockaddr *>(&a), sizeof(a))
+                    : connect(s, reinterpret_cast<sockaddr *>(&a), sizeof(a));
+  int error = rc ? errno : 0;
+  close(s);
+  return error;
+}
+} // namespace
+int main() {
+  int allowed = listener(), blocked = listener(), spare = listener();
+  const auto allowedPort = portOf(allowed), blockedPort = portOf(blocked),
+             bindPort = portOf(spare);
+  close(spare);
+  if (!rgl::restrictNetwork(bindPort, {allowedPort}, true))
+    return 2;
+  if (attempt(false, allowedPort))
+    return 3;
+  if (attempt(false, blockedPort) != EACCES)
+    return 4;
+  if (attempt(true, bindPort))
+    return 5;
+  if (attempt(true, static_cast<unsigned short>(bindPort + 1)) != EACCES)
+    return 6;
+  std::cout << "Connect limited to the configured port, bind limited to the listener\n";
+}

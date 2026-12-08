@@ -1,6 +1,7 @@
 #include "app.hpp"
 #include <fcntl.h>
 #include <linux/landlock.h>
+#include <set>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -72,5 +73,43 @@ void restrictFiles(const fs::path &project, const fs::path &data) {
       syscall(SYS_landlock_restrict_self, fd, 0))
     throw std::runtime_error("Cannot enforce file sandbox");
   close(fd);
+}
+bool restrictNetwork(unsigned short listener,
+                     const std::set<unsigned short> &connect, bool required) {
+  int abi = syscall(SYS_landlock_create_ruleset, nullptr, 0,
+                    LANDLOCK_CREATE_RULESET_VERSION);
+  if (abi < 4) {
+    if (required)
+      throw std::runtime_error(
+          "Network sandbox requires Linux Landlock ABI 4 or newer (Linux 6.7)");
+    return false;
+  }
+  // A second Landlock layer: TCP bind and connect are denied except for the
+  // listener and the ports the configuration needs. UDP (DNS) is unaffected.
+  landlock_ruleset_attr rules{};
+  rules.handled_access_net =
+      LANDLOCK_ACCESS_NET_BIND_TCP | LANDLOCK_ACCESS_NET_CONNECT_TCP;
+  int fd = syscall(SYS_landlock_create_ruleset, &rules, sizeof(rules), 0);
+  if (fd < 0)
+    throw std::runtime_error("Cannot create network sandbox");
+  auto allow = [&](unsigned short port, uint64_t access) {
+    landlock_net_port_attr a{};
+    a.allowed_access = access;
+    a.port = port;
+    if (syscall(SYS_landlock_add_rule, fd, LANDLOCK_RULE_NET_PORT, &a, 0)) {
+      close(fd);
+      throw std::runtime_error("Cannot install network sandbox rule");
+    }
+  };
+  allow(listener, LANDLOCK_ACCESS_NET_BIND_TCP);
+  for (auto port : connect)
+    allow(port, LANDLOCK_ACCESS_NET_CONNECT_TCP);
+  if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) ||
+      syscall(SYS_landlock_restrict_self, fd, 0)) {
+    close(fd);
+    throw std::runtime_error("Cannot enforce network sandbox");
+  }
+  close(fd);
+  return true;
 }
 } // namespace rgl
