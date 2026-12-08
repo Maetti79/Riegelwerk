@@ -79,6 +79,24 @@ void settle(sqlite3 *db, const std::string &purchase, const Json &policy) {
         {std::to_string(policy.value("days", 7)), std::to_string(policy.value("limit", 5)), purchase}).row();
 }
 
+bool restock(sqlite3 *db, const std::string &purchase) {
+  Query held(db, "SELECT product,qty FROM stock_holds WHERE purchase=? AND state IN ('reserved','sold')", {purchase});
+  std::vector<std::pair<std::string, std::string>> rows;
+  while (held.row()) rows.emplace_back(held.text(0), held.text(1));
+  held.release();
+  for (const auto &[product, qty] : rows)
+    Query(db, "UPDATE records SET data=json_set(data,'$.stock',json_extract(data,'$.stock')+CAST(? AS INTEGER)) "
+              "WHERE collection='products' AND id=? AND json_type(data,'$.stock')='integer'",
+          {qty, product}).row();
+  Query(db, "UPDATE stock_holds SET state='returned' WHERE purchase=? AND state IN ('reserved','sold')", {purchase}).row();
+  if (!rows.empty()) touch(db);
+  return !rows.empty();
+}
+
+void revoke(sqlite3 *db, const std::string &purchase) {
+  Query(db, "UPDATE download_grants SET active=0,remaining=0 WHERE purchase=?", {purchase}).row();
+}
+
 Json downloads(sqlite3 *db, const std::string &owner) {
   Json out = Json::array();
   Query q(db, "SELECT g.id,g.purchase,g.product,g.name,g.expires,g.remaining,f.size FROM download_grants g "

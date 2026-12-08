@@ -419,6 +419,8 @@ void App::jobLoop(std::stop_token stop) {
       }
       if (runNext())
         continue;
+      if (shop && shop->deliverMail())
+        continue;
     } catch (const std::exception &e) {
       failure(e, "job");
     }

@@ -50,6 +50,9 @@ const copy = {
   downloads: ["Meine Downloads", "My downloads", "Mes téléchargements", "I miei download", "Mis descargas"],
   downloadLeft: ["{n} Downloads übrig, gültig bis {date}", "{n} downloads left, valid until {date}", "{n} téléchargements restants, valables jusqu’au {date}", "{n} download rimasti, validi fino al {date}", "{n} descargas restantes, válidas hasta el {date}"],
   fileUploaded: ["Datei hochgeladen. Speichere das Produkt, um sie zu verwenden.", "File uploaded. Save the product to use it.", "Fichier téléversé. Enregistrez le produit pour l’utiliser.", "File caricato. Salva il prodotto per usarlo.", "Archivo subido. Guarda el producto para usarlo."],
+  tokenInvalid: ["Der Link ist ungültig oder abgelaufen. Fordere einen neuen an.", "The link is invalid or has expired. Request a new one.", "Le lien est invalide ou a expiré. Demandez-en un nouveau.", "Il link non è valido o è scaduto. Richiedine uno nuovo.", "El enlace no es válido o ha caducado. Solicita uno nuevo."],
+  orderState: ["In diesem Status geht das nicht mehr.", "This is no longer possible in the order's current state.", "Ce n’est plus possible dans l’état actuel de la commande.", "Non è più possibile nello stato attuale dell’ordine.", "Ya no es posible en el estado actual del pedido."],
+  nothingToRefund: ["Es ist nichts mehr zu erstatten.", "There is nothing left to refund.", "Il ne reste rien à rembourser.", "Non resta nulla da rimborsare.", "No queda nada por reembolsar."],
   outOfStock: ["Nicht mehr genug auf Lager.", "Not enough left in stock.", "Stock insuffisant.", "Scorte insufficienti.", "No quedan suficientes existencias."],
   checkoutCountry: ["Für dieses Lieferland ist keine Bestellung möglich.", "Shipping is unavailable for this country.", "La livraison n’est pas disponible pour ce pays.", "La spedizione non è disponibile per questo paese.", "No hay envío disponible para este país."]
 };
@@ -123,6 +126,23 @@ export function contactPage({r,s,lang,t,native}) {
     '<label class="contact-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>' +
     '<p class="small muted">' + esc(t("contactPrivacy")) + '</p><button class="btn primary">' + esc(t("contactSend")) + '</button></form>' : "";
   return '<section class="wrap page narrow"><h1>' + esc(t(r.name)) + '</h1>' + paragraphs(t("contactIntro")) + address + form + '</section>';
+}
+// Password reset and email confirmation. The token is read from the URL
+// fragment by the browser and never sent to the server as part of a URL.
+export function recoveryPage({r,t}) {
+  const hasToken = typeof location !== "undefined" && /^#[a-f0-9]{64}$/.test(location.hash);
+  const head = '<section class="wrap page narrow account-page"><h1>' + esc(t(r.name)) + '</h1><div class="panel stack">';
+  if (r.name === "verify")
+    return head + '<p data-verify-status role="status">' + esc(t(hasToken ? "verify" : "tokenMissing")) + '</p>' +
+      (hasToken ? '<button class="btn primary" type="button" data-act="verifyEmail">' + esc(t("verify")) + '</button>' : "") + '</div></section>';
+  const form = hasToken
+    ? '<form data-form="resetComplete" class="stack"><label class="field"><span>' + esc(t("newPassword")) +
+      '</span><input name="password" type="password" required minlength="12" maxlength="1024" autocomplete="new-password"></label>' +
+      '<button class="btn primary">' + esc(t("resetSave")) + '</button></form>'
+    : '<p>' + esc(t("resetIntro")) + '</p><form data-form="resetRequest" class="stack"><label class="field"><span>' + esc(t("email")) +
+      '</span><input name="email" type="email" required maxlength="254" autocomplete="email"></label>' +
+      '<button class="btn primary">' + esc(t("resetSend")) + '</button></form>';
+  return head + form + '</div></section>';
 }
 export function legalPage({r,s,lang,t}) {
   const title = '<h1>' + esc(t(r.name)) + '</h1>';

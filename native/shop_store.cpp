@@ -156,6 +156,7 @@ Json orders(sqlite3 *db, const Vault &vault, const std::string &owner,
     o["status"] = q.text(2);
     o["created"] = q.text(3);
     if (!q.text(4).empty()) o["paymentStatus"] = q.text(4);
+    o.update(orderProgress(db, vault, id));
     rows.push_back(std::move(o));
   }
   return rows;
@@ -163,8 +164,14 @@ Json orders(sqlite3 *db, const Vault &vault, const std::string &owner,
 Json sessionState(sqlite3 *db, const CustomerSession &me, const Json &design, bool withProfile) {
   Json profile;
   if (withProfile && !me.user.empty()) profile={{"name",me.name},{"email",me.email}};
+  bool verified = false;
+  if (withProfile && !me.user.empty()) {
+    Query q(db,"SELECT 1 FROM confirmed_mailboxes v JOIN customer_accounts u ON u.id=v.account "
+               "AND u.email_index=v.email_index WHERE v.account=?",{me.user});
+    verified = q.row();
+  }
   return {{"cart",basket(db,me.owner)},{"design",get(db,"settings","design",design)},
-          {"identity",{{"signed",!me.user.empty()},{"admin",me.admin},{"email",withProfile ? me.email : ""}}},
+          {"identity",{{"signed",!me.user.empty()},{"admin",me.admin},{"email",withProfile ? me.email : ""},{"verified",verified}}},
           {"profile",std::move(profile)},{"revision",get(db,"settings","revision",0)}};
 }
 } // namespace
@@ -247,6 +254,7 @@ Storefront::Storefront(App &a, const Json &cfg) : app(a), settings(cfg) {
          "CREATE INDEX IF NOT EXISTS sale_customer_time ON purchases(owner,created DESC,id DESC);");
   stripe::initialize(c);
   inventory::initialize(c);
+  initWorkflow();
   Json defaults={{"company",design.value("brand","Shop")},{"address",""},{"email",""},{"vatId",""},{"currency","EUR"},{"selling",false},
     {"countries",{"DE","AT","NL"}},{"shippingCents",{{"EUR",0},{"USD",0}}},{"taxMode","unset"},{"taxRateBps",0},
     {"categories",Json::array()},{"legal",{{"imprint",Json::object()},{"terms",Json::object()},{"cookies",Json::object()},{"privacy",Json::object()}}}};
@@ -318,6 +326,7 @@ Json Storefront::pageState(const CustomerSession &me, const Json &route, const J
       Json order = name=="receipt" ? std::move(detail) : Json{{"total",detail.at("total")},{"gross",detail.value("gross",detail.at("total"))},{"currency",detail.value("currency","EUR")}};
       order["id"]=id; order["status"]=rows.text(2); order["created"]=rows.text(3);
       if (!rows.text(4).empty()) order["paymentStatus"] = rows.text(4);
+      if (name=="receipt") order.update(orderProgress(db,*app.vault,id));
       history.push_back(std::move(order));
     }
   }
@@ -572,6 +581,8 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
       // card payments settle when Stripe confirms them.
       if (!payments.enabled || covered) inventory::settle(db, id, cfg.at("downloads"));
       Query(db, "INSERT INTO invoice_numbers(purchase) VALUES(?)", {id}).row();
+      // Card payments confirm the order when Stripe reports the payment.
+      if (!payments.enabled || covered) queueOrderMail(db, id, "order.confirmation");
       Query(db, "DELETE FROM basket WHERE owner=?", {me.owner}).row();
       emit(me.owner, "order.placed", {{"id", id}});
       if (payments.enabled || covered) return {{"id", id}, {"paymentRequired", !covered}};
@@ -585,7 +596,9 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
     }
     if (report && op == "shop." + name) {
       if (!me.admin) throw RequestError(403, "adminOnly");
-      return adminReports.read(db, *app.vault, name, a.at(0), payments.live);
+      auto report = adminReports.read(db, *app.vault, name, a.at(0), payments.live);
+      if (name == "orderDetail") report.update(orderExtras(db, *app.vault, report.at("id")));
+      return report;
     }
     if (op == "shop.manage")
       return {{"products", listProducts(db, true)},
@@ -622,6 +635,12 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
       if (!a.at(0).contains("id") || !a[0]["id"].is_string())
         throw RequestError(400, "form");
       if (a.at(0).at("status") != "new") stripe::requireSettled(db, a.at(0).at("id"));
+      {
+        // Canceled and returned orders change only through their own actions.
+        Query current(db, "SELECT status FROM purchases WHERE id=?", {a.at(0).at("id")});
+        if (current.row() && (current.text(0) == "canceled" || current.text(0) == "cancelled" || current.text(0) == "returned"))
+          throw RequestError(409, "orderState");
+      }
       Query(db, "UPDATE purchases SET status=? WHERE id=?",
             {a.at(0).at("status"), a.at(0).at("id")})
           .row();

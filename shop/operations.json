@@ -862,5 +862,408 @@
         "state"
       ]
     }
+  },
+  "account.verify": {
+    "handler": "account.verify",
+    "access": "guest",
+    "kind": "action",
+    "description": "Confirm the email address of an account with the token from the welcome message.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "token"
+      ]
+    }
+  },
+  "account.verify.resend": {
+    "handler": "account.verify.resend",
+    "access": "customer",
+    "kind": "action",
+    "description": "Send the confirmation message for the signed-in account again.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "lang": {
+          "type": "string",
+          "enum": [
+            "de",
+            "en",
+            "fr",
+            "it",
+            "es"
+          ]
+        }
+      },
+      "required": []
+    }
+  },
+  "password.reset.request": {
+    "handler": "password.reset.request",
+    "access": "guest",
+    "kind": "action",
+    "description": "Send a password reset link to an account's email address. The answer is the same whether the address has an account or not.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string",
+          "enum": [
+            "de",
+            "en",
+            "fr",
+            "it",
+            "es"
+          ]
+        }
+      },
+      "required": [
+        "email"
+      ]
+    }
+  },
+  "password.reset.complete": {
+    "handler": "password.reset.complete",
+    "access": "guest",
+    "kind": "action",
+    "description": "Set a new password (at least 12 characters) with the token from the reset message. Signs the account out everywhere.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "token",
+        "password"
+      ]
+    }
+  },
+  "mail.templates": {
+    "handler": "mail.templates",
+    "access": "admin",
+    "kind": "action",
+    "description": "List the email templates with their placeholders, built-in texts and the merchant's changes, plus the invoice template.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  "mail.template.save": {
+    "handler": "mail.template.save",
+    "access": "admin",
+    "kind": "action",
+    "description": "Change the subject and body of an email template for one language. Empty subject and body restore the built-in text.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "account.verify",
+            "password.reset",
+            "order.confirmation",
+            "order.canceled",
+            "order.shipped",
+            "return.received",
+            "refund.issued",
+            "contact.received"
+          ]
+        },
+        "lang": {
+          "type": "string",
+          "enum": [
+            "de",
+            "en",
+            "fr",
+            "it",
+            "es"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": [
+        "type",
+        "lang",
+        "subject",
+        "body"
+      ]
+    }
+  },
+  "mail.preview": {
+    "handler": "mail.preview",
+    "access": "admin",
+    "kind": "action",
+    "description": "Render an email template with sample values. Optional subject and body preview unsaved changes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "account.verify",
+            "password.reset",
+            "order.confirmation",
+            "order.canceled",
+            "order.shipped",
+            "return.received",
+            "refund.issued",
+            "contact.received"
+          ]
+        },
+        "lang": {
+          "type": "string",
+          "enum": [
+            "de",
+            "en",
+            "fr",
+            "it",
+            "es"
+          ]
+        },
+        "subject": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "lang"
+      ]
+    }
+  },
+  "mail.outbox": {
+    "handler": "mail.outbox",
+    "access": "admin",
+    "kind": "action",
+    "description": "List the latest 100 transactional messages with recipient, subject and delivery state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "all",
+            "queued",
+            "sent",
+            "failed",
+            "held"
+          ]
+        }
+      },
+      "required": []
+    }
+  },
+  "mail.retry": {
+    "handler": "mail.retry",
+    "access": "admin",
+    "kind": "action",
+    "description": "Queue a failed or held message again.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  "invoice.template.save": {
+    "handler": "invoice.template.save",
+    "access": "admin",
+    "kind": "action",
+    "description": "Set the invoice title, intro and footer text for one language. Empty values restore the defaults.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "lang": {
+          "type": "string",
+          "enum": [
+            "de",
+            "en",
+            "fr",
+            "it",
+            "es"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "intro": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "footer": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "lang"
+      ]
+    }
+  },
+  "invoice.preview": {
+    "handler": "invoice.preview",
+    "access": "admin",
+    "kind": "action",
+    "description": "Render a sample invoice PDF (base64) with the given title, intro and footer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "lang": {
+          "type": "string",
+          "enum": [
+            "de",
+            "en",
+            "fr",
+            "it",
+            "es"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "intro": {
+          "type": "string"
+        },
+        "footer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lang"
+      ]
+    }
+  },
+  "order.cancel": {
+    "handler": "order.cancel",
+    "access": "admin",
+    "kind": "action",
+    "description": "Cancel an order that has not shipped. Returns stock and voucher value, ends an open card payment and refunds a paid one unless refund is false. Emails the customer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "refund": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  "order.ship": {
+    "handler": "order.ship",
+    "access": "admin",
+    "kind": "action",
+    "description": "Mark a paid order as shipped with optional carrier and tracking number and email the customer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "carrier": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "tracking": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "notify": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  "order.return": {
+    "handler": "order.return",
+    "access": "admin",
+    "kind": "action",
+    "description": "Record a received return of a shipped order, optionally put the items back in stock, and email the customer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "restock": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "notify": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  "order.refund": {
+    "handler": "order.refund",
+    "access": "admin",
+    "kind": "action",
+    "description": "Refund part of a paid order in cents. Card payments are refunded through Stripe; the customer gets an email.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "id",
+        "amount"
+      ]
+    }
   }
 }

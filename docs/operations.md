@@ -102,6 +102,18 @@ A connection can serve up to 64 consecutive HTTP requests. An idle keep-alive cl
 
 <a name="gastdaten-live-verbindungen-und-lokale-identität"></a>
 
+## HTTP front door and remote code execution
+
+Recent critical web flaws fall into three classes: request data that a framework turns into code (React2Shell, CVE-2025-55182), request data that reaches a shell or CGI command line (php-cgi argument injection, TinyWeb CVE-2026-27613), and memory bugs in protocol parsers (mod_http2 and NGINX in 2026). The native server is built to avoid each class, and the tests check it:
+
+- **No code from requests.** RGL sources are compiled from files at start-up only. The language server reads standard input of a local process and is not reachable over HTTP. Request bodies are parsed as JSON with a nesting limit of 48 and stay data: keys such as `__proto__`, `constructor` or `then` have no meaning.
+- **No shell.** External programs (ImageMagick, FFmpeg, curl, wget, configured shell profiles) start with `posix_spawn`, an absolute path and a fixed argument list. User data goes through standard input or after `--`. Image input formats come from magic bytes, never from a file name, and each converter runs under CPU, memory, file size and descriptor limits.
+- **HTTP/1.1 only, small limits.** There is no HTTP/2 or HTTP/3 stack to attack. Headers are limited to 16 KiB, bodies to 2 MiB, and a request must arrive within ten seconds. Requests with both `Content-Length` and `Transfer-Encoding`, duplicate or signed lengths, unknown transfer codings, folded headers or oversized chunk sizes are rejected or close the connection, so a proxy in front cannot be tricked into request smuggling.
+- **Files.** Static and media paths are opened segment by segment with `openat(O_NOFOLLOW)`; dot segments, hidden files, symbolic links and hard-linked files are refused.
+- **Containment.** Optional Landlock rules restrict the files and outgoing ports of the process ([outgoing network allowlist](#outgoing-network-allowlist)), so a flaw in a dependency still cannot read other files or open arbitrary connections.
+
+`native/test_http_hardening.py` sends smuggling, path traversal, malformed and prototype-pollution probes on every `make test`. `native/fuzz_http.py [seconds]` mutates real requests against a running server; with `RGL_BIN` it runs an AddressSanitizer build.
+
 ## Guest data, live connections and local identity
 
 The native server accepts JSON nested up to 48 objects or arrays deep. Worker action messages are limited to 65,536 UTF-8 bytes. Native TLS handshakes, HTTP and WebSockets share five active slots per direct client IP. During a burst, up to five additional sockets from the same IP may wait up to two seconds for a slot before the handshake. Under sustained overload, HTTP returns 429 and TLS closes before the handshake. Native live connections use up to eight of the 32 request slots and up to four per source address. The Worker hub allows 256 connections in total and twelve per source. Both runtimes close idle live connections after two minutes. The native server uses the direct peer address and the Worker uses the trusted Cloudflare ingress. Customers behind a shared proxy may share a quota.

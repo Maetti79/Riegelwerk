@@ -126,6 +126,21 @@ Reply Storefront::perform(const CustomerSession &me, const std::string &name,
                {"commands", Json::array()}};
     return r;
   }
+  if (name == "account.verify" || name == "account.verify.resend" || name.starts_with("password.reset.")) {
+    Reply r;
+    r.value = {{"value", accountMailAction(me, name, args, peer)}, {"commands", Json::array()}};
+    return r;
+  }
+  if (name.starts_with("mail.") || name == "invoice.template.save" || name == "invoice.preview") {
+    Reply r;
+    r.value = {{"value", mailAction(me, name, args)}, {"commands", Json::array()}};
+    return r;
+  }
+  if (name == "order.cancel" || name == "order.ship" || name == "order.return" || name == "order.refund") {
+    Reply r;
+    r.value = {{"value", orderAction(me, name, args)}, {"commands", Json::array()}};
+    return r;
+  }
   if (name.starts_with("contact.")) {
     Reply r;
     r.value = {{"value", contactAction(me, name, args, peer)}, {"commands", Json::array()}};

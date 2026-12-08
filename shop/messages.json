@@ -2469,5 +2469,460 @@
     "fr": "Nous utilisons vos données uniquement pour répondre à votre demande.",
     "it": "Usiamo i tuoi dati solo per rispondere alla tua richiesta.",
     "es": "Usamos tus datos solo para responder a tu consulta."
+  },
+  "verify": {
+    "de": "E-Mail bestätigen",
+    "en": "Confirm email",
+    "fr": "Confirmer l’e-mail",
+    "it": "Conferma e-mail",
+    "es": "Confirmar correo"
+  },
+  "forgotPassword": {
+    "de": "Passwort vergessen?",
+    "en": "Forgot your password?",
+    "fr": "Mot de passe oublié ?",
+    "it": "Password dimenticata?",
+    "es": "¿Has olvidado tu contraseña?"
+  },
+  "resetIntro": {
+    "de": "Gib die E-Mail-Adresse deines Kontos ein. Wir senden dir einen Link, mit dem du ein neues Passwort festlegst.",
+    "en": "Enter the email address of your account. We will send you a link to set a new password.",
+    "fr": "Saisissez l’adresse e-mail de votre compte. Nous vous enverrons un lien pour définir un nouveau mot de passe.",
+    "it": "Inserisci l’indirizzo e-mail del tuo account. Ti invieremo un link per impostare una nuova password.",
+    "es": "Introduce la dirección de correo de tu cuenta. Te enviaremos un enlace para establecer una nueva contraseña."
+  },
+  "resetSend": {
+    "de": "Link senden",
+    "en": "Send link",
+    "fr": "Envoyer le lien",
+    "it": "Invia link",
+    "es": "Enviar enlace"
+  },
+  "resetSent": {
+    "de": "Wenn zu dieser Adresse ein Konto gehört, ist der Link unterwegs. Er ist 60 Minuten gültig.",
+    "en": "If this address belongs to an account, the link is on its way. It is valid for 60 minutes.",
+    "fr": "Si cette adresse correspond à un compte, le lien est en route. Il est valable 60 minutes.",
+    "it": "Se l’indirizzo appartiene a un account, il link è in arrivo. È valido per 60 minuti.",
+    "es": "Si la dirección pertenece a una cuenta, el enlace está en camino. Es válido durante 60 minutos."
+  },
+  "newPassword": {
+    "de": "Neues Passwort",
+    "en": "New password",
+    "fr": "Nouveau mot de passe",
+    "it": "Nuova password",
+    "es": "Nueva contraseña"
+  },
+  "resetSave": {
+    "de": "Passwort speichern",
+    "en": "Save password",
+    "fr": "Enregistrer le mot de passe",
+    "it": "Salva password",
+    "es": "Guardar contraseña"
+  },
+  "resetDone": {
+    "de": "Dein Passwort ist geändert und alle Sitzungen sind beendet. Melde dich jetzt neu an.",
+    "en": "Your password has changed and all sessions are signed out. Sign in again now.",
+    "fr": "Votre mot de passe a été modifié et toutes les sessions sont fermées. Reconnectez-vous.",
+    "it": "La password è stata cambiata e tutte le sessioni sono chiuse. Accedi di nuovo.",
+    "es": "Tu contraseña ha cambiado y todas las sesiones se han cerrado. Inicia sesión de nuevo."
+  },
+  "verifyWorking": {
+    "de": "Deine E-Mail-Adresse wird bestätigt …",
+    "en": "Confirming your email address …",
+    "fr": "Confirmation de votre adresse e-mail …",
+    "it": "Conferma dell’indirizzo e-mail …",
+    "es": "Confirmando tu dirección de correo …"
+  },
+  "verifyDone": {
+    "de": "Deine E-Mail-Adresse ist bestätigt. Bestellmails kommen ab jetzt an.",
+    "en": "Your email address is confirmed. Order emails will now reach you.",
+    "fr": "Votre adresse e-mail est confirmée. Vous recevrez désormais les e-mails de commande.",
+    "it": "Il tuo indirizzo e-mail è confermato. Da ora riceverai le e-mail degli ordini.",
+    "es": "Tu dirección de correo está confirmada. A partir de ahora recibirás los correos de pedidos."
+  },
+  "verifyPending": {
+    "de": "Bestätige deine E-Mail-Adresse, damit wir dir Bestellbestätigungen und Versandinfos schicken können.",
+    "en": "Confirm your email address so we can send you order confirmations and shipping updates.",
+    "fr": "Confirmez votre adresse e-mail pour recevoir les confirmations de commande et les informations d’expédition.",
+    "it": "Conferma il tuo indirizzo e-mail per ricevere conferme d’ordine e aggiornamenti sulla spedizione.",
+    "es": "Confirma tu dirección de correo para recibir confirmaciones de pedido y avisos de envío."
+  },
+  "verifyResend": {
+    "de": "Bestätigungslink senden",
+    "en": "Send confirmation link",
+    "fr": "Envoyer le lien de confirmation",
+    "it": "Invia link di conferma",
+    "es": "Enviar enlace de confirmación"
+  },
+  "verifySent": {
+    "de": "Der Bestätigungslink ist unterwegs.",
+    "en": "The confirmation link is on its way.",
+    "fr": "Le lien de confirmation est en route.",
+    "it": "Il link di conferma è in arrivo.",
+    "es": "El enlace de confirmación está en camino."
+  },
+  "shipped": {
+    "de": "Versandt",
+    "en": "Shipped",
+    "fr": "Expédiée",
+    "it": "Spedito",
+    "es": "Enviado"
+  },
+  "returned": {
+    "de": "Zurückgesendet",
+    "en": "Returned",
+    "fr": "Retournée",
+    "it": "Reso",
+    "es": "Devuelto"
+  },
+  "canceled": {
+    "de": "Storniert",
+    "en": "Canceled",
+    "fr": "Annulée",
+    "it": "Annullato",
+    "es": "Cancelado"
+  },
+  "carrier": {
+    "de": "Versanddienstleister",
+    "en": "Carrier",
+    "fr": "Transporteur",
+    "it": "Corriere",
+    "es": "Transportista"
+  },
+  "tracking": {
+    "de": "Sendungsnummer",
+    "en": "Tracking number",
+    "fr": "Numéro de suivi",
+    "it": "Numero di tracciamento",
+    "es": "Número de seguimiento"
+  },
+  "refunded": {
+    "de": "Erstattet",
+    "en": "Refunded",
+    "fr": "Remboursé",
+    "it": "Rimborsato",
+    "es": "Reembolsado"
+  },
+  "orderActions": {
+    "de": "Bearbeiten",
+    "en": "Process",
+    "fr": "Traiter",
+    "it": "Gestisci",
+    "es": "Gestionar"
+  },
+  "orderShip": {
+    "de": "Versenden",
+    "en": "Ship",
+    "fr": "Expédier",
+    "it": "Spedisci",
+    "es": "Enviar"
+  },
+  "orderCancel": {
+    "de": "Stornieren",
+    "en": "Cancel order",
+    "fr": "Annuler la commande",
+    "it": "Annulla ordine",
+    "es": "Cancelar pedido"
+  },
+  "orderReturn": {
+    "de": "Rücksendung erhalten",
+    "en": "Return received",
+    "fr": "Retour reçu",
+    "it": "Reso ricevuto",
+    "es": "Devolución recibida"
+  },
+  "orderRefund": {
+    "de": "Erstatten",
+    "en": "Refund",
+    "fr": "Rembourser",
+    "it": "Rimborsa",
+    "es": "Reembolsar"
+  },
+  "refundAmount": {
+    "de": "Betrag",
+    "en": "Amount",
+    "fr": "Montant",
+    "it": "Importo",
+    "es": "Importe"
+  },
+  "reason": {
+    "de": "Grund (optional, steht in der Mail)",
+    "en": "Reason (optional, included in the email)",
+    "fr": "Motif (facultatif, inclus dans l’e-mail)",
+    "it": "Motivo (facoltativo, incluso nell’e-mail)",
+    "es": "Motivo (opcional, incluido en el correo)"
+  },
+  "restock": {
+    "de": "Artikel wieder auf Lager buchen",
+    "en": "Put the items back in stock",
+    "fr": "Remettre les articles en stock",
+    "it": "Rimetti gli articoli in magazzino",
+    "es": "Volver a poner los artículos en stock"
+  },
+  "refundOnCancel": {
+    "de": "Bezahlten Betrag erstatten",
+    "en": "Refund the amount paid",
+    "fr": "Rembourser le montant payé",
+    "it": "Rimborsa l’importo pagato",
+    "es": "Reembolsar el importe pagado"
+  },
+  "notifyCustomer": {
+    "de": "Kunden per E-Mail informieren",
+    "en": "Email the customer",
+    "fr": "Informer le client par e-mail",
+    "it": "Avvisa il cliente via e-mail",
+    "es": "Avisar al cliente por correo"
+  },
+  "orderHistory": {
+    "de": "Verlauf",
+    "en": "History",
+    "fr": "Historique",
+    "it": "Cronologia",
+    "es": "Historial"
+  },
+  "history_order.canceled": {
+    "de": "Storniert",
+    "en": "Canceled",
+    "fr": "Annulée",
+    "it": "Annullato",
+    "es": "Cancelado"
+  },
+  "history_order.shipped": {
+    "de": "Versandt",
+    "en": "Shipped",
+    "fr": "Expédiée",
+    "it": "Spedito",
+    "es": "Enviado"
+  },
+  "history_order.returned": {
+    "de": "Rücksendung erhalten",
+    "en": "Return received",
+    "fr": "Retour reçu",
+    "it": "Reso ricevuto",
+    "es": "Devolución recibida"
+  },
+  "history_refund.requested": {
+    "de": "Erstattung angefordert",
+    "en": "Refund requested",
+    "fr": "Remboursement demandé",
+    "it": "Rimborso richiesto",
+    "es": "Reembolso solicitado"
+  },
+  "history_refund.issued": {
+    "de": "Erstattet",
+    "en": "Refunded",
+    "fr": "Remboursé",
+    "it": "Rimborsato",
+    "es": "Reembolsado"
+  },
+  "history_refund.failed": {
+    "de": "Erstattung fehlgeschlagen",
+    "en": "Refund failed",
+    "fr": "Échec du remboursement",
+    "it": "Rimborso non riuscito",
+    "es": "Reembolso fallido"
+  },
+  "mailTemplates": {
+    "de": "E-Mails",
+    "en": "Emails",
+    "fr": "E-mails",
+    "it": "E-mail",
+    "es": "Correos"
+  },
+  "mailOutbox": {
+    "de": "Postausgang",
+    "en": "Outbox",
+    "fr": "Boîte d’envoi",
+    "it": "Posta in uscita",
+    "es": "Bandeja de salida"
+  },
+  "mailSubject": {
+    "de": "Betreff",
+    "en": "Subject",
+    "fr": "Objet",
+    "it": "Oggetto",
+    "es": "Asunto"
+  },
+  "mailBody": {
+    "de": "Text",
+    "en": "Body",
+    "fr": "Texte",
+    "it": "Testo",
+    "es": "Texto"
+  },
+  "mailPlaceholders": {
+    "de": "Platzhalter",
+    "en": "Placeholders",
+    "fr": "Variables",
+    "it": "Segnaposto",
+    "es": "Marcadores"
+  },
+  "mailPreview": {
+    "de": "Vorschau",
+    "en": "Preview",
+    "fr": "Aperçu",
+    "it": "Anteprima",
+    "es": "Vista previa"
+  },
+  "mailDefault": {
+    "de": "Standardtext",
+    "en": "Default text",
+    "fr": "Texte par défaut",
+    "it": "Testo predefinito",
+    "es": "Texto predeterminado"
+  },
+  "mailNoSmtp": {
+    "de": "Kein SMTP-Server eingerichtet. Nachrichten werden zurückgehalten und lassen sich später senden.",
+    "en": "No SMTP server is set up. Messages are held and can be sent later.",
+    "fr": "Aucun serveur SMTP n’est configuré. Les messages sont retenus et pourront être envoyés plus tard.",
+    "it": "Nessun server SMTP configurato. I messaggi vengono trattenuti e possono essere inviati più tardi.",
+    "es": "No hay servidor SMTP configurado. Los mensajes se retienen y pueden enviarse más tarde."
+  },
+  "mailRetry": {
+    "de": "Erneut senden",
+    "en": "Send again",
+    "fr": "Renvoyer",
+    "it": "Invia di nuovo",
+    "es": "Enviar de nuevo"
+  },
+  "mailEmpty": {
+    "de": "Noch keine Nachrichten.",
+    "en": "No messages yet.",
+    "fr": "Aucun message pour l’instant.",
+    "it": "Ancora nessun messaggio.",
+    "es": "Aún no hay mensajes."
+  },
+  "mailState_queued": {
+    "de": "Wartet",
+    "en": "Queued",
+    "fr": "En attente",
+    "it": "In coda",
+    "es": "En cola"
+  },
+  "mailState_sent": {
+    "de": "Gesendet",
+    "en": "Sent",
+    "fr": "Envoyé",
+    "it": "Inviato",
+    "es": "Enviado"
+  },
+  "mailState_failed": {
+    "de": "Fehlgeschlagen",
+    "en": "Failed",
+    "fr": "Échec",
+    "it": "Non riuscito",
+    "es": "Fallido"
+  },
+  "mailState_held": {
+    "de": "Zurückgehalten",
+    "en": "Held",
+    "fr": "Retenu",
+    "it": "Trattenuto",
+    "es": "Retenido"
+  },
+  "mailType_account.verify": {
+    "de": "Registrierung: E-Mail bestätigen",
+    "en": "Sign-up: confirm email",
+    "fr": "Inscription : confirmer l’e-mail",
+    "it": "Registrazione: conferma e-mail",
+    "es": "Registro: confirmar correo"
+  },
+  "mailType_password.reset": {
+    "de": "Passwort zurücksetzen",
+    "en": "Password reset",
+    "fr": "Réinitialisation du mot de passe",
+    "it": "Reimpostazione password",
+    "es": "Restablecer contraseña"
+  },
+  "mailType_order.confirmation": {
+    "de": "Bestellbestätigung",
+    "en": "Order confirmation",
+    "fr": "Confirmation de commande",
+    "it": "Conferma d’ordine",
+    "es": "Confirmación del pedido"
+  },
+  "mailType_order.canceled": {
+    "de": "Stornierung",
+    "en": "Cancellation",
+    "fr": "Annulation",
+    "it": "Annullamento",
+    "es": "Cancelación"
+  },
+  "mailType_order.shipped": {
+    "de": "Versandbestätigung",
+    "en": "Shipping confirmation",
+    "fr": "Confirmation d’expédition",
+    "it": "Conferma di spedizione",
+    "es": "Confirmación de envío"
+  },
+  "mailType_return.received": {
+    "de": "Rücksendung eingegangen",
+    "en": "Return received",
+    "fr": "Retour reçu",
+    "it": "Reso ricevuto",
+    "es": "Devolución recibida"
+  },
+  "mailType_refund.issued": {
+    "de": "Erstattung",
+    "en": "Refund",
+    "fr": "Remboursement",
+    "it": "Rimborso",
+    "es": "Reembolso"
+  },
+  "mailType_contact.received": {
+    "de": "Kontaktanfrage (an dich)",
+    "en": "Contact message (to you)",
+    "fr": "Message de contact (pour vous)",
+    "it": "Messaggio di contatto (per te)",
+    "es": "Mensaje de contacto (para ti)"
+  },
+  "invoiceTemplate": {
+    "de": "Rechnungsvorlage",
+    "en": "Invoice template",
+    "fr": "Modèle de facture",
+    "it": "Modello di fattura",
+    "es": "Plantilla de factura"
+  },
+  "invoiceTitle": {
+    "de": "Titel (z. B. Rechnung)",
+    "en": "Title (e.g. Invoice)",
+    "fr": "Titre (p. ex. Facture)",
+    "it": "Titolo (es. Fattura)",
+    "es": "Título (p. ej. Factura)"
+  },
+  "invoiceIntro": {
+    "de": "Text über den Positionen",
+    "en": "Text above the items",
+    "fr": "Texte au-dessus des articles",
+    "it": "Testo sopra gli articoli",
+    "es": "Texto encima de los artículos"
+  },
+  "invoiceFooter": {
+    "de": "Fußzeile (z. B. Bankverbindung, Dank)",
+    "en": "Footer (e.g. bank details, thanks)",
+    "fr": "Pied de page (p. ex. coordonnées bancaires)",
+    "it": "Piè di pagina (es. coordinate bancarie)",
+    "es": "Pie de página (p. ej. datos bancarios)"
+  },
+  "invoicePreview": {
+    "de": "PDF-Vorschau",
+    "en": "PDF preview",
+    "fr": "Aperçu PDF",
+    "it": "Anteprima PDF",
+    "es": "Vista previa PDF"
+  },
+  "tokenMissing": {
+    "de": "Öffne den Link aus der E-Mail, um fortzufahren.",
+    "en": "Open the link from the email to continue.",
+    "fr": "Ouvrez le lien de l’e-mail pour continuer.",
+    "it": "Apri il link dell’e-mail per continuare.",
+    "es": "Abre el enlace del correo para continuar."
+  },
+  "mailKind": {
+    "de": "Nachricht",
+    "en": "Message",
+    "fr": "Message",
+    "it": "Messaggio",
+    "es": "Mensaje"
   }
 }

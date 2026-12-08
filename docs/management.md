@@ -71,3 +71,53 @@ The **contact page** (`/en/contact`, `/de/kontakt`) shows the company, address a
 | `contact.update` | Admin | `id`, `state`: `new`, `done` or `deleted` | `true` |
 
 `merchant.save` accepts `content` with the keys `heroSmall`, `heroTitle`, `heroItalic`, `heroText`, `footerLine` and `contactIntro`, each an object with texts per language, plus `heroImage` as an image path.
+
+## Emails, password reset and the order workflow
+
+The native shop writes every customer email to an encrypted **outbox** in the same transaction as the change it reports, and a background worker delivers it over SMTP with TLS 1.3. A rolled-back change never sends a message, and a message survives a restart or an SMTP outage: delivery retries six times with growing pauses. Without `smtp` settings messages are kept as **held** and can be sent later from **Outbox**. Each message carries `Auto-Submitted: auto-generated`, the shop name as sender name and an RFC 2047 encoded subject.
+
+| Message | Sent when | Placeholders |
+| --- | --- | --- |
+| Sign-up: confirm email | A customer registers or asks for a new link | `name`, `shop`, `link` |
+| Password reset | Someone asks for a reset for a registered address | `name`, `shop`, `link`, `minutes` |
+| Order confirmation (with invoice PDF) | A demo or voucher order is placed, or Stripe confirms the payment | `name`, `shop`, `order`, `items`, `total`, `link` |
+| Cancellation | An administrator cancels the order | `name`, `shop`, `order`, `total`, `reason`, `link` |
+| Shipping confirmation | An administrator marks the order as shipped | `name`, `shop`, `order`, `carrier`, `tracking`, `link` |
+| Return received | An administrator records the return | `name`, `shop`, `order`, `link` |
+| Refund | A refund succeeds | `name`, `shop`, `order`, `amount`, `link` |
+| Contact message (to you) | Someone uses the contact form; goes to the contact email from the merchant details | `name`, `email`, `message`, `shop` |
+
+Under **Emails** you edit the subject and body of each message per language as plain text with `{{placeholders}}`, preview the result with sample values and restore the built-in text by saving empty fields. Unknown placeholders and line breaks in the subject are rejected, so a template cannot add mail headers. Under **Invoice template** you set the title, an introduction and a footer (for example bank details) per language and download a sample PDF.
+
+**Order messages go only to confirmed mailboxes.** The sign-up message contains a confirmation link; following it, or completing a password reset, confirms the address. Until then an account receives only the confirmation and reset messages, so nobody can use the shop to send mail to an address they do not control. The account page reminds the customer and offers a new link.
+
+**Password reset.** The answer to a reset request is the same whether or not the address has an account. Each source can ask 10 times and each address 3 times in five minutes. The link is valid for 60 minutes and works once. Setting the new password signs the account out on every device, lifts a lockout from failed sign-ins and confirms the mailbox. Links travel in the URL fragment (`#…`), which browsers never send to a server, and the delivered copy in the outbox keeps only recipient and subject.
+
+**Order workflow.** The order detail in the back office offers the next steps:
+
+- **Ship** a paid order with optional carrier and tracking number. The customer sees both on the order page.
+- **Return received** for a shipped order, optionally putting the items back in stock.
+- **Refund** any part of the amount paid. Card payments are refunded through the Stripe Refunds API with the refund id as idempotency key: after a timeout the same action repeats the same refund and never pays twice. Demo orders record the refund only.
+- **Cancel** an order that has not shipped. An open Stripe Checkout Session is expired first, so it can no longer be paid; if Stripe already completed it, the shop waits for the payment event. Cancelling a paid order puts stock back, ends download links, returns voucher value and refunds the rest unless you untick it.
+
+The revenue figures subtract refunds. Canceled and returned orders change only through these actions. A canceled order has no invoice download; if you need a credit note for an order that was already invoiced, issue it outside the shop for now.
+
+| Action | Access | Input | Result |
+| --- | --- | --- | --- |
+| `account.verify` | Guest | `token` | `{"verified": true}` |
+| `account.verify.resend` | Customer | Optional `lang` | `{"sent": true}` or `{"verified": true}` |
+| `password.reset.request` | Guest | `email`, optional `lang` | `{"sent": true}` |
+| `password.reset.complete` | Guest | `token`, `password` (12+ characters) | `{"reset": true}` |
+| `mail.templates` | Admin | – | Types, placeholders, built-in and changed texts, invoice template |
+| `mail.template.save` | Admin | `type`, `lang`, `subject`, `body` | `true` |
+| `mail.preview` | Admin | `type`, `lang`, optional draft `subject`, `body` | Rendered `subject` and `body` |
+| `mail.outbox` | Admin | Optional `state` | Latest 100 messages |
+| `mail.retry` | Admin | `id` | `true` |
+| `invoice.template.save` | Admin | `lang`, `title`, `intro`, `footer` | `true` |
+| `invoice.preview` | Admin | `lang`, `title`, `intro`, `footer` | Base64 PDF |
+| `order.ship` | Admin | `id`, optional `carrier`, `tracking`, `notify` | `{"status": "shipped"}` |
+| `order.return` | Admin | `id`, optional `restock`, `note`, `notify` | `{"status": "returned"}` |
+| `order.refund` | Admin | `id`, `amount` in cents, optional `reason` | Refund id, amount and state |
+| `order.cancel` | Admin | `id`, optional `reason`, `refund` (default `true`) | `{"status": "canceled"}` plus the refund |
+
+Links in messages use `publicOrigin` from the private configuration. Set it to the shop's public HTTPS address.

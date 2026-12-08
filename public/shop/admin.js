@@ -65,9 +65,9 @@ const menuLabels = {
 };
 const menuGroups = [
   ["overview",[["admin","overview","overview","grid"],["admin","statistics","statistics","tableView"]]],
-  ["sales",[["admin","orders","orders","bag"],["admin","customers","dashCustomers","user"],["admin","invoices","invoices","file"],["merchant","vouchers","vouchers","file"],["merchant","messages","messages","user"]]],
+  ["sales",[["admin","orders","orders","bag"],["admin","customers","dashCustomers","user"],["admin","invoices","invoices","file"],["merchant","vouchers","vouchers","file"],["merchant","messages","messages","user"],["merchant","outbox","mailOutbox","file"]]],
   ["assortment",[["admin","products","products","box"],["merchant","categories","categories","grid"],["admin","images","images","upload"]]],
-  ["settings",[["merchant","business","business","user"],["merchant","delivery","delivery","box"],["merchant","runtime","runtime","sliders"],["merchant","content","content","edit"],["merchant","legal","legal","file"],["editor","","editor","edit"]]]
+  ["settings",[["merchant","business","business","user"],["merchant","delivery","delivery","box"],["merchant","runtime","runtime","sliders"],["merchant","content","content","edit"],["merchant","legal","legal","file"],["merchant","emails","mailTemplates","edit"],["merchant","invoiceTemplate","invoiceTemplate","file"],["editor","","editor","edit"]]]
 ];
 
 export function shopAdmin({context,r,s,d,items,T,L,t,lang,cats,formInput,select,wordmark}) {

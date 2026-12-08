@@ -136,6 +136,10 @@ function contentPages(value, text, lang) {
       textarea("content_" + key + "_" + code, text(key), value?.[key]?.[code], `lang="${code}" rows="3" maxlength="${max}"`) :
       input("content_" + key + "_" + code, text(key), value?.[key]?.[code], `lang="${code}" maxlength="${max}"`)).join("")}</div></details>`).join("");
 }
+const mailPanels = ["emails","invoiceTemplate","outbox"];
+function mailSections() {
+  return mailPanels.map(key => `<section class="rgl-dash-panel stack" data-merchant-panel="${key}" data-mail-panel hidden></section>`).join("");
+}
 function messagesPanel(text) {
   return `<section class="rgl-dash-panel stack" data-merchant-panel="messages" hidden><h2>${esc(text("messages"))}</h2>
     <label class="checkbox"><input type="checkbox" data-messages-all>${esc(text("showAll"))}</label><div data-message-list aria-live="polite"></div></section>`;
@@ -257,6 +261,20 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
     for (const section of host.querySelectorAll("[data-merchant-panel]")) section.hidden = section.dataset.merchantPanel !== key;
     host.querySelector("[data-merchant-settings]").hidden = !["business","delivery","categories","content","legal"].includes(key);
     if (key === "messages") void messages();
+    if (mailPanels.includes(key)) void mail(key);
+  }
+  async function mail(key) {
+    const section = host.querySelector(`[data-merchant-panel="${key}"]`);
+    if (!section || section.dataset.mounted) return;
+    section.dataset.mounted = "true";
+    section.setAttribute("aria-busy","true");
+    try {
+      const {mountMail} = await import("./mail-admin.js");
+      if (!events.signal.aborted) await mountMail(section, key, {call, text, notify, failure, lang, signal:events.signal});
+    } catch (error) {
+      delete section.dataset.mounted;
+      failure(error);
+    } finally { section.removeAttribute("aria-busy"); }
   }
   function showInvalid(field) {
     const panel = field.closest("[data-merchant-panel]");
@@ -284,9 +302,9 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
       const result = await call("merchant.settings",{});
       if (events.signal.aborted || ticket !== generation) return;
       model = result;
-      host.innerHTML = shopForm(model.settings,text,lang) + vouchers(text,model.settings.currency,model.settings.mode) + messagesPanel(text) + runtimePanel(model.runtime,text,lang);
+      host.innerHTML = shopForm(model.settings,text,lang) + vouchers(text,model.settings.currency,model.settings.mode) + messagesPanel(text) + mailSections() + runtimePanel(model.runtime,text,lang);
       const section = ctx.query?.section;
-      selectPanel(["business","delivery","categories","content","legal","vouchers","messages","runtime"].includes(section) ? section : "business");
+      selectPanel(["business","delivery","categories","content","legal","vouchers","messages","runtime",...mailPanels].includes(section) ? section : "business");
       voucherList(); taxField(); categoryButtons();
     } catch (error) {
       if (events.signal.aborted || ticket !== generation) return;

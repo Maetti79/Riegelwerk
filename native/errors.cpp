@@ -58,7 +58,7 @@ Json App::failure(const std::exception &e, const char *channel) {
                                               "mailUnverified",
                                               "passkeyFailed",
                                               "passkeyPending",
-                                              "passkeyUnavailable","merchantIncomplete","voucherInvalid","categoryInUse","taxClassInUse","outOfStock","incomplete","paymentUnavailable","paymentPending","paymentAmount"};
+                                              "passkeyUnavailable","merchantIncomplete","voucherInvalid","categoryInUse","taxClassInUse","outOfStock","incomplete","paymentUnavailable","paymentPending","paymentAmount","tokenInvalid","orderState","nothingToRefund"};
   static const std::set<std::string> fields = {
       "name",   "id",       "key",       "qty",     "email",    "password",
       "street", "city",     "postal",    "country", "terms",    "status",
@@ -68,7 +68,8 @@ Json App::failure(const std::exception &e, const char *channel) {
       "margin", "shadow",   "header",    "footer",  "side",     "description",
       "kind",   "material", "active","currency","address","usdPrice","billing","voucher","expectedTotal",
       "prices","stock","type","download","taxClass","taxClasses","currencies","downloads","taxRateBps","data",
-      "content","message"};
+      "content","message","subject","body","lang","amount","tracking","carrier","reason","title","intro","footer",
+      "state","note"};
   if (!known.contains(reason) &&
       !(reason.starts_with("field.") && fields.contains(reason.substr(6))))
     reason = status >= 500   ? "internal"

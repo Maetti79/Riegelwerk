@@ -1,7 +1,7 @@
 import {shopLayout, sourceRepository} from "./shop/layout.js";
 import {shopCatalog} from "./shop/catalog.js";
 import {shopOrders} from "./shop/orders.js";
-import {contactPage, legalPage, storefrontCurrency} from "./shop/commerce.js";
+import {contactPage, legalPage, recoveryPage, storefrontCurrency} from "./shop/commerce.js";
 import {shopAdmin} from "./shop/admin.js";
 import { router } from "../framework/router.mjs";
 import { internationalize } from "../framework/i18n.mjs";
@@ -129,6 +129,9 @@ export function view(context, componentPage) {
         return infos();
       case "contact":
         return contactPage({r,s,lang,t,native:context.native});
+      case "reset":
+      case "verify":
+        return context.native ? recoveryPage({r,t}) : missing();
       case "imprint":
       case "privacy":
       case "terms":
