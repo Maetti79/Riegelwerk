@@ -11,6 +11,17 @@ export function productInput(form) {
     price: Math.round(Number(values.price) * 100)
   };
   if (values.usdPrice?.trim()) result.usdPrice = Math.round(Number(values.usdPrice) * 100);
+  // Native shop: inventory, tax class, further currencies and digital delivery.
+  if (form.elements.type) {
+    result.type = values.type;
+    result.stock = values.stock?.trim() ? Number(values.stock) : null;
+    if (values.taxClass) result.taxClass = values.taxClass;
+    const prices = {};
+    for (const [key, value] of Object.entries(values))
+      if (key.startsWith("prices_")) prices[key.slice(7)] = value.trim() ? Math.round(Number(value) * 100) : null;
+    if (Object.keys(prices).length) result.prices = prices;
+    result.download = values.download || null;
+  }
   for (const field of ["kind", "material", "description"]) {
     result[field] = {};
     for (const locale of locales) {
@@ -20,6 +31,20 @@ export function productInput(form) {
   }
   return result;
 }
+
+// Admin-only labels for the native inventory fields, in de, en, fr, it, es.
+const inventoryLabels = {
+  delivery:["Lager & Lieferung","Stock & delivery","Stock et livraison","Magazzino e consegna","Existencias y entrega"],
+  type:["Produktart","Product type","Type de produit","Tipo di prodotto","Tipo de producto"],
+  physical:["Physisch (Versand)","Physical (shipped)","Physique (expédié)","Fisico (spedito)","Físico (envío)"],
+  digital:["Digital (Download)","Digital (download)","Numérique (téléchargement)","Digitale (download)","Digital (descarga)"],
+  stock:["Lagerbestand (leer = unbegrenzt)","Stock (empty = unlimited)","Stock (vide = illimité)","Scorte (vuoto = illimitate)","Existencias (vacío = ilimitado)"],
+  taxClass:["Steuerklasse","Tax class","Catégorie de TVA","Aliquota IVA","Tipo de IVA"],
+  file:["Download-Datei","Download file","Fichier à télécharger","File da scaricare","Archivo descargable"],
+  noFile:["Keine Datei","No file","Aucun fichier","Nessun file","Ningún archivo"],
+  chooseFile:["Datei hochladen (max. 64 MiB)","Upload file (max. 64 MiB)","Téléverser (64 Mio max.)","Carica file (max 64 MiB)","Subir archivo (máx. 64 MiB)"],
+};
+export const inventoryLabel = (key, lang) => inventoryLabels[key]?.[locales.indexOf(lang)] || inventoryLabels[key]?.[1] || key;
 
 const menuLabels = {
   overview:["Übersicht","Overview","Vue d’ensemble","Panoramica","Resumen"],
@@ -80,10 +105,32 @@ export function shopAdmin({context,r,s,d,items,T,L,t,lang,cats,formInput,select,
         (["de","en"].includes(l) ? 'required' : '') + '>' + esc(p[key]?.[l]) + '</textarea></label>').join("") + '</div></fieldset>').join("");
     return '<form data-form="product" class="stack">' + formInput("id","id","text",p.id,p.id ? 'readonly' : 'required maxlength="60" pattern="[a-z0-9][a-z0-9\\-]*"') +
       formInput("name","productName","text",p.name,'required maxlength="75"') + category + '<div class="fields-two">' +
-      price("price","EUR",true) + (context.native ? price("usdPrice","USD",false) : '') + '</div>' + fields +
+      price("price","EUR",true) + (context.native ? price("usdPrice","USD",false) : '') + '</div>' + (context.native ? delivery(p) : '') + fields +
       '<div class="fields-two">' + formInput("size","size","text",p.size,'required maxlength="65"') + formInput("rank","rank","number",p.rank,'min="0" max="10000" required') + '</div>' +
       uploadBox("image",p.image) + '<label class="checkbox"><input name="active" type="checkbox" ' + (p.active ? 'checked' : '') + '>' + esc(t("active")) +
       '</label><button class="btn primary" data-rgl-element="product.save">' + esc(t("save")) + '</button></form>';
+  }
+  function delivery(p) {
+    const L = key => esc(inventoryLabel(key, lang));
+    const further = (s.commerce?.currencies || []).filter(code => code !== "EUR" && code !== "USD");
+    const extra = further.map(code => {
+      const amount = Number.isSafeInteger(p.prices?.[code]) ? (p.prices[code] / 100).toFixed(2) : "";
+      return '<label class="field"><span>' + esc(t("dashUnitPrice")) + ' · ' + code + '</span><input type="number" step=".01" min=".01" max="100000" name="prices_' +
+        code + '" value="' + amount + '"></label>';
+    }).join("");
+    const classes = s.commerce?.taxClasses || [];
+    const taxSelect = classes.length > 1 ? '<label class="field"><span>' + L("taxClass") + '</span><select name="taxClass">' +
+      classes.map(c => '<option value="' + esc(c.id) + '"' + ((p.taxClass || classes[0].id) === c.id ? ' selected' : '') + '>' +
+        esc((c.labels?.[lang] || c.labels?.en || c.id) + ' · ' + (c.rateBps / 100).toLocaleString(lang) + ' %') + '</option>').join("") + '</select></label>' : '';
+    const type = p.type || "physical";
+    return '<fieldset data-delivery><legend>' + L("delivery") + '</legend>' + (extra ? '<div class="fields-two">' + extra + '</div>' : '') +
+      '<div class="fields-two"><label class="field"><span>' + L("type") + '</span><select name="type" data-product-type>' +
+      ["physical","digital"].map(k => '<option value="' + k + '"' + (type === k ? ' selected' : '') + '>' + L(k) + '</option>').join("") +
+      '</select></label><label class="field"><span>' + L("stock") + '</span><input type="number" name="stock" min="0" max="1000000" step="1" value="' +
+      (Number.isSafeInteger(p.stock) ? p.stock : "") + '"></label>' + taxSelect + '</div>' +
+      '<div class="upload-box" data-download-box' + (type === "digital" ? '' : ' hidden') + '><span>' + L("file") + '</span><input type="hidden" name="download" value="' +
+      esc(p.download || "") + '"><output data-download-name>' + esc(p.download ? p.download.slice(0, 8) + "…" : inventoryLabel("noFile", lang)) +
+      '</output><label class="upload-control">' + icon("upload") + L("chooseFile") + '<input type="file" data-download-upload></label><progress data-download-progress max="1" value="0" hidden></progress></div></fieldset>';
   }
   function uploadBox(name, value) {
     return '<div class="upload-box"><span>' + t(name) + '</span><input type="hidden" name="' + name + '" value="' + esc(value) + '"><img data-upload-preview src="' + esc(value || "/img/arc.webp") + '" alt="" ' + (!value ? "hidden" : "") + '><label class="upload-control">' + icon("upload") + t("upload") + '<input type="file" accept="image/png,image/webp,image/jpeg" data-upload="' + name + '"></label><small>' + t("uploadHint") + '</small>' + (name === "logo" ? '<button type="button" class="text-btn" data-act="clearlogo">' + t("logoReset") + '</button>' : "") + '</div>';

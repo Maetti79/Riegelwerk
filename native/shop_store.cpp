@@ -4,6 +4,8 @@
 #include "commerce.hpp"
 #include "page_state.hpp"
 #include "sql.hpp"
+#include "currency.hpp"
+#include "inventory.hpp"
 #include "vault.hpp"
 #include <algorithm>
 #include <regex>
@@ -28,6 +30,14 @@ bool valid(const Json &r, const Json &v) {
   auto k = r.at(0).get<std::string>();
   if (k == "optional") return valid(r[1],v);
   if (k == "nullableInt") return v.is_null() || (v.is_number_integer() && v>=r[1] && v<=r[2]);
+  if (k == "prices") {
+    if (!v.is_object() || v.size() > 16) return false;
+    for (auto &[iso,value]:v.items())
+      if (!currency::known(iso) || iso=="EUR" || iso=="USD" ||
+          !(value.is_null() || (value.is_number_integer() && value>=1 && value<=10000000))) return false;
+    return true;
+  }
+  if (k == "fileRef") return v.is_null() || matches(v, "[a-f0-9]{32}", 32);
   if (k == "stringLimit") return v.is_string() && v.get_ref<const std::string &>().size() <= r[1].get<size_t>();
   if (k == "address") { commerce::address(v); return true; }
   if (k == "text")
@@ -236,6 +246,7 @@ Storefront::Storefront(App &a, const Json &cfg) : app(a), settings(cfg) {
          "CREATE INDEX IF NOT EXISTS sale_status_time ON purchases(status,created DESC,id DESC);"
          "CREATE INDEX IF NOT EXISTS sale_customer_time ON purchases(owner,created DESC,id DESC);");
   stripe::initialize(c);
+  inventory::initialize(c);
   Json defaults={{"company",design.value("brand","Shop")},{"address",""},{"email",""},{"vatId",""},{"currency","EUR"},{"selling",false},
     {"countries",{"DE","AT","NL"}},{"shippingCents",{{"EUR",0},{"USD",0}}},{"taxMode","unset"},{"taxRateBps",0},
     {"categories",Json::array()},{"legal",{{"imprint",Json::object()},{"terms",Json::object()},{"cookies",Json::object()},{"privacy",Json::object()}}}};
@@ -286,6 +297,7 @@ Json Storefront::pageState(const CustomerSession &me, const Json &route, const J
   auto state=sessionState(db,me,design,name=="account" || name=="login" || name=="register" || name=="checkout");
   state["commerce"]=commerce::storefrontSettings(db,payments,name,route.at("lang"));
   state["currency"]=query.contains("currency") ? commerce::currency(query.at("currency")) : commerce::preferred(db,me.owner,state["commerce"]);
+  if (!me.user.empty() && name=="account") state["downloads"]=inventory::downloads(db,me.owner);
   if (!me.user.empty() && (name=="checkout" || name=="addresses" || name=="account")) {
     Query contact(db,"SELECT contact FROM customer_accounts WHERE id=?",{me.user});
     if (contact.row()) state["profile"]=app.vault->open("formwerk/account/"+me.user+"/contact/v1",Json::parse(contact.text(0)));
@@ -338,7 +350,7 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
   if (write || report || name == "state" || name == "admin" || name=="merchantSettings" || name=="quote")
     tx.emplace(c, write);
   Json commands = Json::array(), clean;
-  auto orderCurrency=[&](const Json &v,const Json &s){return v.contains("currency")?commerce::currency(v.at("currency")):commerce::preferred(db,me.owner,s);};
+  auto orderCurrency=[&](const Json &v,const Json &s){return commerce::enabledCurrency(s,v.contains("currency")?v.at("currency"):Json(commerce::preferred(db,me.owner,s)));};
   auto loadContact=[&](){
     Query q(db,"SELECT contact FROM customer_accounts WHERE id=?",{me.user});
     if(!q.row())throw RequestError(401,"login");
@@ -395,7 +407,7 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
       return {{"settings",commerce::settings(db,payments)},{"runtime",commerce::runtime(app,payments)},{"vouchers",commerce::listVouchers(db,payments.live)}};
     }
     if(op=="shop.setCurrency"){
-      const auto iso=commerce::currency(a.at(0).value("currency",""));commerce::setPreferred(db,me.owner,iso);return {{"currency",iso}};
+      const auto iso=commerce::enabledCurrency(commerce::settings(db,payments),a.at(0).value("currency",""));commerce::setPreferred(db,me.owner,iso);return {{"currency",iso}};
     }
     if(op=="shop.addresses"){
       if(me.user.empty())throw RequestError(401,"login");
@@ -485,6 +497,8 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
         auto p = get(db, "products", id);
         if (!p.is_object() || p.at("active") != true)
           throw RequestError(409, "unavailable");
+        if (p.contains("stock") && p.at("stock").is_number_integer() && qty > p.at("stock").get<int>())
+          throw RequestError(409, "outOfStock");
         Query(db,
               "INSERT INTO basket VALUES(?,?,?) ON CONFLICT(owner,product) DO "
               "UPDATE SET qty=excluded.qty",
@@ -548,7 +562,14 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
             "VALUES(?,?,?,?,'new')",
             {id, me.owner, clean.at("key"), enc.dump()})
           .row();
-      if (payments.enabled || covered) stripe::record(db, payments, id, detail.at("total"), covered);
+      if (payments.enabled || covered) stripe::record(db, payments, id, detail.at("total"), covered, iso);
+      if (inventory::reserve(db, id, a.at(1))) {
+        save(db, "settings", "revision", randomHex(16));
+        emit("public", "catalog.changed", Json::object());
+      }
+      // Demo orders and orders covered in full by a voucher are settled now;
+      // card payments settle when Stripe confirms them.
+      if (!payments.enabled || covered) inventory::settle(db, id, cfg.at("downloads"));
       Query(db, "INSERT INTO invoice_numbers(purchase) VALUES(?)", {id}).row();
       Query(db, "DELETE FROM basket WHERE owner=?", {me.owner}).row();
       emit(me.owner, "order.placed", {{"id", id}});
@@ -572,10 +593,21 @@ Json Storefront::action(const CustomerSession &me, const std::string &name,
       if (op == "shop.product") {
         const auto cats=commerce::settings(db,payments).at("categories");
         if(std::none_of(cats.begin(),cats.end(),[&](const Json &cat){return cat.at("id")==clean.at("category");}))throw RequestError(400,"field.category");
-        if(!clean.contains("usdPrice")) {
-          auto old=get(db,"products",clean.at("id"));
-          if(old.is_object() && old.contains("usdPrice"))clean["usdPrice"]=old["usdPrice"];
+        auto old=get(db,"products",clean.at("id"));
+        // Fields an older editor does not send keep their stored values.
+        for(const auto *key:{"usdPrice","prices","stock","type","download","taxClass"})
+          if(!clean.contains(key) && old.is_object() && old.contains(key)) clean[key]=old[key];
+        const auto merchant=commerce::settings(db,payments);
+        if(clean.contains("taxClass")){
+          const auto &classes=merchant.at("taxClasses");
+          if(std::none_of(classes.begin(),classes.end(),[&](const Json &t){return t.at("id")==clean.at("taxClass");}))throw RequestError(400,"field.taxClass");
         }
+        if(clean.value("type","physical")=="digital"){
+          if(!clean.contains("download") || !clean.at("download").is_string())throw RequestError(400,"field.download");
+          Query file(db,"SELECT 1 FROM digital_files WHERE id=? AND state='done'",{clean.at("download")});
+          if(!file.row())throw RequestError(400,"field.download");
+        }
+        for(auto key:{"stock","download","usdPrice"}) if(clean.contains(key) && clean.at(key).is_null()) clean.erase(key);
         save(db, "products", clean.at("id"), clean);
       } else
         save(db, "settings", "design", clean);
@@ -615,7 +647,7 @@ std::optional<Json> Storefront::watch(const Json &field) const {
       !field.contains("id") || !field.at("id").is_string() || field.at("id").get_ref<const std::string &>().size()>60)
     return {};
   const auto currency=field.value("currency",Json("EUR")), language=field.value("lang",Json("de"));
-  if ((currency!="EUR" && currency!="USD") || !language.is_string() || !shopLocale::supported(language.get_ref<const std::string &>()))
+  if (!currency.is_string() || !currency::known(currency) || !language.is_string() || !shopLocale::supported(language.get_ref<const std::string &>()))
     return {};
   Connection c(app.databaseFile);
   auto product = get(c.db, "products", field.at("id"));

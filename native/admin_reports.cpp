@@ -1,4 +1,5 @@
 #include "admin_reports.hpp"
+#include "currency.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
 #include <algorithm>
@@ -119,7 +120,7 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
   if (!in.is_object()) throw RequestError(400,"form");
   auto currency = field(in,"currency",3);
   if (currency.empty()) currency = "EUR";
-  if (currency != "EUR" && currency != "USD") throw RequestError(400,"form");
+  if (!currency::known(currency)) throw RequestError(400,"form");
   auto sale = [&](const std::string &id, const std::string &cipher) {
     return summary(vault,"formwerk/order/"+id+"/detail/v1",cipher,true);
   };
@@ -134,7 +135,7 @@ Json AdminReports::read(sqlite3 *db, const Vault &vault, const std::string &acti
     Query q(db,"SELECT p.id,p.created,p.status,p.detail,s.state,s.live FROM purchases p "
                "LEFT JOIN stripe_payments s ON s.purchase=p.id WHERE p.owner=? ORDER BY p.created DESC,p.id DESC",{"u:"+uid});
     int count = 0;
-    std::map<std::string,int64_t> revenue{{"EUR",0},{"USD",0}};
+    std::map<std::string,int64_t> revenue{{"EUR",0},{"USD",0}}; // further currencies appear once used
     if (recent) person["recent"] = Json::array();
     while (q.row()) {
       const auto id = q.text(0);

@@ -21,7 +21,7 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
     return '<aside class="panel summary"><h2>' + esc(t("checkoutSummary")) + '</h2>' + lines + total + '</aside>';
   }
   function cart() {
-    const heading = '<div class="commerce-heading"><h1>' + esc(t("cart")) + '</h1>' + currencySelect(lang,currency) + '</div>';
+    const heading = '<div class="commerce-heading"><h1>' + esc(t("cart")) + '</h1>' + currencySelect(lang,currency,s.commerce?.currencies) + '</div>';
     if (!rows.length) return '<section class="wrap page">' + heading + '<div class="empty">' + icon("bag") + '<h2>' +
       esc(t("empty")) + '</h2>' + A("catalog",esc(t("shopAgain")),"btn primary") + '</div></section>';
     const lines = rows.map(row => {
@@ -182,6 +182,14 @@ export function shopOrders({asset, context, r, s, query, lang, items, A, T, L, t
         '<a class="btn" target="_top" href="/signout-with-chatgpt?return_to=' + encodeURIComponent(L("home")) + '">' + t("signout") + '</a>';
       body = '<div class="account-identity">' + profile + '<p>' + t("signed") +
         ' <strong class="account-email">' + esc(email) + '</strong></p></div>' + actions(edit + signout);
+      if (context.native && r.name === "account" && s.downloads?.length) {
+        const until = value => new Intl.DateTimeFormat(lang,{dateStyle:"medium"}).format(new Date(value * 1000));
+        body += '<section class="account-downloads stack"><h3>' + esc(c("downloads")) + '</h3><ul class="admin-list">' +
+          s.downloads.map(d => '<li class="admin-row"><div class="grow"><b>' + esc(d.name) + '</b><small>' +
+            esc(c("downloadLeft").replace("{n}", d.remaining).replace("{date}", until(d.expires))) + ' · ' + esc(d.order) +
+            '</small></div>' + (d.remaining > 0 ? '<a class="btn" download href="' + esc(d.url) + '">' + icon("download") + '</a>' : '') + '</li>').join("") +
+          '</ul></section>';
+      }
       if (context.native && r.name === "account") {
         const controls = '<form class="stack" data-form="passkey">' +
           formInput("password", "password", "password", "", "required autocomplete=current-password") +

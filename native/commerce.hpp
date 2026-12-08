@@ -12,6 +12,8 @@ Json storefrontSettings(sqlite3 *, const stripe::Configuration &, const std::str
 Json runtime(const App &, const stripe::Configuration &);
 Json address(const Json &);
 std::string currency(const Json &);
+// A supported currency that the merchant has enabled.
+std::string enabledCurrency(const Json &settings, const Json &);
 std::string preferred(sqlite3 *, const std::string &owner, const Json &settings);
 void setPreferred(sqlite3 *, const std::string &owner, const std::string &iso);
 Json issue(sqlite3 *, const Vault &, const std::string &owner, const Json &, bool live);

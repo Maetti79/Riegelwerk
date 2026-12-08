@@ -12,7 +12,7 @@ function labels(lang, translate, currency = "EUR") {
     const formatDate = options => new Intl.DateTimeFormat(locale, {...options, timeZone:"UTC"});
     formats.set(language, {
       integer: new Intl.NumberFormat(locale),
-      amount: Object.fromEntries(["EUR","USD"].map(code => [code,new Intl.NumberFormat(locale,{style:"currency",currency:code})])),
+      amount: Object.fromEntries(["EUR","USD","GBP","CHF","SEK","DKK","NOK","PLN","CZK"].map(code => [code,new Intl.NumberFormat(locale,{style:"currency",currency:code})])),
       short: formatDate({day:"numeric", month:"short"}),
       month: formatDate({month:"short", year:"numeric"}),
       date: formatDate({year:"numeric", day:"numeric", month:"short"}),
@@ -236,7 +236,7 @@ export function renderAdminOrders(model, lang, t, section = "overview", showCurr
 
 function customerRevenue(customer,v) {
   if (!customer.revenueByCurrency) return v.money(customer.revenue);
-  const amounts = ["EUR","USD"].filter(code => customer.revenueByCurrency[code]);
+  const amounts = Object.keys(customer.revenueByCurrency || {}).filter(code => customer.revenueByCurrency[code]);
   return (amounts.length ? amounts : ["EUR"]).map(code => v.money(customer.revenueByCurrency[code],code)).join(" · ");
 }
 

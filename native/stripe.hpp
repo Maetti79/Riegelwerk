@@ -13,7 +13,8 @@ struct Configuration {
 Configuration configuration(const Json &settings);
 void initialize(Connection &);
 void record(sqlite3 *, const Configuration &, const std::string &order,
-            const Json &total, bool voucherPaid=false);
+            const Json &total, bool voucherPaid=false,
+            const std::string &currency="EUR");
 Json status(sqlite3 *, const std::string &owner, const std::string &order);
 Json checkout(Connection &, const Configuration &, const Vault &,
               const std::string &owner, const std::string &order);

@@ -9,6 +9,8 @@ Json fieldSchema(const Json &rule) {
   if(tag=="optional")return fieldSchema(rule[1]);
   if(tag=="stringLimit")return {{"type","string"},{"maxLength",rule[1]}};
   if(tag=="address")return {{"type","object"},{"required",{"name","street","city","postal","country"}}};
+  if(tag=="prices")return {{"type","object"},{"description","Prices in further currencies (GBP, CHF, SEK, DKK, NOK, PLN, CZK), in minor units"},{"additionalProperties",{{"type",{"integer","null"}},{"minimum",1}}}};
+  if(tag=="fileRef")return {{"type",{"string","null"}},{"pattern","^[a-f0-9]{32}$"}};
   if(tag=="nullableInt")return {{"type",{"integer","null"}},{"minimum",rule[1]},{"maximum",rule[2]}};
   if (tag == "int" || tag == "optionalInt")
     return {{"type", "integer"}, {"minimum", rule[1]}, {"maximum", rule[2]}};
@@ -122,6 +124,11 @@ Reply Storefront::perform(const CustomerSession &me, const std::string &name,
     Reply r;
     r.value = {{"value", passkeyAction(me, name, args, peer)},
                {"commands", Json::array()}};
+    return r;
+  }
+  if (name.starts_with("file.") || name == "downloads.list") {
+    Reply r;
+    r.value = {{"value", digitalAction(me, name, args)}, {"commands", Json::array()}};
     return r;
   }
   if (name.starts_with("recording.")) {

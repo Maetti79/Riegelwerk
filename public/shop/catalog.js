@@ -1,6 +1,6 @@
 import {collection, productCard, escapeHtml as esc} from "../collection.js";
 import {icon} from "../icons.js";
-import {checkoutMode, commerceText, currencySelect, productPrice} from "./commerce.js";
+import {checkoutMode, commerceText, currencySelect, productPrice, stockNote} from "./commerce.js";
 
 export function shopCatalog({asset, context, r, query, lang, items, A, T, L, t, money, missing, cats, categoryLabel, currency, priceLink}) {
   const l = value => value?.[lang] || value?.en || value?.de || "";
@@ -9,7 +9,8 @@ export function shopCatalog({asset, context, r, query, lang, items, A, T, L, t, 
     return cents === null ? commerceText(lang,"noPrice") : money(cents);
   };
   function productRow(p) {
-    return {name:p.name,href:priceLink("product",p.id),image:asset(p.image),kind:l(p.kind),
+    const notes = [l(p.kind), p.type === "digital" ? commerceText(lang,"digitalItem") : "", stockNote(p,lang)].filter(Boolean);
+    return {name:p.name,href:priceLink("product",p.id),image:asset(p.image),kind:notes.join(" · "),
       category:categoryLabel(p.category),material:l(p.material),price:displayPrice(p)};
   }
   const card = p => productCard(productRow(p));
@@ -67,7 +68,7 @@ export function shopCatalog({asset, context, r, query, lang, items, A, T, L, t, 
     const heading = home ? t("curated") : r.name === "category" ? categoryLabel(r.params.id) : t(r.name);
     return '<section class="collection wrap" id="collection"><div class="section-title"><' + (home ? "h2" : "h1") + '>' + esc(heading) + '</' + (home ? "h2" : "h1") + '><span class="count">' + t(count === 1 ? "oneObject" : "objects", {
       n: count
-    }) + '</span></div><div class="catalog-tools">' + searchForm() + currencySelect(lang,currency) + '</div>' + '<div class="filter-row"><div class="chips">' + ["", ...cats].map(chip).join("") + '</div><label class="sort">' + icon("sliders") + '<span>' + t("sort") + '</span><select aria-label="' + t("sort") + '" data-sort>' + ["featured", "low", "high", "nameSort"].map(k => '<option ' + (query.sort === k ? "selected" : "") + ' value="' + k + '">' + esc(t(k)) + '</option>').join("") + '</select></label>'+switcher+'</div>'+result + pages(home) + (!list.length ? '<div class="empty"><p>' + t("noResults") + '</p>' + T("catalog", "btn") + '</div>' : "") + '</section>';
+    }) + '</span></div><div class="catalog-tools">' + searchForm() + currencySelect(lang,currency,context.state.commerce?.currencies) + '</div>' + '<div class="filter-row"><div class="chips">' + ["", ...cats].map(chip).join("") + '</div><label class="sort">' + icon("sliders") + '<span>' + t("sort") + '</span><select aria-label="' + t("sort") + '" data-sort>' + ["featured", "low", "high", "nameSort"].map(k => '<option ' + (query.sort === k ? "selected" : "") + ' value="' + k + '">' + esc(t(k)) + '</option>').join("") + '</select></label>'+switcher+'</div>'+result + pages(home) + (!list.length ? '<div class="empty"><p>' + t("noResults") + '</p>' + T("catalog", "btn") + '</div>' : "") + '</section>';
   }
   function hero() {
     const views = context.views[lang] || context.views.en || {};
@@ -81,9 +82,11 @@ export function shopCatalog({asset, context, r, query, lang, items, A, T, L, t, 
   function productPage() {
     const p = items.find(p => p.id === r.params.id);
     if (!p) return missing();
-    const available = productPrice(p,currency) !== null;
+    const available = productPrice(p,currency) !== null && !(Number.isSafeInteger(p.stock) && p.stock <= 0);
+    const related = items.filter(x => x.id !== p.id).slice(0, 3);
+    const note = [p.type === "digital" ? commerceText(lang,"digitalItem") : "", stockNote(p,lang)].filter(Boolean).join(" · ");
     const watch = available ? ' data-bind="product.price" data-watch="' + esc(p.id) + '"' : "";
-    return '<div class="wrap page"><div class="crumb">' + T("catalog") + ' / ' + A("category", esc(categoryLabel(p.category)), "", p.category) + '</div><div class="detail-grid"><img class="detail-picture" src="' + esc(asset(p.image)) + '" alt="' + esc(p.name) + '"><div class="detail-copy"><div class="eyebrow">' + esc(l(p.kind)) + '</div><h1>' + esc(p.name) + '</h1><div class="detail-price" ' + watch + '>' + esc(displayPrice(p)) + '</div>' + currencySelect(lang,currency) + '<p>' + esc(l(p.description)) + '</p><form data-form="add" data-id="' + esc(p.id) + '" class="add-row"><label>' + t("qty") + ' <input type="number" min="1" max="99" name="qty" value="1" required></label><button class="btn primary" data-rgl-element="product.add"' + (available ? "" : " disabled") + '>' + icon("bag") + t("add") + '</button></form><dl class="spec"><dt>' + t("material") + '</dt><dd>' + esc(l(p.material)) + '</dd><dt>' + t("size") + '</dt><dd>' + esc(p.size) + '</dd></dl></div></div><h2 class="related-title">' + t("more") + '</h2><div class="product-grid">' + items.filter(x => x.id !== p.id).slice(0, 3).map(card).join("") + '</div></div>';
+    return '<div class="wrap page"><div class="crumb">' + T("catalog") + ' / ' + A("category", esc(categoryLabel(p.category)), "", p.category) + '</div><div class="detail-grid"><img class="detail-picture" src="' + esc(asset(p.image)) + '" alt="' + esc(p.name) + '"><div class="detail-copy"><div class="eyebrow">' + esc(l(p.kind)) + '</div><h1>' + esc(p.name) + '</h1><div class="detail-price" ' + watch + '>' + esc(displayPrice(p)) + '</div>' + (note ? '<p class="stock-note" role="status">' + esc(note) + '</p>' : '') + currencySelect(lang,currency,context.state.commerce?.currencies) + '<p>' + esc(l(p.description)) + '</p><form data-form="add" data-id="' + esc(p.id) + '" class="add-row"><label>' + t("qty") + ' <input type="number" min="1" max="99" name="qty" value="1" required></label><button class="btn primary" data-rgl-element="product.add"' + (available ? "" : " disabled") + '>' + icon("bag") + t("add") + '</button></form><dl class="spec"><dt>' + t("material") + '</dt><dd>' + esc(l(p.material)) + '</dd><dt>' + t("size") + '</dt><dd>' + esc(p.size) + '</dd></dl></div></div>' + (related.length ? '<h2 class="related-title">' + t("more") + '</h2><div class="product-grid">' + related.map(card).join("") + '</div>' : '') + '</div>';
   }
   function categoryPage() {
     return '<section class="page wrap"><h1>' + t("categories") + '</h1><div class="cat-grid">' + cats.map(c => {

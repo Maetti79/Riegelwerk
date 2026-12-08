@@ -990,3 +990,7 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 }
 .commerce-policy-template { margin-block:1.75rem; }
 .commerce-policy-template h2 { font-size:1.05rem; font-weight:650; color:var(--muted); }
+
+/* Currencies offered, in the merchant delivery settings. */
+.rgl-currency-options{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem}
+.stock-note{margin:.25rem 0;font-weight:600}

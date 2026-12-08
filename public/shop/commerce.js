@@ -44,6 +44,13 @@ const copy = {
   essentialCookie: ["Der Shop verwendet eine Sitzungskennung für Warenkorb und Anmeldung. Die gewählte Sprache und das gewählte Farbschema können im Browser gespeichert werden.", "The shop uses a session identifier for your basket and sign-in. Your selected language and colour scheme may be saved in your browser.", "La boutique utilise un identifiant de session pour le panier et la connexion. La langue et le thème choisis peuvent être mémorisés dans le navigateur.", "Il negozio usa un identificatore di sessione per il carrello e l’accesso. La lingua e il tema scelti possono essere memorizzati nel browser.", "La tienda utiliza un identificador de sesión para la cesta y el acceso. El navegador puede guardar el idioma y el tema seleccionados."],
   noTracking: ["Der Shop setzt keine optionalen Analyse- oder Werbe-Cookies. Stripe öffnet sich erst beim Aufrufen der externen Zahlungsseite.", "The shop sets no optional analytics or advertising cookies. Stripe opens only when you proceed to its hosted payment page.", "La boutique n’utilise aucun cookie publicitaire ou d’analyse facultatif. Stripe ne s’ouvre que lorsque vous accédez à sa page de paiement.", "Il negozio non usa cookie facoltativi di analisi o pubblicità. Stripe si apre solo quando si accede alla sua pagina di pagamento.", "La tienda no usa cookies opcionales de análisis o publicidad. Stripe solo se abre al acceder a su página de pago."],
   vatNumber: ["USt-IdNr.", "VAT ID", "Numéro de TVA", "Partita IVA", "Número de IVA"],
+  soldOut: ["Ausverkauft", "Sold out", "Épuisé", "Esaurito", "Agotado"],
+  lowStock: ["Nur noch {n} verfügbar", "Only {n} left", "Plus que {n} en stock", "Solo {n} disponibili", "Solo quedan {n}"],
+  digitalItem: ["Digitaler Download", "Digital download", "Téléchargement numérique", "Download digitale", "Descarga digital"],
+  downloads: ["Meine Downloads", "My downloads", "Mes téléchargements", "I miei download", "Mis descargas"],
+  downloadLeft: ["{n} Downloads übrig, gültig bis {date}", "{n} downloads left, valid until {date}", "{n} téléchargements restants, valables jusqu’au {date}", "{n} download rimasti, validi fino al {date}", "{n} descargas restantes, válidas hasta el {date}"],
+  fileUploaded: ["Datei hochgeladen. Speichere das Produkt, um sie zu verwenden.", "File uploaded. Save the product to use it.", "Fichier téléversé. Enregistrez le produit pour l’utiliser.", "File caricato. Salva il prodotto per usarlo.", "Archivo subido. Guarda el producto para usarlo."],
+  outOfStock: ["Nicht mehr genug auf Lager.", "Not enough left in stock.", "Stock insuffisant.", "Scorte insufficienti.", "No quedan suficientes existencias."],
   checkoutCountry: ["Für dieses Lieferland ist keine Bestellung möglich.", "Shipping is unavailable for this country.", "La livraison n’est pas disponible pour ce pays.", "La spedizione non è disponibile per questo paese.", "No hay envío disponible para este país."]
 };
 export function commerceText(lang, key) {
@@ -51,15 +58,24 @@ export function commerceText(lang, key) {
 }
 export function storefrontCurrency(state, query, native) {
   const preferred = native ? state.currency : query?.currency || state.currency;
-  return (preferred || state.commerce?.currency) === "USD" ? "USD" : "EUR";
+  const wanted = preferred || state.commerce?.currency;
+  const enabled = native && Array.isArray(state.commerce?.currencies) ? state.commerce.currencies : ["EUR","USD"];
+  return enabled.includes(wanted) ? wanted : enabled.includes("EUR") ? "EUR" : enabled[0];
 }
 export function productPrice(product, currency) {
-  const value = currency === "USD" ? product?.usdPrice : product?.price;
+  const value = currency === "USD" ? product?.usdPrice : currency === "EUR" || !currency ? product?.price : product?.prices?.[currency];
   return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
-export function currencySelect(lang, currency) {
+// Stock note for a product card or page; empty when stock is unlimited or ample.
+export function stockNote(product, lang) {
+  if (!Number.isSafeInteger(product?.stock)) return "";
+  if (product.stock <= 0) return commerceText(lang,"soldOut");
+  return product.stock <= 5 ? commerceText(lang,"lowStock").replace("{n}", product.stock) : "";
+}
+export function currencySelect(lang, currency, enabled) {
+  const list = Array.isArray(enabled) && enabled.length ? enabled : ["EUR","USD"];
   return '<label class="commerce-currency"><span>' + esc(commerceText(lang,"currency")) +
-    '</span><select data-currency>' + ["EUR","USD"].map(code => '<option' + (currency === code ? " selected" : "") +
+    '</span><select data-currency>' + list.map(code => '<option' + (currency === code ? " selected" : "") +
     ' value="' + code + '">' + code + '</option>').join("") + '</select></label>';
 }
 const returnRoutes = ["checkout","admin","merchant","editor","addresses"];
@@ -83,7 +99,11 @@ export function validQuote(q, currency) {
 export function quoteRows(quote, lang, money) {
   const row = (key, cents) => '<div class="receipt-line"><span>' + esc(commerceText(lang,key)) + '</span><span>' +
     esc(money(cents,quote.currency)) + '</span></div>';
-  const tax = quote.taxMode === "inclusive_vat" && Number.isSafeInteger(quote.tax) && quote.tax >= 0 ?
+  // Several tax classes show one line per rate, as on the invoice.
+  const rates = Array.isArray(quote.taxes) ? quote.taxes.filter(t => Number.isSafeInteger(t.tax) && t.tax > 0) : [];
+  const tax = quote.taxMode === "inclusive_vat" && rates.length > 1 ? rates.map(t => '<div class="receipt-line"><span>' +
+      esc(commerceText(lang,"taxIncluded") + " " + (t.rateBps / 100).toLocaleString(lang) + " %") + '</span><span>' + esc(money(t.tax,quote.currency)) + '</span></div>').join("") :
+    quote.taxMode === "inclusive_vat" && Number.isSafeInteger(quote.tax) && quote.tax >= 0 ?
     row("taxIncluded",quote.tax) : quote.taxMode === "small_business" ? '<p class="small muted">' + esc(commerceText(lang,"noVat")) + '</p>' : "";
   return row("subtotal",quote.subtotal) + row("shipping",quote.shipping) + tax +
     (quote.discount ? row("credit",-quote.discount) : "") + '<div class="total"><b>' + esc(commerceText(lang,"due")) +

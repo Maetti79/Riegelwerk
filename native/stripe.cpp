@@ -1,3 +1,5 @@
+#include "inventory.hpp"
+#include "currency.hpp"
 #include "input_json.hpp"
 #include "commerce.hpp"
 #include "sql.hpp"
@@ -11,7 +13,7 @@
 
 namespace rgl::stripe {
 namespace {
-constexpr int minAmount = 50, maxAmount = 99999999;
+constexpr int maxAmount = 99999999;
 const std::string checkoutPath = "/v1/checkout/sessions";
 
 std::string apiUrl() {
@@ -39,7 +41,9 @@ struct Price { int due; std::string iso; };
 Price orderPrice(const Vault &vault,const std::string &id,const std::string &ciphertext) {
   const auto detail=vault.open("formwerk/order/"+id+"/detail/v1",Json::parse(ciphertext));
   const auto iso=commerce::currency(detail.value("currency","EUR"));
-  return {detail.at("total").get<int>(),iso=="USD" ? "usd" : "eur"};
+  std::string lower=iso;
+  for (auto &ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+  return {detail.at("total").get<int>(),lower};
 }
 bool validAmount(const Json &session,const Price &price) {
   return field(session,"currency")==price.iso && session.contains("amount_total") &&
@@ -178,12 +182,12 @@ void initialize(Connection &c) {
          "TEXT);");
 }
 void record(sqlite3 *db, const Configuration &config, const std::string &id,
-            const Json &total, bool voucherPaid) {
+            const Json &total, bool voucherPaid, const std::string &iso) {
   if (voucherPaid && total==0) {
     Query(db,"INSERT INTO stripe_payments(purchase,live,state) VALUES(?,?,'paid')",{id,config.live?"1":"0"}).row();
     return;
   }
-  if (!total.is_number_integer() || total < minAmount || total > maxAmount)
+  if (!total.is_number_integer() || total < currency::minimum(iso) || total > maxAmount)
     throw RequestError(400, "paymentAmount");
   Query(db, "INSERT INTO stripe_payments(purchase,live) VALUES(?,?)",
         {id, config.live ? "1" : "0"})
@@ -341,6 +345,7 @@ void webhook(Connection &c, const Configuration &config, const Vault &vault,
   if (expired) commerce::release(c.db,id);
   if (paid) {
     commerce::capture(c.db,id);
+    inventory::settle(c.db,id,commerce::settings(c.db,config).at("downloads"));
     Query(
         c.db,
         "INSERT INTO shop_events(owner,name,detail) VALUES(?,'payment.paid',?)",

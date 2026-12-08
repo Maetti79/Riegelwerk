@@ -30,6 +30,7 @@ jobs:
           /tmp/rgl-browser/bin/python native/browser_storefront.py
           /tmp/rgl-browser/bin/python native/browser_components.py
           /tmp/rgl-browser/bin/python native/browser_merchant.py
+          /tmp/rgl-browser/bin/python native/browser_inventory.py
       - name: Verify hosted customer and administrator passkeys in Chromium
         env:
           CHROMIUM_BIN: /usr/lib/chromium/chromium-headless-shell
