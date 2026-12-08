@@ -333,15 +333,21 @@ Json Storefront::confirmPassword(const CustomerSession &me, const Json &input, c
 void Storefront::confirmMailbox(const std::string &email) {
   Connection c(app.databaseFile);
   auto index = fingerprint(*app.vault, normalizeEmail(email));
+  // Read and write in one write transaction. A read snapshot cannot become a
+  // write in WAL mode once the running server has committed in between.
+  Transaction tx(c);
   Query q(c.db, "SELECT id FROM customer_accounts WHERE email_index=?",
           {index});
   if (!q.row())
     throw std::runtime_error("Account not found");
+  const auto account = q.text(0);
+  q.release();
   Query(c.db,
         "INSERT OR REPLACE INTO confirmed_mailboxes(account,email_index) "
         "VALUES(?,?)",
-        {q.text(0), index})
+        {account, index})
       .row();
+  tx.commit();
 }
 void Storefront::grant(const std::string &email) {
   Connection c(app.databaseFile);
