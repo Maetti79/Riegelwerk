@@ -120,7 +120,13 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
   const auto &merchant = state.at("commerce");
   const auto &categories = merchant.at("categories");
   const auto currency = state.value("currency","EUR");
-  auto t = [&](const std::string &key) { return tr(messages, key, lang); };
+  auto t = [&](const std::string &key) {
+    if (merchant.contains("content") && merchant.at("content").contains(key)) {
+      const auto override = shopLocale::text(merchant.at("content").at(key), lang);
+      if (!override.empty()) return override;
+    }
+    return tr(messages, key, lang);
+  };
   const auto brand = state.at("design").value("brand", "Riegelwerk");
   auto name = route.value("name", "missing");
   auto id = route.contains("params") ? route.at("params").value("id", "") : std::string{};

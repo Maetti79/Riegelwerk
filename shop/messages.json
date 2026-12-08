@@ -2434,5 +2434,40 @@
     "fr": "La session de démonstration relie le panier à la connexion. Les réglages des cookies permettent de choisir si le navigateur peut mémoriser des préférences d’affichage supplémentaires et de modifier ce choix par la suite.",
     "it": "La sessione dimostrativa collega il carrello e l’accesso. Nelle impostazioni dei cookie puoi scegliere se il browser può ricordare altre preferenze di visualizzazione e modificare la scelta in seguito.",
     "es": "La sesión de demostración vincula la cesta y el acceso. En los ajustes de cookies puedes elegir si el navegador puede recordar otras preferencias de visualización y cambiar esa elección más adelante."
+  },
+  "contactIntro": {
+    "de": "Fragen zu einem Produkt oder einer Bestellung? Schreib uns, wir antworten so schnell wie möglich.",
+    "en": "Questions about a product or an order? Write to us and we will reply as soon as we can.",
+    "fr": "Une question sur un article ou une commande ? Écrivez-nous, nous répondrons dès que possible.",
+    "it": "Domande su un prodotto o un ordine? Scrivici e ti risponderemo il prima possibile.",
+    "es": "¿Preguntas sobre un producto o un pedido? Escríbenos y te responderemos lo antes posible."
+  },
+  "contactMessage": {
+    "de": "Nachricht",
+    "en": "Message",
+    "fr": "Message",
+    "it": "Messaggio",
+    "es": "Mensaje"
+  },
+  "contactSend": {
+    "de": "Nachricht senden",
+    "en": "Send message",
+    "fr": "Envoyer le message",
+    "it": "Invia messaggio",
+    "es": "Enviar mensaje"
+  },
+  "contactSent": {
+    "de": "Danke! Deine Nachricht ist angekommen.",
+    "en": "Thank you! Your message has arrived.",
+    "fr": "Merci ! Votre message nous est parvenu.",
+    "it": "Grazie! Il tuo messaggio è arrivato.",
+    "es": "¡Gracias! Tu mensaje ha llegado."
+  },
+  "contactPrivacy": {
+    "de": "Wir verwenden deine Angaben nur, um deine Anfrage zu beantworten.",
+    "en": "We use your details only to answer your request.",
+    "fr": "Nous utilisons vos données uniquement pour répondre à votre demande.",
+    "it": "Usiamo i tuoi dati solo per rispondere alla tua richiesta.",
+    "es": "Usamos tus datos solo para responder a tu consulta."
   }
 }

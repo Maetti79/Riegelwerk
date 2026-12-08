@@ -73,7 +73,13 @@ export function shopCatalog({asset, context, r, query, lang, items, A, T, L, t, 
   function hero() {
     const views = context.views[lang] || context.views.en || {};
     const preview = checkoutMode(context) === "preview" ? '<p class="wrap commerce-preview">' + esc(commerceText(lang,"preview")) + '</p>' : "";
-    return preview + '<section class="hero wrap">' + views.hero + '<div class="hero-photo">' + (views.heroImage ||
+    // Edited shop texts replace the prepared hero copy for this language.
+    const edited = ["heroSmall","heroTitle","heroItalic","heroText"].some(key => context.state.commerce?.content?.[key]?.[lang]);
+    const copy = edited ? '<div class="hero-copy"><div class="eyebrow"><span class="accent-rule"></span>' + esc(t("heroSmall")) + '</div><h1>' +
+      esc(t("heroTitle")) + '<br><em>' + esc(t("heroItalic")) + '</em></h1><p>' + esc(t("heroText")) + '</p><a data-rgl-element="home.explore" href="#collection" class="button btn primary">' +
+      esc(t("explore")) + '</a></div>' : views.hero;
+    const photo = context.state.commerce?.content?.heroImage;
+    return preview + '<section class="hero wrap">' + copy + '<div class="hero-photo">' + (photo ? '<img fetchpriority="high" src="' + esc(photo) + '" alt="' + esc(t("heroPhotoAlt")) + '">' : views.heroImage ||
       '<img fetchpriority="high" src="' + esc(asset("/img/hero.webp")) + '" alt="' + esc(t("heroPhotoAlt")) + '">') + (items.some(p => p.id === "arc") ? A("product", '<span class="dot"></span> Arc <span class="photo-sep">/</span> ' + esc(l(items.find(p => p.id === "arc").kind)), "photo-tag", "arc") : "") + '</div></section>';
   }
   function searchForm() {

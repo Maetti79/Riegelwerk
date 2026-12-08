@@ -126,6 +126,11 @@ Reply Storefront::perform(const CustomerSession &me, const std::string &name,
                {"commands", Json::array()}};
     return r;
   }
+  if (name.starts_with("contact.")) {
+    Reply r;
+    r.value = {{"value", contactAction(me, name, args, peer)}, {"commands", Json::array()}};
+    return r;
+  }
   if (name.starts_with("file.") || name == "downloads.list") {
     Reply r;
     r.value = {{"value", digitalAction(me, name, args)}, {"commands", Json::array()}};

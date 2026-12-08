@@ -785,5 +785,82 @@
     "access": "customer",
     "kind": "query",
     "description": "List the signed-in customer's downloads with remaining count, expiry and URL."
+  },
+  "contact.send": {
+    "handler": "contact.send",
+    "access": "guest",
+    "kind": "action",
+    "description": "Send a message to the shop: name, email, message (10 to 4,000 characters) and optional lang.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000
+        },
+        "lang": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "message"
+      ]
+    }
+  },
+  "contact.list": {
+    "handler": "contact.list",
+    "access": "admin",
+    "kind": "query",
+    "description": "Read contact messages. state 'open' (default) lists new ones, 'all' includes handled ones.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "all"
+          ]
+        }
+      }
+    }
+  },
+  "contact.update": {
+    "handler": "contact.update",
+    "access": "admin",
+    "kind": "action",
+    "description": "Mark a contact message as done or new, or delete it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "new",
+            "done",
+            "deleted"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "state"
+      ]
+    }
   }
 }

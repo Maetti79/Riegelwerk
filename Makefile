@@ -35,6 +35,7 @@ native-test test: build/rgl build/rgl-stripe-test
 	python3 native/test_merchant_checkout.py
 	python3 native/test_role_matrix.py
 	python3 native/test_inventory.py
+	python3 native/test_content.py
 
 conformance: build/rgl
 	node conformance/check.mjs

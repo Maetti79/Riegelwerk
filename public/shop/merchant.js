@@ -24,6 +24,24 @@ const copy = {
   publishHint: ["Vor der Freigabe Preise, Versand, Steuerangaben und alle Rechtstexte prüfen.", "Review prices, shipping, tax information and all policies before enabling sales.", "Vérifiez les prix, la livraison, la TVA et les textes juridiques avant d’autoriser les ventes.", "Verifica prezzi, spedizione, imposte e testi legali prima di abilitare le vendite.", "Revisa precios, envíos, impuestos y textos legales antes de habilitar las ventas."],
   legal: ["Rechtstexte", "Legal pages", "Pages juridiques", "Pagine legali", "Páginas legales"],
   categories: ["Kategorien", "Categories", "Catégories", "Categorie", "Categorías"],
+  content: ["Shop-Texte", "Shop texts", "Textes de la boutique", "Testi del negozio", "Textos de la tienda"],
+  contentHelp: ["Leere Felder zeigen den Standardtext.", "Empty fields show the default text.", "Les champs vides affichent le texte par défaut.", "I campi vuoti mostrano il testo predefinito.", "Los campos vacíos muestran el texto predeterminado."],
+  heroSmall: ["Startseite · Überzeile", "Home page · eyebrow", "Accueil · surtitre", "Home · occhiello", "Inicio · antetítulo"],
+  heroTitle: ["Startseite · Titel", "Home page · title", "Accueil · titre", "Home · titolo", "Inicio · título"],
+  heroItalic: ["Startseite · Titel kursiv", "Home page · italic title", "Accueil · titre en italique", "Home · titolo in corsivo", "Inicio · título en cursiva"],
+  heroText: ["Startseite · Einleitung", "Home page · introduction", "Accueil · introduction", "Home · introduzione", "Inicio · introducción"],
+  footerLine: ["Untertitel (Fußzeile)", "Subtitle (footer)", "Sous-titre (pied de page)", "Sottotitolo (piè di pagina)", "Subtítulo (pie de página)"],
+  contactIntro: ["Kontaktseite · Einleitung", "Contact page · introduction", "Page contact · introduction", "Pagina contatti · introduzione", "Página de contacto · introducción"],
+  shopName: ["Den Shopnamen und das Logo änderst du im Layout-Editor.", "Change the shop name and logo in the layout editor.", "Modifiez le nom et le logo dans l’éditeur de mise en page.", "Nome e logo si modificano nell’editor di layout.", "Cambia el nombre y el logotipo en el editor de diseño."],
+  heroImage: ["Startseite · Bild (leer = Standardbild)", "Home page · image (empty = default)", "Accueil · image (vide = image par défaut)", "Home · immagine (vuoto = predefinita)", "Inicio · imagen (vacío = predeterminada)"],
+  upload: ["Bild hochladen", "Upload image", "Téléverser une image", "Carica immagine", "Subir imagen"],
+  messages: ["Nachrichten", "Messages", "Messages", "Messaggi", "Mensajes"],
+  noMessages: ["Keine offenen Nachrichten.", "No open messages.", "Aucun message en attente.", "Nessun messaggio aperto.", "No hay mensajes pendientes."],
+  showAll: ["Erledigte anzeigen", "Show handled", "Afficher les messages traités", "Mostra gestiti", "Mostrar gestionados"],
+  markDone: ["Erledigt", "Done", "Traité", "Gestito", "Gestionado"],
+  reopen: ["Wieder öffnen", "Reopen", "Rouvrir", "Riapri", "Reabrir"],
+  remove: ["Löschen", "Delete", "Supprimer", "Elimina", "Eliminar"],
+  reply: ["Antworten", "Reply", "Répondre", "Rispondi", "Responder"],
   enabledCurrencies: ["Angebotene Währungen", "Currencies offered", "Devises proposées", "Valute offerte", "Monedas ofrecidas"],
   currencyHelp: ["Produkte brauchen einen Preis je Währung. Ohne Preis erscheinen sie in dieser Währung nicht.", "Products need a price per currency. Without one they are hidden in that currency.", "Chaque produit a besoin d’un prix par devise. Sans prix, il est masqué dans cette devise.", "Ogni prodotto richiede un prezzo per valuta. Senza prezzo non appare in quella valuta.", "Cada producto necesita un precio por moneda. Sin precio no aparece en esa moneda."],
   taxClasses: ["Steuerklassen", "Tax classes", "Catégories de TVA", "Aliquote IVA", "Tipos de IVA"],
@@ -107,6 +125,31 @@ function taxClassGroup(entry, text, first) {
     <div class="rgl-merchant-locales">${translations.join("")}</div>
     ${first ? "" : `<button class="text-btn" type="button" data-remove-tax-class>${esc(text("removeTaxClass"))}</button>`}</fieldset>`;
 }
+const contentKeys = [["heroSmall",80,false],["heroTitle",80,false],["heroItalic",80,false],["heroText",400,true],["footerLine",200,false],["contactIntro",1000,true]];
+function contentPages(value, text, lang) {
+  const image = value?.heroImage || "";
+  const upload = `<div class="upload-box"><span>${esc(text("heroImage"))}</span><input type="hidden" name="heroImage" value="${esc(image)}">
+    <img data-upload-preview src="${esc(image || "/img/hero-640.webp")}" alt="" ${image ? "" : "hidden"}><label class="upload-control">${esc(text("upload"))}
+    <input type="file" accept="image/png,image/webp,image/jpeg" data-upload="heroImage"></label></div>`;
+  return `<p class="muted small">${esc(text("contentHelp"))} ${esc(text("shopName"))}</p>` + upload + languages.map(code => `<details class="rgl-merchant-legal" ${code === lang ? "open" : ""}>
+    <summary lang="${code}">${languageNames[code]}</summary><div class="stack">${contentKeys.map(([key,max,long]) => long ?
+      textarea("content_" + key + "_" + code, text(key), value?.[key]?.[code], `lang="${code}" rows="3" maxlength="${max}"`) :
+      input("content_" + key + "_" + code, text(key), value?.[key]?.[code], `lang="${code}" maxlength="${max}"`)).join("")}</div></details>`).join("");
+}
+function messagesPanel(text) {
+  return `<section class="rgl-dash-panel stack" data-merchant-panel="messages" hidden><h2>${esc(text("messages"))}</h2>
+    <label class="checkbox"><input type="checkbox" data-messages-all>${esc(text("showAll"))}</label><div data-message-list aria-live="polite"></div></section>`;
+}
+function messageRows(list, text, lang) {
+  if (!list.length) return `<p>${esc(text("noMessages"))}</p>`;
+  const when = v => new Intl.DateTimeFormat(lang,{dateStyle:"medium",timeStyle:"short"}).format(new Date(v * 1000));
+  return list.map(m => `<article class="rgl-merchant-message stack" data-message="${esc(m.id)}"><header><b>${esc(m.name)}</b>
+    <a href="mailto:${encodeURIComponent(m.email)}">${esc(m.email)}</a> <small class="muted">${esc(when(m.created))}</small></header>
+    <p class="rgl-merchant-message-body">${esc(m.message)}</p><div class="actions">
+    <a class="btn" href="mailto:${encodeURIComponent(m.email)}">${esc(text("reply"))}</a>
+    <button type="button" class="btn" data-message-state="${m.state === "new" ? "done" : "new"}">${esc(text(m.state === "new" ? "markDone" : "reopen"))}</button>
+    <button type="button" class="text-btn" data-message-state="deleted">${esc(text("remove"))}</button></div></article>`).join("");
+}
 function legalPages(value, text, lang) {
   return languages.map(code => `<details class="rgl-merchant-legal" ${code === lang ? "open" : ""}>
     <summary lang="${code}">${languageNames[code]}</summary>
@@ -149,6 +192,8 @@ function shopForm(settings, text, lang) {
       <div data-category-list class="stack">${(settings.categories || []).map(c => categoryGroup(c,text)).join("")}</div>
       <button type="button" class="btn" data-add-category>${esc(text("addCategory"))}</button>
     </section>
+    <section data-merchant-panel="content" class="rgl-dash-panel stack" hidden><h2>${esc(text("content"))}</h2>
+      ${contentPages(settings.content,text,lang)}</section>
     <section data-merchant-panel="legal" class="rgl-dash-panel stack" hidden><h2>${esc(text("legal"))}</h2>
       ${legalPages(settings.legal,text,lang)}</section>
     <div class="actions rgl-merchant-save"><button type="submit" class="btn primary">${esc(text("save"))}</button>
@@ -210,13 +255,24 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
   let model, generation = 0, pending = false;
   function selectPanel(key) {
     for (const section of host.querySelectorAll("[data-merchant-panel]")) section.hidden = section.dataset.merchantPanel !== key;
-    host.querySelector("[data-merchant-settings]").hidden = !["business","delivery","categories","legal"].includes(key);
+    host.querySelector("[data-merchant-settings]").hidden = !["business","delivery","categories","content","legal"].includes(key);
+    if (key === "messages") void messages();
   }
   function showInvalid(field) {
     const panel = field.closest("[data-merchant-panel]");
     if (panel) selectPanel(panel.dataset.merchantPanel);
     if (field.closest("details")) field.closest("details").open = true;
     field.reportValidity();
+  }
+  async function messages() {
+    const list = host.querySelector("[data-message-list]");
+    if (!list) return;
+    list.setAttribute("aria-busy","true");
+    try {
+      const all = host.querySelector("[data-messages-all]")?.checked;
+      list.innerHTML = messageRows(await call("contact.list",{state: all ? "all" : "open"}),text,lang);
+    } catch (error) { failure(error); }
+    finally { list.removeAttribute("aria-busy"); }
   }
   function voucherList() {
     host.querySelector("[data-voucher-list]").innerHTML = voucherRows(model.vouchers || [],text,lang);
@@ -228,9 +284,9 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
       const result = await call("merchant.settings",{});
       if (events.signal.aborted || ticket !== generation) return;
       model = result;
-      host.innerHTML = shopForm(model.settings,text,lang) + vouchers(text,model.settings.currency,model.settings.mode) + runtimePanel(model.runtime,text,lang);
+      host.innerHTML = shopForm(model.settings,text,lang) + vouchers(text,model.settings.currency,model.settings.mode) + messagesPanel(text) + runtimePanel(model.runtime,text,lang);
       const section = ctx.query?.section;
-      selectPanel(["business","delivery","categories","legal","vouchers","runtime"].includes(section) ? section : "business");
+      selectPanel(["business","delivery","categories","content","legal","vouchers","messages","runtime"].includes(section) ? section : "business");
       voucherList(); taxField(); categoryButtons();
     } catch (error) {
       if (events.signal.aborted || ticket !== generation) return;
@@ -267,12 +323,14 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
     const invalid = Array.from(fields).find(f => f.willValidate && !f.validity.valid);
     if (invalid) { showInvalid(invalid); return null; }
     const legal = Object.fromEntries(policies.map(page => [page,Object.fromEntries(languages.map(l => [l,value(page + "_" + l)]))]));
+    const content = Object.fromEntries(contentKeys.map(([key]) => [key,Object.fromEntries(languages.map(l => [l,value("content_" + key + "_" + l)]))]));
+    content.heroImage = value("heroImage");
     return {
       company:value("company"), address:value("address"), email:value("email"), vatId:value("vatId"),
       currency:value("currency"), countries:[...new Set(countries)], taxMode:value("taxMode"), taxClasses, currencies:enabled,
       downloads:{days:Number(value("downloadDays")),limit:Number(value("downloadLimit"))},
       selling:fields.selling.checked, shippingCents:Object.fromEntries(enabled.map(code => [code,money(value("shipping" + code))])),
-      categories, legal, revision:model.settings.revision
+      categories, legal, content, revision:model.settings.revision
     };
   }
   async function save(form) {
@@ -289,7 +347,7 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
     model.settings = result?.settings || result;
     if (!model.settings?.revision && model.settings?.revision !== 0) model.settings = (await call("merchant.settings",{})).settings;
     if (events.signal.aborted) return;
-    if (ctx.state.commerce) for (const key of ["categories","currencies","taxClasses","currency"]) ctx.state.commerce[key] = model.settings[key];
+    if (ctx.state.commerce) for (const key of ["categories","currencies","taxClasses","currency","content"]) ctx.state.commerce[key] = model.settings[key];
     notify(t("saved"));
   }
   // Persist only the retry identity. The redeemable code lives in this page's DOM until dismissed.
@@ -320,8 +378,8 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
   }
   host.classList.add("rgl-dashboard","rgl-merchant");
   function taxField() {
-    const mode = host.querySelector('[name="taxMode"]'), rate = host.querySelector('[name="taxRate"]');
-    if (rate && mode) rate.disabled = mode.value !== "inclusive_vat";
+    const mode = host.querySelector('[name="taxMode"]');
+    for (const rate of host.querySelectorAll('[name="taxClassRate"]')) rate.disabled = mode?.value !== "inclusive_vat";
   }
   function categoryButtons() {
     const rows = host.querySelectorAll("[data-category]");
@@ -330,6 +388,7 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
   }
   host.addEventListener("change",event => {
     if (event.target.name === "taxMode") taxField();
+    if (event.target.matches("[data-messages-all]")) void messages();
   },options);
   host.addEventListener("submit",event => {
     event.preventDefault();
@@ -358,6 +417,9 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
       button.closest("[data-tax-class]").remove();
       host.querySelector("[data-add-tax-class]").disabled = false;
       host.querySelector("[data-add-tax-class]").focus();
+    } else if (d.messageState) {
+      const id = button.closest("[data-message]").dataset.message;
+      void act(async () => { await call("contact.update",{id,state:d.messageState}); await messages(); });
     } else if (button.hasAttribute("data-dismiss-code")) {
       const notice = host.querySelector("[data-issued-code]");
       notice.replaceChildren(); notice.hidden = true;

@@ -140,7 +140,7 @@ std::string Storefront::executePage(const Json &ctx,
       "<link rel=\"preload\" as=\"fetch\" crossorigin href=\"" + uiContextUrl + "\">";
   // Legal and sign-in destinations remain reachable before the interactive shell loads.
   std::string footer = "<footer class=\"footer\"><nav class=\"wrap footer-links\">";
-  for (const char *key : {"catalog","account","imprint","terms","privacy","cookies","developers","admin"}) {
+  for (const char *key : {"catalog","account","contact","imprint","terms","privacy","cookies","developers","admin"}) {
     if (name == "account" && std::string_view(key) == "admin") continue;
     const auto href = seo::pathFor(routes,key,lang);
     if (!href.empty()) footer += "<a href=\""+esc(href)+"\">"+esc(shopLocale::text(messages.at(key),lang,key))+"</a> ";
@@ -238,12 +238,32 @@ Reply Storefront::page(const CustomerSession &me, const std::string &path,
     return result;
   }
   Json management = nullptr;
-  std::string intro =
-      "<h1>" + esc(messages.at(name == "home" ? "heroSmall" : name).at(lang)) +
-      "</h1>";
+  const auto &copy = state.at("commerce").value("content", Json::object());
+  auto text = [&](const std::string &key) {
+    if (copy.contains(key)) {
+      const auto override = shopLocale::text(copy.at(key), lang);
+      if (!override.empty()) return override;
+    }
+    return shopLocale::text(messages.at(key), lang, key);
+  };
+  std::string intro = "<h1>" + esc(text(name == "home" ? "heroSmall" : name)) + "</h1>";
   if (name == "home") {
-    intro = "<section class=\"hero wrap\">" + content.at(lang).at("hero").get<std::string>() +
-            "<div class=\"hero-photo\">" + content.at(lang).value("heroImage", "") + "</div></section>";
+    const bool edited = std::any_of(copy.begin(), copy.end(), [&](const Json &v) { return v.is_object() && v.contains(lang); });
+    const auto hero = edited
+      ? "<div class=\"hero-copy\"><div class=\"eyebrow\"><span class=\"accent-rule\"></span>" + esc(text("heroSmall")) +
+        "</div><h1>" + esc(text("heroTitle")) + "<br><em>" + esc(text("heroItalic")) + "</em></h1><p>" + esc(text("heroText")) + "</p></div>"
+      : content.at(lang).at("hero").get<std::string>();
+    const auto photo = copy.contains("heroImage") && copy.at("heroImage").is_string()
+      ? "<img fetchpriority=\"high\" src=\"" + esc(copy.at("heroImage").get<std::string>()) + "\" alt=\"" + esc(text("heroPhotoAlt")) + "\">"
+      : content.at(lang).value("heroImage", "");
+    intro = "<section class=\"hero wrap\">" + hero + "<div class=\"hero-photo\">" + photo + "</div></section>";
+  }
+  if (name == "contact") {
+    intro += "<p>" + esc(text("contactIntro")) + "</p>";
+    for (const char *key : {"company","address","email"}) {
+      const auto value = state.at("commerce").value(key, "");
+      if (!value.empty()) intro += "<p>" + esc(value) + "</p>";
+    }
   }
   if (result.status == 403)
     intro += "<p>" + esc(shopLocale::text(messages.at("noAccess"),lang)) + "</p>";
