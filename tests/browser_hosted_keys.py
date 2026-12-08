@@ -51,7 +51,18 @@ def account_flow(browser, origin, account):
         assert ctx.request.get(admin_api).status == 403
         assert state()["orders"] == [] and state()["profile"] is None
         assert ctx.request.post(key_api + "register/options", data={}, headers={"Origin": origin}).status == 403
+        # A click from the login screen triggers a private registration snapshot.
+        page.goto(origin + "/de/anmelden?currency=USD")
+        with page.expect_response(lambda r: "/api/page/de/registrieren" in r.url) as denied:
+            page.locator('main a[href^="/de/registrieren"]').click()
+        assert denied.value.status == 403
+        expect(page).to_have_url(origin + "/de/konto?next=register&currency=USD")
+        expect(verify).to_be_visible()
+        expect(page.locator("#notice")).not_to_contain_text("Verbindung unterbrochen")
         finish(verify, "verify")
+        expect(page).to_have_url(origin + "/de/registrieren?currency=USD")
+        expect(page.locator('[data-form="register"]')).to_be_visible()
+        page.goto(origin + "/en/account")
         assert state()["hostedKeys"]["verified"]
         assert ctx.request.get(admin_api).status == admin_status
         expect(enroll).to_be_enabled()
@@ -62,6 +73,31 @@ def account_flow(browser, origin, account):
         assert state()["hostedKeys"] == {"count": 2, "verified": True}
     finally:
         ctx.close()
+
+
+def guest_login_links(browser, origin):
+    locales = [
+        ("de", "anmelden", "Anmelden", "Passwort vergessen?", "de-de"),
+        ("en", "login", "Sign in", "Forgot your password?", "en"),
+        ("fr", "connexion", None, "Mot de passe oublié ?", "fr-fr"),
+        ("it", "accesso", None, "Password dimenticata?", "it-it"),
+        ("es", "iniciar-sesion", None, "¿Has olvidado tu contraseña?", "es-es"),
+    ]
+    with browser.new_context(ignore_https_errors=True, viewport={"width": 360, "height": 800}) as ctx:
+        page = ctx.new_page()
+        for lang, slug, label, recovery, help_locale in locales:
+            page.goto(f"{origin}/{lang}")
+            entry = page.locator("header a.header-login")
+            expect(entry).to_be_visible()
+            if label:
+                expect(entry).to_have_text(label)
+            expect(entry).to_have_attribute("href", f"/{lang}/{slug}")
+            entry.click()
+            help_url = f"https://help.openai.com/{help_locale}/articles/4936828-resetting-or-changing-your-chatgpt-password"
+            link = page.get_by_role("link", name=recovery, exact=True)
+            expect(link).to_be_visible()
+            expect(link).to_have_attribute("href", help_url)
+            expect(page.locator('main a[href^="/signin-with-chatgpt"]')).to_have_attribute("target", "_top")
 
 
 def browser_contexts(browser, origin):
@@ -157,6 +193,7 @@ def run():
             guest = browser.new_context(ignore_https_errors=True)
             assert guest.request.post(origin + "/api/account/keys/register/options", data={},headers={"Origin":origin}).status == 401
             guest.close()
+            guest_login_links(browser, origin)
             browser_contexts(browser, origin)
             browser_errors(browser, origin)
             for account in ("customer", "owner"):

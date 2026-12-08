@@ -1,7 +1,7 @@
 import {updateShopHead} from "./shop/seo.js";
 import {installUI, startTour, toast} from "./riegelwerk.js";
 import {installInspector} from "./inspector.js";
-import {checkoutMode, commerceText, internalReturn, quoteRows, validQuote} from "./shop/commerce.js";
+import {checkoutMode, commerceText, internalReturn, passkeyReturnHint, quoteRows, validQuote} from "./shop/commerce.js";
 import {productInput} from "./shop/admin.js";
 import {installConsent, rememberLanguage} from "./shop/consent.js";
 import { view, designVars } from "./views.js";
@@ -239,8 +239,13 @@ let renderedPath = location.pathname + location.search, navEpoch = 0, refreshEpo
 async function pageSnapshot(url, signal) {
   const response = await fetch("/api/page" + url.pathname + url.search, {cache:"no-store", signal});
   if (!response.ok && ![401,403,404].includes(response.status)) throw Error("network");
+  const denied = response.status === 401 || response.status === 403;
+  const json = response.headers.get("Content-Type")?.includes("application/json");
+  // The document route owns sign-in and passkey redirects, including at a hosting gateway.
+  if (response.status === 401 || (!json && (denied || response.redirected))) return {status: response.status};
   const result = await response.json();
-  if (!result.state || result.status !== response.status) throw Error("network");
+  if (denied && !result?.state) return {status: response.status};
+  if (!result?.state || result.status !== response.status) throw Error("network");
   return result;
 }
 async function refresh() {
@@ -249,6 +254,10 @@ async function refresh() {
     if (pendingNavigation) return;
     const result = await pageSnapshot(new URL(location.href));
     if (epoch !== refreshEpoch || nav !== navEpoch) return;
+    if (!result.state) {
+      if (result.status !== 403 || ctx.status !== 403) location.replace(location.href);
+      return;
+    }
     ctx.state = result.state;
     ctx.status = result.status;
   } else ctx.state = await call("state");
@@ -306,6 +315,11 @@ async function navigate(path, push = true) {
       try {
         const result = await pageSnapshot(url, controller.signal);
         if (epoch !== navEpoch) return;
+        if (!result.state) {
+          if (push) location.assign(url.href);
+          else location.replace(url.href);
+          return;
+        }
         ctx.state = result.state;
         ctx.status = result.status;
         wire.watch(ctx.state.revision);
@@ -490,7 +504,13 @@ document.addEventListener("click", e => {
         const {hostedKey} = await import("./shop/hosted-keys.js");
         await hostedKey(b.dataset.act === "enrollHostedKey" ? "register" : "verify");
         await refresh();
-        if (ctx.state.hostedKeys?.verified && returnRoute() !== "account") await navigate(ui.L(returnRoute()));
+        if (ctx.state.hostedKeys?.verified) {
+          const next = passkeyReturnHint(ctx.query.next, routing.match, ctx.route.lang, ui.L);
+          if (next !== "account") {
+            const path = next.startsWith("/") ? next : ui.L(next);
+            await navigate(path + (ctx.query.currency === "USD" ? "?currency=USD" : ""));
+          }
+        }
         notify(ui.t("saved"));
       });
     case "confirmPasskey": return run(async () => {

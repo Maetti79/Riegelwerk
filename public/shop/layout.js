@@ -18,6 +18,7 @@ export function shopLayout({asset, r, s, d, query, lang, url, A, T, L, t, bag, m
     return '<span class="wordmark">' + mark + label + '</span>';
   }
   const showManagement = s.identity.admin && r.name !== "account";
+  const accountLinks = (s.identity.signed ? "" : T("login")) + T("account");
   const linksNav = () => T("catalog") + T("categories");
   function switchLang() {
     const currentQuery = new URLSearchParams(Object.entries(query).filter(([, value]) => value));
@@ -37,11 +38,14 @@ export function shopLayout({asset, r, s, d, query, lang, url, A, T, L, t, bag, m
   }
   function header() {
     if (r.header === "hidden") return "";
-    return '<header class="site-header" data-mode="' + (r.header === "compact" ? "sticky" : esc(["normal", "fixed", "sticky"].includes(r.header) ? r.header : d.header)) + '"><div class="wrap header-inner">' + A("home", wordmark(), "brand") + '<nav class="head-links" aria-label="' + t("pageNav") + '">' + (r.header === "compact" ? T("catalog") : linksNav()) + '</nav><div class="head-tools">' + switchLang() + themeButton(lang) + '<span class="tool-divider"></span>' + ico("search", "search", "search") + '<a class="icon-button account-link" href="' + url("account") + '" aria-label="' + t("account") + '">' + icon("user") + '</a><a class="bag" href="' + url("cart") + '" aria-label="' + t("cart") + ' (' + bag + ')">' + icon("bag") + '<span data-bind="cart.count">' + bag + '</span></a><span class="mobile-menu">' + ico("menu", "menu", "menu") + '</span></div></div></header>';
+    const account = s.identity.signed
+      ? '<a class="icon-button account-link" href="' + url("account") + '" aria-label="' + esc(t("account")) + '">' + icon("user") + '</a>'
+      : T("login", "btn header-login");
+    return '<header class="site-header" data-mode="' + (r.header === "compact" ? "sticky" : esc(["normal", "fixed", "sticky"].includes(r.header) ? r.header : d.header)) + '"><div class="wrap header-inner">' + A("home", wordmark(), "brand") + '<nav class="head-links" aria-label="' + t("pageNav") + '">' + (r.header === "compact" ? T("catalog") : linksNav()) + '</nav><div class="head-tools">' + switchLang() + themeButton(lang) + '<span class="tool-divider"></span>' + ico("search", "search", "search") + account + '<a class="bag" href="' + url("cart") + '" aria-label="' + t("cart") + ' (' + bag + ')">' + icon("bag") + '<span data-bind="cart.count">' + bag + '</span></a><span class="mobile-menu">' + ico("menu", "menu", "menu") + '</span></div></div></header>';
   }
   function footer() {
     return '<footer class="footer" data-mode="' + esc(d.footer || "normal") + '"><div class="wrap footer-grid"><div>' + A("home", wordmark(), "brand") + '<p>' + t("footerLine") + '</p></div><div class="footer-links">' + T("catalog") + T("categories") + T("faq") + T("account") + T("contact") + T("developers") + '<button type="button" class="footer-tour" data-shop-tour>' + esc(t("shopTour")) + '</button></div><div class="footer-links">'  + T("imprint") + T("terms") + T("privacy") + '<a data-cookie-link href="' + url("cookies") + '">' + esc(t("cookies")) + '</a>' + (showManagement ? T("admin") : "") + '</div></div></footer>';
   }
-  const menu = () => '<nav class="drawer-menu">' + linksNav() + T("search") + T("account") + T("cart") + (showManagement ? T("admin") + T("editor") : "") + switchLang() + '</nav>';
+  const menu = () => '<nav class="drawer-menu">' + linksNav() + T("search") + accountLinks + T("cart") + (showManagement ? T("admin") + T("editor") : "") + switchLang() + '</nav>';
   return {wordmark, header, footer, menu};
 }

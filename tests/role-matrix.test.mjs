@@ -352,6 +352,14 @@ test("Worker private operations require verification after account passkey enrol
     const page = await context.request(role, "/api/page/en/account");
     const {state} = await page.json();
     assert.deepEqual(state.hostedKeys, {count:1, verified:false});
+    for (const [path, next] of [["/de/registrieren", "register"], ["/de/bestellung/test-order", "/de/bestellung/test-order"]]) {
+      const locked = await context.request(role, "/api/page" + path);
+      assert.equal(locked.status, 403);
+      assert.deepEqual(await locked.json(), {error:"passkeyPending"});
+      const document = await context.request(role, path + "?currency=USD");
+      assert.equal(document.status, 303);
+      assert.equal(document.headers.get("location"), "/de/konto?" + new URLSearchParams({next,currency:"USD"}));
+    }
     assert.equal(state.profile, null);
     assert.deepEqual(state.orders, []);
     const register = await context.request(role, "/api/account/keys/register/options", {});
