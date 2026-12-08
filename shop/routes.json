@@ -168,6 +168,20 @@
     }
   },
   {
+    "name": "reset",
+    "paths": {
+      "de": "passwort-zuruecksetzen",
+      "en": "reset-password",
+      "fr": "mot-de-passe",
+      "it": "reimposta-password",
+      "es": "restablecer-contrasena"
+    },
+    "header": "compact",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
     "name": "admin",
     "paths": {
       "de": "verwaltung",

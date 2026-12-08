@@ -87,9 +87,10 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
     }),
     f = files(env.BUCKET);
   const [role,keys]=await Promise.all([accountRole(env,identity),keyState(env.DB,identity)]);
-  const unlocked=!keys.count || keys.verified;
+  const unlocked = keys.verified || (!keys.count && !(identity.shopSession && role));
+  const pendingShopKey = Boolean(identity.shopSession && !unlocked);
   const admin=role && unlocked;
-  const owner = identity.id ? "u:" + identity.id : "g:" + identity.guest;
+  const owner = identity.id && !pendingShopKey ? "u:" + identity.id : "g:" + identity.guest;
   const S = db.stmt;
   const catalogVersion = await db.read("settings", "initialized");
   if (!catalogVersion) {
@@ -114,7 +115,7 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
     await db.batch([...upgrades, ["UPDATE settings SET data='2' WHERE id='initialized' AND data='true'"]]);
   }
   // Adopt anonymous shopping data exactly once when hosted sign-in returns.
-  if (identity.id && identity.guest) {
+  if (identity.id && identity.guest && !pendingShopKey) {
     const guest = "g:" + identity.guest;
     if (await S("SELECT id FROM carts WHERE id=? UNION ALL SELECT id FROM orders WHERE customer=? LIMIT 1", guest, guest).first()) {
       await db.batch([["INSERT INTO carts(id,data,version) SELECT ?,data,1 FROM carts WHERE id=? AND touched>unixepoch()-2592000 ON CONFLICT(id) DO UPDATE SET data=(SELECT json_group_object(id,qty) FROM (SELECT key AS id,min(99,sum(value)) AS qty FROM (SELECT key,value FROM json_each(carts.data) UNION ALL SELECT key,value FROM json_each(excluded.data)) GROUP BY key)),version=carts.version+1", owner, guest], ["UPDATE orders SET customer=? WHERE customer=?", owner, guest], ["DELETE FROM carts WHERE id=?", guest]]);
@@ -183,7 +184,7 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
       if (!identity.id) fail("login", 401);
       return db.save("profiles", owner, {
         name: input.name.trim(),
-        email: identity.email
+        ...(identity.shopSession ? {} : {email:identity.email})
       });
     },
     async cart(input) {
@@ -195,7 +196,7 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
         [input.id]: input.qty
       } : {};
       const args = [owner, JSON.stringify(first), path, ...(input.qty ? [input.qty] : [])];
-      if (!identity.id) {
+      if (!identity.id || pendingShopKey) {
         const source = await guestSource(db, identity.source);
         // Reap the caller's expired row before applying any update. Admission
         // and mutation share a transaction, including duplicate concurrent calls.
@@ -323,7 +324,7 @@ export async function makeShop(env, identity, program, seed, baseDesign, queue) 
   });
   const store = await vm.object("Store", []);
   return {
-    admin, role, keys,
+    admin, role, keys, unlocked,
     commands,
     page: async (route,query,messages) => {
       const result=await pageData(env.DB,{identity,admin,baseDesign,messages,route,query,privateAllowed:unlocked});

@@ -1,3 +1,4 @@
+import {handleShopAuth, readShopSession, resetMailReady, shopSessionActive} from "./shop-passwords.mjs";
 import {deviceProof, hostedKeyAction, keyOrigin} from "./hosted-passkeys.mjs";
 import {seoConfig, seoHead, seoRobots, seoSitemap} from "./seo.mjs";
 import {elementInspector, elementRpc} from "./elements.mjs";
@@ -76,6 +77,18 @@ async function actionBody(req) {
   } catch {}
   fail("form", 400);
 }
+const authPrefix = "/api/v1/actions/";
+const credentialActions = new Set(["account.register", "account.login", "account.logout", "account.recovery.rotate", "password.reset.request", "password.reset.complete"]);
+
+// A platform identity can authorize the owner's first device. The shop session identifies all shoppers.
+export async function resolveShopPrincipal(env, req, provider, shopAuth) {
+  if (!shopAuth) return provider;
+  const session = await readShopSession(env, req);
+  if (!session) return null;
+  const ownerProof = Boolean(provider?.id && provider.id === session.id && provider.email &&
+    provider.email.trim().toLowerCase() === session.email.toLowerCase());
+  return {...session, ownerProof};
+}
 function ident(req, principal) {
   const cookie = req.headers.get("cookie") || "";
   const current = /(?:^|; *)rgl_guest=([a-f0-9-]{36})(?:;|$)/.exec(cookie);
@@ -84,6 +97,7 @@ function ident(req, principal) {
     id: principal?.id || "",
     email: principal?.email || "",
     expires: principal?.expires || null,
+    ...(principal?.shopSession ? {shopSession:principal.shopSession, ownerProof:principal.ownerProof === true} : {}),
     guest: match?.[1] || crypto.randomUUID(),
     source: req.headers.get("CF-Connecting-IP") || "local",
     fresh: !current
@@ -99,6 +113,7 @@ function cookies(headers, who, lang, req) {
   if (lang && remember) headers.append("Set-Cookie", "rgl_lang=" + lang + "; Path=/; SameSite=Lax; Max-Age=15552000" + (new URL(req.url).protocol === "https:" ? "; Secure" : ""));
 }
 async function instance(env, who, queue = shopJobs(env)) {
+  if (who.shopSession && !(await shopSessionActive(env, who))) fail("login",401);
   return makeShop(env, who, compiled, catalogSeed, designDefault, queue);
 }
 function hub(env) {
@@ -241,7 +256,7 @@ export function attachLive(env, who, send, subscribe, close, onJobs, listeners =
 export function localLive(env, req, send, subscribe, close, principal = null) {
   checkOrigin(req);
   const who = ident(req, principal);
-  if(who.id)who.deviceProof=deviceProof(req);
+  if(who.id)who.deviceProof=deviceProof(req,who.shopSession);
   checkLiveCapacity(who, peers);
   return attachLive(env, who, send, subscribe, close);
 }
@@ -303,10 +318,19 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
       }
       return new Response(req.method === "HEAD" ? null : body,{headers:{"Content-Type":type+"; charset=utf-8","Cache-Control":"no-cache","X-Content-Type-Options":"nosniff"}});
     }
-    const who = ident(req, principal);
-    if(who.id)who.deviceProof=await deviceProof(req);
+    const shopAuth = siteSeo?.shopAuth === true || env.RGL_SHOP_AUTH === "password";
+    const who = ident(req, await resolveShopPrincipal(env, req, principal, shopAuth));
+    if (who.id) who.deviceProof = await deviceProof(req,who.shopSession);
     const passkeyOrigin=keyOrigin(siteSeo?.origin || env.RGL_PUBLIC_ORIGIN || env.WA_PUBLIC_ORIGIN || env.RGL_SEO_ORIGIN);
     const trustedKeys=passkeyOrigin===url.origin ? passkeyOrigin : "";
+    if (shopAuth && path.startsWith(authPrefix) && credentialActions.has(path.slice(authPrefix.length))) {
+      if (req.method !== "POST") return json({error:"method"},405);
+      const sender = req.headers.get("Origin");
+      if (!trustedKeys || (sender && sender !== trustedKeys) || req.headers.get("Sec-Fetch-Site") === "cross-site")
+        fail("origin",403);
+      if (req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") fail("form",415);
+      return await handleShopAuth(env,req,path.slice(authPrefix.length),await actionBody(req),{origin:trustedKeys,platformPrincipal:principal,guest:who.guest,waitUntil:ctx?.waitUntil?.bind(ctx)});
+    }
     if(path.startsWith("/api/account/keys/")) {
       if(req.method!=="POST")return json({error:"method"},405);
       const parts=path.split("/");
@@ -432,7 +456,7 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
     }
     const shop = await instance(env,who);
     const query = Object.fromEntries(url.searchParams);
-    if (shop.keys.count && !shop.keys.verified && ["receipt","checkout","addresses","register",...(shop.role?["admin","editor","merchant"]:[])].includes(route.name)) {
+    if (!shop.unlocked && ["receipt","checkout","addresses","register",...(shop.role?["admin","editor","merchant"]:[])].includes(route.name)) {
       if(snapshot)return json({error:"passkeyPending"},403);
       const next = route.name === "receipt" ? routes.link(route.name,route.lang,route.params) : route.name;
       const params = new URLSearchParams({next});
@@ -440,10 +464,21 @@ export async function serveRequest(req, env, ctx, principal, siteSeo) {
       return new Response(null,{status:303,headers:{Location:routes.link("account",route.lang)+"?"+params,"Cache-Control":"private, no-store"}});
     }
     const page = await shop.page(route,query,shopMessages);
-    if (siteSeo?.chatgptAuth === true) page.state.chatgptAuth = true;
+    if (shopAuth) {
+      page.state.shopAuth = true;
+      page.state.resetMail = resetMailReady(env);
+    } else if (siteSeo?.chatgptAuth === true) page.state.chatgptAuth = true;
     if(route.name==="account" && passkeyOrigin){
       page.state.passkeyOrigin=passkeyOrigin;
-      if(who.id && trustedKeys)page.state.hostedKeys=shop.keys;
+      if (who.id && trustedKeys) {
+        page.state.hostedKeys = {...shop.keys};
+        if (shopAuth) page.state.recoveryAllowed = shop.unlocked;
+        if (shopAuth && shop.role && !shop.keys.count) {
+          page.state.hostedKeys.ownerSetup = !who.ownerProof;
+          if (!who.ownerProof && siteSeo?.ownerSignIn === true)
+            page.state.hostedKeys.setupURL = "/signin-with-chatgpt?return_to=" + encodeURIComponent(routes.link("account",route.lang));
+        }
+      }
     }
     const state = page.state;
     let status = page.status;

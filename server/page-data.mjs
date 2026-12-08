@@ -122,7 +122,7 @@ function orderRows(plan, route, signed) {
 // the same database snapshot during concurrent checkouts or product edits.
 export async function pageData(binding, {identity,admin,baseDesign,messages,route,query={},privateAllowed=true}) {
   const signed = Boolean(identity.id), lang = languages.includes(route.lang) ? route.lang : "de";
-  const owner = signed ? "u:" + identity.id : "g:" + identity.guest;
+  const owner = signed && (privateAllowed || !identity.shopSession) ? "u:" + identity.id : "g:" + identity.guest;
   const contact = signed && privateAllowed && contactPages.has(route.name);
   const plan = {
     ctes:["visitor AS (SELECT ? AS owner)",
