@@ -84,6 +84,7 @@ public:
                       const std::string *upload);
   // Transactional mail, account recovery and the order workflow (workflow.cpp).
   void initWorkflow();
+  std::string shopName(sqlite3 *) const;
   // Sends the next due message of the outbox. False when nothing was due.
   bool deliverMail();
   Json accountMailAction(const CustomerSession &, const std::string &, const Json &, const std::string &peer);

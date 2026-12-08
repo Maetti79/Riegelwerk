@@ -8,7 +8,7 @@ namespace commerce {
 void initialize(Connection &, const Json &defaults);
 Json settings(sqlite3 *, const stripe::Configuration &);
 Json saveSettings(sqlite3 *, const Json &, const stripe::Configuration &);
-Json storefrontSettings(sqlite3 *, const stripe::Configuration &, const std::string &page, const std::string &lang);
+Json storefrontSettings(sqlite3 *, const stripe::Configuration &, const std::string &page, const std::string &lang,const std::string &param={});
 Json runtime(const App &, const stripe::Configuration &);
 Json address(const Json &);
 std::string currency(const Json &);

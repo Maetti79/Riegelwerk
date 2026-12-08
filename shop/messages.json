@@ -3183,5 +3183,145 @@
     "fr": "Coordonnées, mise en page, modèles d’e-mail et de facture",
     "it": "Dati, layout, modelli e-mail e fattura",
     "es": "Datos, diseño, plantillas de correo y factura"
+  },
+  "page": {
+    "de": "Seite",
+    "en": "Page",
+    "fr": "Page",
+    "it": "Pagina",
+    "es": "Página"
+  },
+  "shopIdentity": {
+    "de": "Shop",
+    "en": "Shop",
+    "fr": "Boutique",
+    "it": "Negozio",
+    "es": "Tienda"
+  },
+  "shopTitle": {
+    "de": "Titel (Shopname)",
+    "en": "Title (shop name)",
+    "fr": "Titre (nom de la boutique)",
+    "it": "Titolo (nome del negozio)",
+    "es": "Título (nombre de la tienda)"
+  },
+  "shopTitleHelp": {
+    "de": "Erscheint in der Kopfzeile, im Browser-Tab, in Suchmaschinen und als Absender der E-Mails.",
+    "en": "Shown in the header, the browser tab, search engines and as the email sender.",
+    "fr": "Affiché dans l’en-tête, l’onglet du navigateur, les moteurs de recherche et comme expéditeur des e-mails.",
+    "it": "Compare nell’intestazione, nella scheda del browser, nei motori di ricerca e come mittente delle e-mail.",
+    "es": "Aparece en la cabecera, la pestaña del navegador, los buscadores y como remitente de los correos."
+  },
+  "shopSubtitle": {
+    "de": "Untertitel",
+    "en": "Subtitle",
+    "fr": "Sous-titre",
+    "it": "Sottotitolo",
+    "es": "Subtítulo"
+  },
+  "shopSubtitleHelp": {
+    "de": "Ein Satz pro Sprache. Erscheint in der Fußzeile und im Titel der Startseite.",
+    "en": "One sentence per language. Shown in the footer and the home page title.",
+    "fr": "Une phrase par langue. Affichée dans le pied de page et le titre de l’accueil.",
+    "it": "Una frase per lingua. Compare nel piè di pagina e nel titolo della home.",
+    "es": "Una frase por idioma. Aparece en el pie de página y en el título de la portada."
+  },
+  "pages": {
+    "de": "Seiten",
+    "en": "Pages",
+    "fr": "Pages",
+    "it": "Pagine",
+    "es": "Páginas"
+  },
+  "pagesHelp": {
+    "de": "Eigene Seiten wie „Über uns“ oder „Versand & Rückgabe“. Impressum, AGB und Datenschutz pflegst du unter Rechtstexte.",
+    "en": "Your own pages such as “About us” or “Shipping & returns”. Imprint, terms and privacy live under Legal pages.",
+    "fr": "Vos pages comme « À propos » ou « Livraison et retours ». Mentions légales, CGV et confidentialité se trouvent sous Pages juridiques.",
+    "it": "Pagine come “Chi siamo” o “Spedizioni e resi”. Note legali, condizioni e privacy sono in Pagine legali.",
+    "es": "Tus páginas como «Sobre nosotros» o «Envíos y devoluciones». Aviso legal, condiciones y privacidad están en Páginas legales."
+  },
+  "pageId": {
+    "de": "URL-Kennung",
+    "en": "URL identifier",
+    "fr": "Identifiant d’URL",
+    "it": "Identificatore URL",
+    "es": "Identificador de URL"
+  },
+  "pageTitle": {
+    "de": "Titel",
+    "en": "Title",
+    "fr": "Titre",
+    "it": "Titolo",
+    "es": "Título"
+  },
+  "pageBody": {
+    "de": "Text (Leerzeile = neuer Absatz)",
+    "en": "Text (blank line = new paragraph)",
+    "fr": "Texte (ligne vide = nouveau paragraphe)",
+    "it": "Testo (riga vuota = nuovo paragrafo)",
+    "es": "Texto (línea en blanco = nuevo párrafo)"
+  },
+  "pagePublished": {
+    "de": "Veröffentlicht",
+    "en": "Published",
+    "fr": "Publiée",
+    "it": "Pubblicata",
+    "es": "Publicada"
+  },
+  "pageFooter": {
+    "de": "In der Fußzeile verlinken",
+    "en": "Link in the footer",
+    "fr": "Lien dans le pied de page",
+    "it": "Link nel piè di pagina",
+    "es": "Enlace en el pie de página"
+  },
+  "addPage": {
+    "de": "Seite hinzufügen",
+    "en": "Add page",
+    "fr": "Ajouter une page",
+    "it": "Aggiungi pagina",
+    "es": "Añadir página"
+  },
+  "removePage": {
+    "de": "Seite entfernen",
+    "en": "Remove page",
+    "fr": "Supprimer la page",
+    "it": "Rimuovi pagina",
+    "es": "Quitar página"
+  },
+  "pageOpen": {
+    "de": "Ansehen",
+    "en": "View",
+    "fr": "Voir",
+    "it": "Vedi",
+    "es": "Ver"
+  },
+  "categoryDescription": {
+    "de": "Beschreibung (optional)",
+    "en": "Description (optional)",
+    "fr": "Description (facultative)",
+    "it": "Descrizione (facoltativa)",
+    "es": "Descripción (opcional)"
+  },
+  "moveUp": {
+    "de": "Nach oben",
+    "en": "Move up",
+    "fr": "Monter",
+    "it": "Sposta su",
+    "es": "Subir"
+  },
+  "moveDown": {
+    "de": "Nach unten",
+    "en": "Move down",
+    "fr": "Descendre",
+    "it": "Sposta giù",
+    "es": "Bajar"
+  },
+  "productCount": {
+    "de": "{n} Produkte",
+    "en": "{n} products",
+    "fr": "{n} produits",
+    "it": "{n} prodotti",
+    "es": "{n} productos"
   }
 }

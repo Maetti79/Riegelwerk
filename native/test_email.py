@@ -164,7 +164,7 @@ class Email(unittest.TestCase):
         self.assertEqual(self.ok(guest, "password.reset.request", {"email": "nobody@example.test"}), {"sent": True})
         self.assertEqual(self.ok(guest, "password.reset.request", {"email": "GRACE@example.test", "lang": "en"}), {"sent": True})
         reset = self.next_mail()
-        self.assertEqual(decoded(reset["Subject"]), "Set a new password for Demo GmbH")
+        self.assertEqual(decoded(reset["Subject"]), "Set a new password for Riegelwerk")
         token = re.search(r"/en/reset-password#([a-f0-9]{64})", text(reset)).group(1)
         self.assertIn("60 minutes", text(reset))
         self.assertEqual(self.call(guest, "password.reset.complete", {"token": token, "password": "short"}),
@@ -274,7 +274,7 @@ class Email(unittest.TestCase):
                                                       "message": "Ist die Arc dimmbar?", "lang": "de"})
         note = self.next_mail()
         self.assertIn("inbox@example.test", note["To"])
-        self.assertIn("Atelier Nord", decoded(note["From"]))
+        self.assertIn("Riegelwerk", decoded(note["From"]))  # the shop name, not the legal company name
         self.assertIn("Ist die Arc dimmbar?", text(note))
 
 

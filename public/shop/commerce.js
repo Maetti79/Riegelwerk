@@ -157,6 +157,14 @@ export function recoveryPage({r,t}) {
       '<button class="btn primary">' + esc(t("resetSend")) + '</button></form>';
   return head + form + '</div></section>';
 }
+// A static page from the back office: title and paragraphs per language.
+export function customPage({s,lang}) {
+  const page = s.commerce?.page;
+  const pick = value => value?.[lang] || value?.en || value?.de || Object.values(value || {})[0] || "";
+  const paragraphs = String(pick(page?.body)).trim().split(/\n\s*\n/).filter(Boolean)
+    .map(p => '<p>' + esc(p).replace(/\r?\n/g,"<br>") + '</p>').join("");
+  return '<section class="wrap page narrow"><article class="legal">' + '<h1>' + esc(pick(page?.title)) + '</h1>' + paragraphs + '</article></section>';
+}
 export function legalPage({r,s,lang,t}) {
   const title = '<h1>' + esc(t(r.name)) + '</h1>';
   const commerce=s.commerce || {}, policy=commerce.legal?.[r.name];

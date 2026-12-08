@@ -146,3 +146,14 @@ Each admin action declares its scope in `shop/operations.json`, and the action l
 | `apikey.revoke` | Admin (session, confirmed) | `id` | `true` |
 
 Errors: `scope` (the key lacks the scope), `stepUp` (confirm the password first), `keyLimit` (20 active keys).
+
+
+## Shop title, categories and pages
+
+**Shop** holds the shop's title and subtitle. The title (shop name) appears in the header, the browser tab, search results and as the sender name of emails; it is the same value as the brand in the layout editor. The subtitle is one sentence per language; it appears in the footer and, when set, as the home page title ("Subtitle · Title"). Invoices and the imprint keep the legal company name from the merchant details.
+
+**Categories** have a URL identifier and a name in each language, plus an optional description per language (up to 600 characters). The description introduces the category page and becomes its search description. Arrange categories with *Move up* and *Move down*; the storefront uses this order. Each category shows how many products use it, and a category in use cannot be removed.
+
+**Pages** are your own static pages, such as "About us" or "Shipping and returns", next to the legal pages (imprint, terms, privacy, cookies). Each page has a URL identifier (`/en/page/about`, `/de/seite/about`), a title and a text per language (a blank line starts a new paragraph, up to 20,000 bytes), and can be a draft, published, and linked in the footer. Drafts and unknown pages answer 404. A page written in one language only is shown in that language everywhere. Published pages are in the sitemap; visitors receive the titles for links and the text only of the page they open. At most 30 pages.
+
+`merchant.save` accepts `descriptions` on each category and a `pages` array (`id`, `title`, `body`, `published`, `footer`). Errors: `field.description`, `field.pages`.

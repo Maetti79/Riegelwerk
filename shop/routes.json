@@ -252,6 +252,20 @@
     }
   },
   {
+    "name": "page",
+    "paths": {
+      "de": "seite/:id",
+      "en": "page/:id",
+      "fr": "page/:id",
+      "it": "pagina/:id",
+      "es": "pagina/:id"
+    },
+    "header": "inherit",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
     "name": "imprint",
     "paths": {
       "de": "impressum",

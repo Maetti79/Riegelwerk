@@ -61,6 +61,16 @@ std::string tr(const Json &messages, const std::string &key, const std::string &
 std::string price(int64_t cents) {
   return std::to_string(cents / 100) + (cents % 100 < 10 ? ".0" : ".") + std::to_string(cents % 100);
 }
+// The first 160 characters of a text on one line, cut at a word.
+std::string summary(const std::string &text) {
+  std::string flat;
+  for (char c : text) flat += (c == '\n' || c == '\r' || c == '\t') ? ' ' : c;
+  if (flat.size() <= 160) return flat;
+  auto cut = flat.rfind(' ', 157);
+  if (cut == std::string::npos || cut < 80) cut = 157;
+  while (cut > 0 && (static_cast<unsigned char>(flat[cut]) & 0xC0) == 0x80) --cut;
+  return flat.substr(0, cut) + "…";
+}
 std::string categoryLabel(const Json &categories, const Json &messages, const std::string &id, const std::string &lang) {
   const auto entry = shopLocale::category(categories,id);
   return entry ? shopLocale::text(entry->at("labels"),lang,id) : tr(messages,id,lang);
@@ -135,7 +145,9 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
     for (const auto &p : state.at("products"))
       if (p.at("id") == id && p.value("active", false)) { product = &p; break; }
   }
-  if (status == 404 || status == 410 || (name == "product" && !product) || (name == "category" && !shopLocale::category(categories,id)))
+  const Json *custom = name == "page" && merchant.contains("page") ? &merchant.at("page") : nullptr;
+  if (status == 404 || status == 410 || (name == "product" && !product) || (name == "category" && !shopLocale::category(categories,id)) ||
+      (name == "page" && !custom))
     name = "missing";
   const auto &query = page.contains("query") ? page.at("query") : Json::object();
   const auto key = query.value("q", "");
@@ -148,7 +160,7 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
     pageNo = std::max(1, state.at("listing").value("page", 1));
   const auto sort = query.value("sort", "");
   const bool alternateOrder = pageNo > 1 && (sort == "low" || sort == "high" || sort == "nameSort");
-  bool eligible = status >= 200 && status < 300 && !search && !alternateOrder && (name == "product" || name == "category" ||
+  bool eligible = status >= 200 && status < 300 && !search && !alternateOrder && (name == "product" || name == "category" || name == "page" ||
       std::find(sections.begin(), sections.end(), name) != sections.end());
   auto link = [&](std::string_view n, const std::string &l, const std::string &item = "") {
     if (cfg.origin.empty()) return std::string{};
@@ -157,7 +169,12 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
   };
   auto caption = name == "product"
     ? product->at("name").get<std::string>() + " – " + shopLocale::text(product->at("kind"),lang)
-    : name == "category" ? categoryLabel(categories,messages,id,lang) : t(name == "home" ? "heroSmall" : name);
+    : name == "category" ? categoryLabel(categories,messages,id,lang)
+    : name == "page" ? shopLocale::anyText(custom->at("title"),lang)
+    : name == "home" && merchant.contains("content") && merchant.at("content").contains("footerLine") &&
+      !shopLocale::text(merchant.at("content").at("footerLine"),lang).empty()
+        ? shopLocale::text(merchant.at("content").at("footerLine"),lang)  // the merchant's subtitle
+        : t(name == "home" ? "heroSmall" : name);
   if (pageNo > 1) {
     auto number = t("seoPage");
     if (auto p = number.find("{page}"); p != number.npos) number.replace(p,6,std::to_string(pageNo));
@@ -175,9 +192,13 @@ std::string head(const Json &page, const Json &routes, const Json &messages,
   if (!eligible) return out;
   static const std::map<std::string, std::string> descriptions = {{"home","heroText"}, {"catalog","seoCatalog"},
     {"categories","seoCategories"}, {"category","seoCategory"}, {"faq","seoFaq"}, {"developers","developerIntro"}};
-  auto description = name == "product" ? shopLocale::text(product->at("description"),lang) : t(descriptions.at(name));
+  auto description = name == "product" ? shopLocale::text(product->at("description"),lang)
+                   : name == "page" ? summary(shopLocale::anyText(custom->at("body"),lang)) : t(descriptions.at(name));
   if (name == "category") {
-    if (auto p = description.find("{category}"); p != description.npos) description.replace(p, 10, categoryLabel(categories,messages,id,lang));
+    const auto *cat = shopLocale::category(categories,id);
+    if (cat && cat->contains("descriptions") && !shopLocale::text(cat->at("descriptions"),lang).empty())
+      description = summary(shopLocale::text(cat->at("descriptions"),lang));
+    else if (auto p = description.find("{category}"); p != description.npos) description.replace(p, 10, categoryLabel(categories,messages,id,lang));
   }
   meta("description", description);
   const bool collectionPage = name=="catalog" || name=="category" || name=="categories";
@@ -311,12 +332,14 @@ std::string robots(const Config &cfg) {
   return rules;
 }
 
-std::string sitemap(const Json &routes, const Json &products, const Json &categories, const Config &cfg, size_t part) {
+std::string sitemap(const Json &routes, const Json &products, const Json &categories, const Config &cfg, size_t part,
+                    const Json &staticPages) {
   if (!cfg.index) return "";
   using Path = std::pair<std::string,std::string>;
   std::vector<Path> paths;
   for (auto section : sections) paths.emplace_back(section, "");
   for (const auto &category : categories) paths.emplace_back("category",category.at("id").get<std::string>());
+  for (const auto &page : staticPages) paths.emplace_back("page",page.get<std::string>());
   std::set<std::string> ids;
   for (const auto &p : products) {
     auto id = p.value("id", "");

@@ -142,3 +142,14 @@ Jede Admin-Aktion nennt ihren Bereich in `shop/operations.json`, und die Aktions
 | `apikey.revoke` | Admin (Sitzung, bestätigt) | `id` | `true` |
 
 Fehler: `scope` (dem Schlüssel fehlt der Bereich), `stepUp` (erst Passwort bestätigen), `keyLimit` (20 aktive Schlüssel).
+
+
+## Shop-Titel, Kategorien und Seiten
+
+**Shop** enthält Titel und Untertitel des Shops. Der Titel (Shopname) erscheint in der Kopfzeile, im Browser-Tab, in Suchergebnissen und als Absendername der E-Mails; er ist derselbe Wert wie die Marke im Layout-Editor. Der Untertitel ist ein Satz pro Sprache; er steht in der Fußzeile und, wenn gesetzt, im Titel der Startseite („Untertitel · Titel“). Rechnungen und Impressum behalten den Firmennamen aus den Händlerangaben.
+
+**Kategorien** haben eine URL-Kennung und einen Namen pro Sprache, dazu optional eine Beschreibung pro Sprache (bis 600 Zeichen). Die Beschreibung leitet die Kategorieseite ein und wird zu ihrer Suchbeschreibung. Mit *Nach oben* und *Nach unten* legst du die Reihenfolge fest, die der Shop verwendet. Jede Kategorie zeigt, wie viele Produkte sie nutzen; eine genutzte Kategorie lässt sich nicht entfernen.
+
+**Seiten** sind eigene statische Seiten wie „Über uns“ oder „Versand & Rückgabe“, neben den Rechtstexten (Impressum, AGB, Datenschutz, Cookies). Jede Seite hat eine URL-Kennung (`/de/seite/ueber-uns`, `/en/page/ueber-uns`), Titel und Text pro Sprache (eine Leerzeile beginnt einen neuen Absatz, bis 20.000 Bytes) und kann Entwurf, veröffentlicht und in der Fußzeile verlinkt sein. Entwürfe und unbekannte Seiten antworten mit 404. Eine nur in einer Sprache geschriebene Seite erscheint überall in dieser Sprache. Veröffentlichte Seiten stehen in der Sitemap; Besucher erhalten die Titel für Links und den Text nur der Seite, die sie öffnen. Höchstens 30 Seiten.
+
+`merchant.save` akzeptiert `descriptions` an jeder Kategorie und ein Feld `pages` (`id`, `title`, `body`, `published`, `footer`). Fehler: `field.description`, `field.pages`.
