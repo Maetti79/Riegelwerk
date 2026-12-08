@@ -16,17 +16,18 @@ namespace {
 constexpr int maxAmount = 99999999;
 const std::string checkoutPath = "/v1/checkout/sessions";
 
-std::string apiUrl() {
+std::string base() {
 #ifdef RGL_STRIPE_FIXTURE
   // Only the offline test binary points at the local Stripe fixture.
   const char *port = getenv("RGL_STRIPE_FIXTURE_PORT");
   if (!port || !std::regex_match(port, std::regex("[0-9]{1,5}")))
     throw std::runtime_error("Missing local Stripe fixture");
-  return "http://127.0.0.1:" + std::string(port) + checkoutPath;
+  return "http://127.0.0.1:" + std::string(port);
 #else
-  return "https://api.stripe.com" + checkoutPath;
+  return "https://api.stripe.com";
 #endif
 }
+std::string apiUrl() { return base() + checkoutPath; }
 bool sessionId(const std::string &id) {
   static const std::regex pattern("cs_[A-Za-z0-9_]{5,240}");
   return std::regex_match(id, pattern);
@@ -180,6 +181,11 @@ void initialize(Connection &c) {
          "DEFAULT 'pending',"
          "attempt TEXT UNIQUE,session TEXT UNIQUE,expires INTEGER,return_url "
          "TEXT);");
+  // The payment intent identifies a settled payment for refunds.
+  Query columns(c.db, "SELECT 1 FROM pragma_table_info('stripe_payments') WHERE name='intent'");
+  const bool present = columns.row();
+  columns.release();
+  if (!present) c.exec("ALTER TABLE stripe_payments ADD COLUMN intent TEXT;");
 }
 void record(sqlite3 *db, const Configuration &config, const std::string &id,
             const Json &total, bool voucherPaid, const std::string &iso) {
@@ -290,7 +296,8 @@ Json checkout(Connection &c, const Configuration &config, const Vault &vault,
   return value;
 }
 void webhook(Connection &c, const Configuration &config, const Vault &vault,
-             const std::string &raw, const std::string &signature) {
+             const std::string &raw, const std::string &signature,
+             const std::function<void(sqlite3 *, const std::string &)> &paidHook) {
   if (!config.enabled)
     throw RequestError(404, "missing");
   if (raw.size() > 256 * 1024)
@@ -339,8 +346,10 @@ void webhook(Connection &c, const Configuration &config, const Vault &vault,
                     field(s, "payment_status") == "paid";
   if (!expired && !paid)
     return;
-  Query(c.db, "UPDATE stripe_payments SET state=?,session=? WHERE purchase=?",
-        {paid ? "paid" : "expired", session, id})
+  const auto intent = field(s, "payment_intent");
+  Query(c.db, "UPDATE stripe_payments SET state=?,session=?,intent=coalesce(nullif(?,''),intent) WHERE purchase=?",
+        {paid ? "paid" : "expired", session,
+         std::regex_match(intent, std::regex("pi_[A-Za-z0-9_]{5,240}")) ? intent : std::string(), id})
       .row();
   if (expired) commerce::release(c.db,id);
   if (paid) {
@@ -351,8 +360,41 @@ void webhook(Connection &c, const Configuration &config, const Vault &vault,
         "INSERT INTO shop_events(owner,name,detail) VALUES(?,'payment.paid',?)",
         {owner, Json{{"id", id}}.dump()})
         .row();
+    if (paidHook) paidHook(c.db, id);
   }
   tx.commit();
+}
+bool expire(const Configuration &config, const std::string &session) {
+  if (!config.enabled || !sessionId(session)) return true;
+  try {
+    const auto result = stripeSessionRequest(apiUrl() + "/" + session + "/expire", config.secret, "", "",
+                                             "rgl-expire-" + session);
+    return field(result, "status") == "expired";
+  } catch (const RequestError &) {
+    // Stripe refuses to expire a session that is already complete or expired.
+    const auto current = stripeSessionRequest(apiUrl(), config.secret, session, "", "");
+    return field(current, "status") == "expired";
+  }
+}
+std::string refund(const Configuration &config, const std::string &session, std::string &intent,
+                   const std::string &refundId, const std::string &order, int64_t amount) {
+  if (!config.enabled) throw RequestError(409, "paymentUnavailable");
+  static const std::regex pattern("pi_[A-Za-z0-9_]{5,240}");
+  if (!std::regex_match(intent, pattern)) {
+    if (!sessionId(session)) throw RequestError(409, "paymentUnavailable");
+    intent = field(stripeSessionRequest(apiUrl(), config.secret, session, "", ""), "payment_intent");
+    if (!std::regex_match(intent, pattern)) throw RequestError(502, "paymentUnavailable");
+  }
+  const std::pair<std::string, std::string> fields[] = {
+      {"payment_intent", intent}, {"amount", std::to_string(amount)},
+      {"metadata[rgl_refund]", refundId}, {"metadata[rgl_order]", order}};
+  std::string form;
+  for (const auto &[name, value] : fields) form += (form.empty() ? "" : "&") + encode(name) + "=" + encode(value);
+  // The refund id is the idempotency key: a retry after a timeout never pays twice.
+  const auto result = stripeSessionRequest(base() + "/v1/refunds", config.secret, "", form, "rgl-refund-" + refundId);
+  if (field(result, "object") != "refund" || !result.contains("amount") || result.at("amount") != amount)
+    throw RequestError(502, "paymentUnavailable");
+  return field(result, "status");
 }
 } // namespace rgl::stripe
 
@@ -360,6 +402,7 @@ namespace rgl {
 void Storefront::stripeWebhook(const std::string &body,
                                const std::string &signature) {
   Connection c(app.databaseFile);
-  stripe::webhook(c, payments, *app.vault, body, signature);
+  stripe::webhook(c, payments, *app.vault, body, signature,
+                  [this](sqlite3 *db, const std::string &id) { queueOrderMail(db, id, "order.confirmation"); });
 }
 } // namespace rgl

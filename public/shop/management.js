@@ -74,6 +74,22 @@ export function management({ctx, call, modal, dialog, t, notify, failure, run}) 
       kind==="order"?renderAdminOrder(value,lang,t):renderAdminCustomer(value,lang,t),true);
   }
   document.addEventListener("submit", e => {
+    const actionForm=e.target.closest("form[data-order-action]");
+    if (actionForm) {
+      e.preventDefault();
+      const f=actionForm.elements, id=actionForm.dataset.id, name=actionForm.dataset.orderAction;
+      const input={id};
+      for (const key of ["reason","carrier","tracking"]) if (f[key]?.value.trim()) input[key]=f[key].value.trim();
+      for (const key of ["notify","restock","refund"]) if (f[key]) input[key]=f[key].checked;
+      if (f.amount) input.amount=Math.round(Number(f.amount.value)*100);
+      void run(async()=>{
+        const result=await call(name,input);
+        await show("order",id);
+        await Promise.all([load("orders"),load("customers")]);
+        notify(result?.refundError ? t("stripeUnavailable") : t("saved"), Boolean(result?.refundError));
+      });
+      return;
+    }
     const form=e.target.closest("[data-admin-form]");
     if (!form) return;
     e.preventDefault();

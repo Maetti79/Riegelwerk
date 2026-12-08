@@ -168,6 +168,34 @@
     }
   },
   {
+    "name": "reset",
+    "paths": {
+      "de": "passwort-zuruecksetzen",
+      "en": "reset-password",
+      "fr": "mot-de-passe",
+      "it": "reimposta-password",
+      "es": "restablecer-contrasena"
+    },
+    "header": "compact",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
+    "name": "verify",
+    "paths": {
+      "de": "e-mail-bestaetigen",
+      "en": "verify-email",
+      "fr": "verifier-email",
+      "it": "verifica-email",
+      "es": "verificar-correo"
+    },
+    "header": "compact",
+    "headers": {
+      "Cache-Control": "private, no-store"
+    }
+  },
+  {
     "name": "admin",
     "paths": {
       "de": "verwaltung",

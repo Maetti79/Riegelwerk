@@ -6,6 +6,10 @@
 
 namespace rgl {
 bool mcpVersion(const std::string &);
+// Refunds, shipments and the history of one order for the back office.
+Json orderExtras(sqlite3 *, const Vault &, const std::string &order);
+// The shipment and refunded amount a customer sees on an order.
+Json orderProgress(sqlite3 *, const Vault &, const std::string &order);
 struct CustomerSession {
   std::string token, owner, user, email, name;
   bool admin = false, fresh = false;
@@ -63,6 +67,22 @@ public:
   Json invoiceAction(const CustomerSession &, const std::string &, const Json &,
                      const std::string &peer);
   Json deliverInvoice(const std::string &);
+  // Transactional mail, account recovery and the order workflow (workflow.cpp).
+  void initWorkflow();
+  // Sends the next due message of the outbox. False when nothing was due.
+  bool deliverMail();
+  Json accountMailAction(const CustomerSession &, const std::string &, const Json &, const std::string &peer);
+  Json orderAction(const CustomerSession &, const std::string &, const Json &);
+  Json mailAction(const CustomerSession &, const std::string &, const Json &);
+  // These queue a message in the caller's transaction.
+  void queueMail(sqlite3 *, const std::string &type, const std::string &lang, const std::string &to,
+                 Json values, const std::string &dedupe, const std::string &attach = {});
+  void queueOrderMail(sqlite3 *, const std::string &order, const std::string &type,
+                      Json values = Json::object(), const std::string &dedupe = {});
+  void queueVerification(sqlite3 *, const std::string &account, const std::string &email,
+                         const std::string &name, const std::string &lang);
+  std::string invoicePdf(const std::string &order, std::string &filename);
+  std::string invoicePreview(const Json &layout, const std::string &lang);
   void grant(const std::string &email);
   void confirmMailbox(const std::string &email);
   Json generation() const;

@@ -41,6 +41,7 @@ function message(e) {
   if (["shippingCountry","countryUnavailable"].includes(code)) return commerceText(ctx.route.lang,"checkoutCountry");
   if (code==="checkoutClosed" || code==="merchantIncomplete") return commerceText(ctx.route.lang,"setup");
   if (code==="quoteChanged") return commerceText(ctx.route.lang,"quoteChanged");
+  if (["tokenInvalid","orderState","nothingToRefund","outOfStock"].includes(code)) return commerceText(ctx.route.lang,code);
   if (["passkeyDirect","passkeyHttps","passkeyPolicy","passkeyUnsupported","passkeyIncomplete","passkeyDuplicate"].includes(code)) return ui.t(code);
   if (code.startsWith("field.")) {
     const key = code.slice(6);
@@ -222,6 +223,13 @@ const wire = channel({
     }
   }
 });
+// Account actions change session state and are accepted over HTTP only.
+async function accountCall(name, input) {
+  const res = await fetch("/api/v1/actions/" + name, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(input)});
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(Error(body.error || "network"), {reference:body.reference});
+  return body.value;
+}
 async function call(name, input) {
   const response = await wire.call(ctx.native ? (ctx.actionNames[name] || name) : name, input);
   apply(response.commands);
@@ -520,6 +528,18 @@ document.addEventListener("click", e => {
       return modal("menu", ui.menu());
     case "search":
       return modal("search", ui.searchForm());
+    case "verifyResend": return run(async()=>{
+      await accountCall("account.verify.resend",{lang:ctx.route.lang});
+      notify(ui.t("verifySent"));
+    });
+    case "verifyEmail": return run(async()=>{
+      // The token travels in the fragment, so it never reaches server logs or referrers.
+      await accountCall("account.verify",{token:location.hash.slice(1)});
+      history.replaceState(history.state,"",location.pathname);
+      b.closest("section").querySelector("[data-verify-status]").textContent = ui.t("verifyDone");
+      b.remove();
+      if (ctx.state.identity?.signed) await refresh();
+    });
     case "logout": return run(async()=>{
       const res=await fetch("/api/v1/actions/account.logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
       if(!res.ok)throw Error("network");location.assign(ui.L("home"));
@@ -754,6 +774,17 @@ document.addEventListener("submit", e => {
       await refresh();
       await loadAdmin();
       notify(ui.t("saved"));
+    } else if (mode === "resetRequest") {
+      await call("password.reset.request", {email: v.email, lang: ctx.route.lang});
+      f.replaceWith(Object.assign(document.createElement("p"), {className:"rgl-inline-note", textContent:ui.t("resetSent")}));
+    } else if (mode === "resetComplete") {
+      await call("password.reset.complete", {token: location.hash.slice(1), password: v.password});
+      history.replaceState(history.state,"",location.pathname);
+      const done = document.createElement("p");
+      done.className = "rgl-inline-note";
+      done.textContent = ui.t("resetDone");
+      const login = Object.assign(document.createElement("a"), {className:"btn primary", href:ui.L("login"), textContent:ui.t("login")});
+      f.replaceWith(done, login);
     } else if (mode === "contact") {
       await call("contact.send", {name: v.name, email: v.email, message: v.message, website: v.website || "", lang: ctx.route.lang});
       f.reset();

@@ -1,4 +1,5 @@
 #include "storefront.hpp"
+#include "commerce.hpp"
 #include "shop_locale.hpp"
 #include "sql.hpp"
 #include "vault.hpp"
@@ -56,6 +57,12 @@ Json Storefront::contactAction(const CustomerSession &me, const std::string &nam
     const auto id = randomHex(12);
     Query(c.db, "INSERT INTO contact_messages VALUES(?,unixepoch(),'new',?)",
           {id, app.vault->seal(domain(id), message).dump()}).row();
+    // The merchant gets a copy at the shop address from the settings.
+    const auto inbox = commerce::settings(c.db, payments).value("email", "");
+    if (!inbox.empty())
+      queueMail(c.db, "contact.received", message.at("lang"), inbox,
+                {{"name", message.at("name")}, {"email", message.at("email")}, {"message", message.at("message")}},
+                "contact/" + id);
     tx.commit();
     return {{"received", true}};
   }

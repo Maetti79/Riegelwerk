@@ -2,6 +2,8 @@
 #include "sql.hpp"
 #include "vault.hpp"
 #include "currency.hpp"
+#include "mail.hpp"
+#include "commerce.hpp"
 #include <cairo/cairo-pdf.h>
 #include <curl/curl.h>
 #include "egress.hpp"
@@ -33,6 +35,12 @@ Json loadInvoice(App &app, const std::string &id, const std::string &owner,
   out["date"] = q.text(1).substr(0, 10);
   out["number"] = std::string(id.starts_with("RGL-") ? "RGL-" : "FW-") + std::to_string(sqlite3_column_int64(q.s, 3));
   out["order"] = id;
+  Query layout(db.db, "SELECT data FROM records WHERE collection='settings' AND id='invoiceTemplate'");
+  if (layout.row()) {
+    const auto all = Json::parse(layout.text(0));
+    const auto lang = out.value("lang", "de");
+    if (all.is_object() && all.contains(lang)) out["template"] = all.at(lang);
+  }
   return out;
 }
 struct InvoiceLabels {
@@ -124,6 +132,24 @@ std::string pdf(const Json &d) {
   };
   const auto lang = d.value("lang","de"), currency = d.value("currency","EUR");
   const auto &labels = invoiceLabels(lang);
+  const auto layout = d.value("template", Json::object());
+  const auto custom = [&](const char *key) {
+    const auto v = layout.is_object() ? layout.value(key, Json()) : Json();
+    return v.is_string() && v.get_ref<const std::string &>().find_first_not_of(" \t\r\n") != std::string::npos
+               ? v.get<std::string>() : std::string();
+  };
+  const auto paragraph = [&](const std::string &text, double size) {
+    size_t start = 0;
+    while (start <= text.size()) {
+      const auto end = text.find('\n', start);
+      auto part = text.substr(start, end == text.npos ? text.npos : end - start);
+      if (!part.empty() && part.back() == '\r') part.pop_back();
+      if (part.empty()) y += size / 2; else line(part, size);
+      if (end == text.npos) break;
+      start = end + 1;
+    }
+  };
+  const auto title = custom("title").empty() ? std::string(labels.invoice) : custom("title");
   const auto money = [&](int64_t cents) { return decimal(cents,lang) + " " + currency; };
   const auto issuer = d.value("issuer", Json::object());
   line(issuer.value("issuer", "Demo GmbH"), 22);
@@ -132,7 +158,7 @@ std::string pdf(const Json &d) {
   if (!issuer.value("taxId", "").empty())
     line(std::string(labels.taxId) + "  " + issuer.at("taxId").get<std::string>());
   y += 10;
-  line(std::string(labels.invoice) + " " + d.at("number").get<std::string>(), 18);
+  line(title + " " + d.at("number").get<std::string>(), 18);
   line(d.at("date").get<std::string>() + "   |   " + labels.order + " " +
        d.at("order").get<std::string>());
   y += 12;
@@ -148,6 +174,7 @@ std::string pdf(const Json &d) {
   if (d.contains("shippingAddress") && d.at("shippingAddress") != billing)
     printAddress(labels.shippingAddress,d.at("shippingAddress"));
   y += 14;
+  if (!custom("intro").empty()) { paragraph(custom("intro"), 11); y += 8; }
   line(labels.items,10);
   for (auto &row : d.at("items"))
     line(row.at("name").get<std::string>() + "    " +
@@ -188,6 +215,7 @@ std::string pdf(const Json &d) {
   const auto mode = d.value("mode", "");
   if (mode == "demo") line(labels.demo,10);
   if (mode == "test") line(labels.test,10);
+  if (!custom("footer").empty()) { y += 14; paragraph(custom("footer"), 10); }
   cairo_show_page(c);
   auto rc = cairo_status(c);
   cairo_destroy(c);
@@ -268,13 +296,12 @@ Json Storefront::invoiceAction(const CustomerSession &me, const std::string &op,
       .row();
   return task;
 }
-namespace {
 Json sendMail(const Json &smtp, const std::string &recipient,
               const std::string &subject, const std::string &body,
-              const std::string &msgId, const std::string &attachment = {},
-              const std::string &filename = {}) {
+              const std::string &msgId, const std::string &attachment,
+              const std::string &filename, const std::string &fromName) {
   std::string url = smtp.at("url"), sender = smtp.at("from");
-  if (subject.empty() || subject.size() > 160 || body.size() > 65536 ||
+  if (subject.empty() || subject.size() > 400 || body.size() > 65536 ||
       subject.find_first_of("\r\n") != subject.npos ||
       subject.find('\0') != subject.npos)
     throw RequestError(400, "form");
@@ -306,8 +333,15 @@ Json sendMail(const Json &smtp, const std::string &recipient,
   List to(curl_slist_append(nullptr, mailTo.c_str()), curl_slist_free_all);
   curl_easy_setopt(h, CURLOPT_MAIL_RCPT, to.get());
   curl_slist *hs = nullptr;
+  auto display = fromName;
+  for (auto &ch : display) if (ch == '\r' || ch == '\n' || ch == '"' || ch == '\\') ch = ' ';
+  if (display.size() > 120) display.resize(120);
+  const auto from = display.find_first_not_of(' ') == std::string::npos
+                        ? mailFrom
+                        : (mail::header(display) == display ? "\"" + display + "\"" : mail::header(display)) + " " + mailFrom;
   for (const auto &v :
-       {"From: " + mailFrom, "To: " + mailTo, "Subject: " + subject,
+       {"From: " + from, "To: " + mailTo, "Subject: " + mail::header(subject),
+        std::string("Auto-Submitted: auto-generated"),
         "Message-ID: <" + msgId + "@" + sender.substr(sender.find('@') + 1) +
             ">"})
     hs = curl_slist_append(hs, v.c_str());
@@ -330,7 +364,6 @@ Json sendMail(const Json &smtp, const std::string &recipient,
     throw std::runtime_error("SMTP delivery failed");
   return {{"delivered", true}};
 }
-} // namespace
 Json documentCapability(App &app, const std::string &op, const Json &args) {
   if (op == "pdf.invoice") {
     if (args.size() != 2 || !args[0].is_string() || !args[1].is_object() ||
@@ -399,7 +432,7 @@ Json documentCapability(App &app, const std::string &op, const Json &args) {
   if (!recipients.contains(alias))
     throw RequestError(403, "mailUnavailable");
   return sendMail(cfg, recipients.at(alias), args.at(1), args.at(2),
-                  "rgl-" + randomHex(16));
+                  "rgl-" + randomHex(16), {}, {}, {});
 }
 Json Storefront::deliverInvoice(const std::string &id) {
   auto d = loadInvoice(app, id, "", true);
@@ -422,6 +455,29 @@ Json Storefront::deliverInvoice(const std::string &id) {
   auto number = d.at("number").get<std::string>();
   const auto &labels = invoiceLabels(d.value("lang","de"));
   return sendMail(smtp, recipient, std::string(labels.invoice) + " " + number, labels.emailBody,
-                  "invoice-" + id, pdf(d), number + ".pdf");
+                  "invoice-" + id, pdf(d), number + ".pdf", d.value("issuer", Json::object()).value("issuer", ""));
+}
+std::string Storefront::invoicePdf(const std::string &id, std::string &filename) {
+  auto d = loadInvoice(app, id, "", true);
+  filename = d.at("number").get<std::string>() + ".pdf";
+  return pdf(d);
+}
+std::string Storefront::invoicePreview(const Json &layout, const std::string &lang) {
+  Connection c(app.databaseFile);
+  const auto merchant = commerce::settings(c.db, payments);
+  const bool de = lang != "en";
+  Json sample = {{"lang", lang}, {"currency", merchant.value("currency", "EUR")}, {"number", "RGL-1001"},
+                 {"date", "2026-12-08"}, {"order", "RGL-1A2B3C4D"}, {"mode", "demo"},
+                 {"issuer", {{"issuer", merchant.value("company", "Shop")}, {"address", merchant.value("address", "")},
+                             {"email", merchant.value("email", "")}, {"taxId", merchant.value("vatId", "")}}},
+                 {"billing", {{"name", "Ada Lovelace"}, {"street", de ? "Musterstraße 1" : "1 Sample Street"},
+                              {"postal", "10115"}, {"city", "Berlin"}, {"country", "DE"}}},
+                 {"items", Json::array({{{"name", "Ripple"}, {"qty", 2}, {"price", 3400}},
+                                        {{"name", "Arc"}, {"qty", 1}, {"price", 16900}}})},
+                 {"subtotal", 23700}, {"shipping", 0}, {"gross", 23700}, {"discount", 0}, {"total", 23700},
+                 {"taxMode", merchant.value("taxMode", "unset")}, {"tax", 3784}, {"taxRateBps", 1900},
+                 {"template", layout}};
+  if (sample.at("taxMode") != "inclusive_vat") { sample["tax"] = 0; sample["taxRateBps"] = 0; }
+  return pdf(sample);
 }
 } // namespace rgl

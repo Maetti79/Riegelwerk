@@ -247,3 +247,12 @@
   .rgl-admin-side.open nav { grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: 1rem; align-items: start; }
   .rgl-admin-side.open .rgl-admin-group { margin: 0; }
 }
+
+/* Order workflow in the order detail */
+.rgl-dash-actions-panel { display: grid; gap: .6rem; grid-column: 1 / -1; }
+.rgl-dash-action { border: 1px solid var(--line, #ddd); border-radius: var(--radius, 8px); padding: .5rem .8rem; }
+.rgl-dash-action summary { cursor: pointer; font-weight: 600; }
+.rgl-dash-action form { margin-top: .6rem; }
+.rgl-dash-history { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; }
+.rgl-mail-preview { white-space: pre-wrap; font: inherit; background: var(--surface, #f6f6f4); padding: .8rem; border-radius: var(--radius, 8px); }
+.rgl-dash-panel .rgl-inline-note { padding: .8rem 1rem; border: 1px solid var(--line, #ddd); border-radius: var(--radius, 8px); background: var(--surface, #f6f6f4); }

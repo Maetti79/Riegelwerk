@@ -1008,3 +1008,10 @@ body:has(.site-header[data-mode=fixed]) main {padding-top:60px;}
 .stock-note{margin:.25rem 0;font-weight:600}
 .contact-form{margin-top:1.5rem}.contact-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .rgl-merchant-message{border-bottom:1px solid var(--line,#ddd);padding-bottom:1rem}.rgl-merchant-message-body{white-space:pre-wrap}
+
+/* Email confirmation reminder on the account page */
+.account-verify { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; margin-top: 1rem; }
+.account-verify p { margin: 0; }
+
+/* A notice inside the page flow (the .notice class is the floating toast) */
+.rgl-inline-note { padding: .8rem 1rem; border: 1px solid var(--line, #ddd); border-radius: var(--radius, 8px); background: var(--surface, #f6f6f4); }

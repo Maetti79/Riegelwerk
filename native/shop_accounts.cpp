@@ -172,7 +172,7 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
     throw RequestError(404, "missing");
   if (!me.user.empty() || !input.is_object())
     throw RequestError(400, "form");
-  std::string id, encoded, contact, email, idx;
+  std::string id, encoded, contact, email, idx, language, displayName;
   if (mode != "complete") {
     email = normalizeEmail(input.value("email", Json(nullptr)));
     idx = fingerprint(*app.vault, email);
@@ -198,8 +198,12 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
         throw RequestError(400, "field.name");
       id = randomHex(16);
       encoded = hashPassword(password);
+      const auto lang = input.value("lang", Json("en"));
+      language = lang.is_string() && std::regex_match(lang.get<std::string>(), std::regex("de|en|fr|it|es"))
+                     ? lang.get<std::string>() : "en";
+      displayName = name;
       contact =
-          app.vault->seal(contactKey(id), {{"email", email}, {"name", name}})
+          app.vault->seal(contactKey(id), {{"email", email}, {"name", name}, {"lang", language}})
               .dump();
     } else {
       {
@@ -258,6 +262,7 @@ Reply Storefront::auth(const CustomerSession &me, const std::string &mode,
         .row();
     if (sqlite3_changes(c.db) != 1)
       throw RequestError(409, "accountExists");
+    queueVerification(c.db, id, email, displayName, language);
   }
   auto owner = "u:" + id;
   // A deliberate currency choice made in the guest basket follows that basket.
