@@ -34,13 +34,14 @@ native-test test: build/rgl build/rgl-stripe-test
 	python3 native/test_commerce_reports.py
 	python3 native/test_merchant_checkout.py
 	python3 native/test_role_matrix.py
-	python3 native/test_inventory.py
+	python3 native/test_tls.py
+	python3 native/test_egress.py
 
 conformance: build/rgl
 	node conformance/check.mjs
 
 package: build/rgl
-	tar -czf build/riegelwerk-linux-x86_64.tar.gz build/rgl shop public framework/components.rgl framework/client.js framework/busy.js framework/ajax.js framework/router.mjs framework/i18n.mjs examples/catalog docs LICENSE deploy/riegelwerk.service
+	tar -czf build/riegelwerk-linux-x86_64.tar.gz build/rgl shop public framework/components.rgl framework/client.js framework/busy.js framework/ajax.js framework/router.mjs framework/i18n.mjs examples/catalog docs LICENSE deploy/riegelwerk.service deploy/egress
 
 clean:
 	rm -rf build/native build/rgl build/rgl-stripe-test
