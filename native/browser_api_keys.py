@@ -17,6 +17,11 @@ def shot(page, name):
         page.screenshot(path=str(Path(SHOTS) / (name + ".png")), full_page=True)
 
 
+def idle(page):
+    # The back office marks running work with aria-busy on <body> and ignores clicks meanwhile.
+    expect(page.locator("body")).not_to_have_attribute("aria-busy", "true", timeout=10000)
+
+
 def run():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         server = Server(Path(tmp), tls=True)
@@ -51,6 +56,7 @@ def run():
             expect(secret).to_have_text(re.compile(r"^rgl_[0-9a-f]{12}_[0-9a-f]{64}$"))
             token = secret.inner_text()
             expect(owner.locator("[data-key-list]")).to_contain_text("Claude agent")
+            idle(owner)
             shot(owner, "api-keys")
 
             agent = Client(server)
@@ -62,12 +68,14 @@ def run():
 
             owner.locator("[data-key-revoke]").first.click()
             expect(owner.locator("[data-key-list]")).to_contain_text("Revoked")
+            idle(owner)
             assert agent.request("/api/v1/actions/admin.dashboard", {}, headers={"Authorization": "Bearer " + token})[0] == 401
 
             # Ten minutes after sign-in, a refund asks for the password and then goes through.
             with sqlite3.connect(server.data / "rgl.sqlite") as db:
                 db.execute("UPDATE customer_sessions SET confirmed=unixepoch()-601")
             owner.goto(server.origin + "/en/admin?section=orders")
+            idle(owner)
             owner.locator(f'[data-admin-order="{placed}"]').first.click()
             owner.locator("summary", has_text="Refund").click()
             refund = owner.locator('form[data-order-action="order.refund"]')
