@@ -78,6 +78,7 @@
     "/ui/shop/commerce.js": "../public/shop/commerce.js",
     "/ui/shop/merchant.js": "../public/shop/merchant.js",
     "/ui/shop/mail-admin.js": "../public/shop/mail-admin.js",
+    "/ui/shop/keys-admin.js": "../public/shop/keys-admin.js",
     "/ui/shop/consent.js": "../public/shop/consent.js",
     "/ui/shop/consent.css": "../public/shop/consent.css",
     "/ui/shop/hosted-keys.js": "../public/shop/hosted-keys.js"

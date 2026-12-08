@@ -3015,5 +3015,173 @@
     "fr": "Message",
     "it": "Messaggio",
     "es": "Mensaje"
+  },
+  "stepUpTitle": {
+    "de": "Passwort bestätigen",
+    "en": "Confirm your password",
+    "fr": "Confirmez votre mot de passe",
+    "it": "Conferma la password",
+    "es": "Confirma tu contraseña"
+  },
+  "stepUpText": {
+    "de": "Diese Aktion betrifft Geld, Zugänge oder Einstellungen. Bestätige sie mit deinem Passwort; danach fragen wir 10 Minuten lang nicht erneut.",
+    "en": "This action affects money, access or settings. Confirm it with your password; we will not ask again for 10 minutes.",
+    "fr": "Cette action concerne de l’argent, des accès ou des réglages. Confirmez-la avec votre mot de passe ; nous ne redemanderons pas pendant 10 minutes.",
+    "it": "Questa azione riguarda denaro, accessi o impostazioni. Confermala con la password; per 10 minuti non la chiederemo di nuovo.",
+    "es": "Esta acción afecta a dinero, accesos o ajustes. Confírmala con tu contraseña; no volveremos a pedirla durante 10 minutos."
+  },
+  "stepUpConfirm": {
+    "de": "Bestätigen",
+    "en": "Confirm",
+    "fr": "Confirmer",
+    "it": "Conferma",
+    "es": "Confirmar"
+  },
+  "apiKeys": {
+    "de": "API-Schlüssel",
+    "en": "API keys",
+    "fr": "Clés d’API",
+    "it": "Chiavi API",
+    "es": "Claves de API"
+  },
+  "apiKeyIntro": {
+    "de": "Schlüssel für KI-Agenten und Skripte über HTTP (/api/v1/actions) und MCP (/mcp). Sende sie als Authorization: Bearer. Ein Schlüssel handelt in deinem Namen, aber nur innerhalb seiner Bereiche, und kann nie Schlüssel oder Konten verwalten.",
+    "en": "Keys for AI agents and scripts over HTTP (/api/v1/actions) and MCP (/mcp). Send them as Authorization: Bearer. A key acts on your behalf, only within its scopes, and can never manage keys or accounts.",
+    "fr": "Clés pour agents IA et scripts via HTTP (/api/v1/actions) et MCP (/mcp). Envoyez-les en Authorization: Bearer. Une clé agit en votre nom, uniquement dans ses périmètres, et ne peut jamais gérer des clés ou des comptes.",
+    "it": "Chiavi per agenti IA e script via HTTP (/api/v1/actions) e MCP (/mcp). Inviale come Authorization: Bearer. Una chiave agisce per tuo conto, solo nei suoi ambiti, e non può mai gestire chiavi o account.",
+    "es": "Claves para agentes de IA y scripts por HTTP (/api/v1/actions) y MCP (/mcp). Envíalas como Authorization: Bearer. Una clave actúa en tu nombre, solo dentro de sus ámbitos, y nunca puede gestionar claves ni cuentas."
+  },
+  "apiKeyName": {
+    "de": "Name",
+    "en": "Name",
+    "fr": "Nom",
+    "it": "Nome",
+    "es": "Nombre"
+  },
+  "apiKeyDays": {
+    "de": "Gültig (Tage, max. 365)",
+    "en": "Valid for (days, max. 365)",
+    "fr": "Validité (jours, max. 365)",
+    "it": "Validità (giorni, max 365)",
+    "es": "Validez (días, máx. 365)"
+  },
+  "apiKeyScopes": {
+    "de": "Bereiche",
+    "en": "Scopes",
+    "fr": "Périmètres",
+    "it": "Ambiti",
+    "es": "Ámbitos"
+  },
+  "apiKeyCreate": {
+    "de": "Schlüssel erstellen",
+    "en": "Create key",
+    "fr": "Créer la clé",
+    "it": "Crea chiave",
+    "es": "Crear clave"
+  },
+  "apiKeyCreated": {
+    "de": "Kopiere den Schlüssel jetzt. Er wird nicht wieder angezeigt.",
+    "en": "Copy the key now. It will not be shown again.",
+    "fr": "Copiez la clé maintenant. Elle ne sera plus affichée.",
+    "it": "Copia la chiave ora. Non verrà più mostrata.",
+    "es": "Copia la clave ahora. No se volverá a mostrar."
+  },
+  "apiKeyCopy": {
+    "de": "Kopieren",
+    "en": "Copy",
+    "fr": "Copier",
+    "it": "Copia",
+    "es": "Copiar"
+  },
+  "apiKeyCopied": {
+    "de": "Kopiert.",
+    "en": "Copied.",
+    "fr": "Copié.",
+    "it": "Copiato.",
+    "es": "Copiado."
+  },
+  "apiKeyRevoke": {
+    "de": "Widerrufen",
+    "en": "Revoke",
+    "fr": "Révoquer",
+    "it": "Revoca",
+    "es": "Revocar"
+  },
+  "apiKeyRevoked": {
+    "de": "Widerrufen",
+    "en": "Revoked",
+    "fr": "Révoquée",
+    "it": "Revocata",
+    "es": "Revocada"
+  },
+  "apiKeyExpires": {
+    "de": "läuft ab",
+    "en": "expires",
+    "fr": "expire le",
+    "it": "scade il",
+    "es": "caduca el"
+  },
+  "apiKeyLastUsed": {
+    "de": "zuletzt",
+    "en": "last used",
+    "fr": "dernière utilisation",
+    "it": "ultimo uso",
+    "es": "último uso"
+  },
+  "apiKeyNever": {
+    "de": "nie",
+    "en": "never",
+    "fr": "jamais",
+    "it": "mai",
+    "es": "nunca"
+  },
+  "apiKeyCalls": {
+    "de": "Aufrufe",
+    "en": "calls",
+    "fr": "appels",
+    "it": "chiamate",
+    "es": "llamadas"
+  },
+  "apiKeyNone": {
+    "de": "Noch keine Schlüssel.",
+    "en": "No keys yet.",
+    "fr": "Aucune clé pour l’instant.",
+    "it": "Ancora nessuna chiave.",
+    "es": "Aún no hay claves."
+  },
+  "scope_shop:read": {
+    "de": "Berichte, Bestellungen, Kunden, Einstellungen lesen",
+    "en": "Read reports, orders, customers and settings",
+    "fr": "Lire rapports, commandes, clients et réglages",
+    "it": "Leggere report, ordini, clienti e impostazioni",
+    "es": "Leer informes, pedidos, clientes y ajustes"
+  },
+  "scope_catalog:write": {
+    "de": "Produkte, Bilder und digitale Dateien ändern",
+    "en": "Change products, images and digital files",
+    "fr": "Modifier produits, images et fichiers numériques",
+    "it": "Modificare prodotti, immagini e file digitali",
+    "es": "Cambiar productos, imágenes y archivos digitales"
+  },
+  "scope_orders:write": {
+    "de": "Bestellstatus, Versand, Rücksendungen, Kontaktnachrichten",
+    "en": "Order status, shipping, returns, contact messages",
+    "fr": "Statut, expédition, retours, messages de contact",
+    "it": "Stato ordini, spedizioni, resi, messaggi",
+    "es": "Estado, envíos, devoluciones, mensajes"
+  },
+  "scope_payments:write": {
+    "de": "Erstatten, stornieren, Gutscheine (Geld!)",
+    "en": "Refund, cancel, vouchers (money!)",
+    "fr": "Rembourser, annuler, bons (argent !)",
+    "it": "Rimborsi, annullamenti, buoni (denaro!)",
+    "es": "Reembolsos, cancelaciones, vales (¡dinero!)"
+  },
+  "scope_settings:write": {
+    "de": "Händlerangaben, Layout, Mail- und Rechnungsvorlagen",
+    "en": "Merchant details, layout, email and invoice templates",
+    "fr": "Coordonnées, mise en page, modèles d’e-mail et de facture",
+    "it": "Dati, layout, modelli e-mail e fattura",
+    "es": "Datos, diseño, plantillas de correo y factura"
   }
 }

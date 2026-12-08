@@ -255,6 +255,7 @@ Storefront::Storefront(App &a, const Json &cfg) : app(a), settings(cfg) {
   stripe::initialize(c);
   inventory::initialize(c);
   initWorkflow();
+  initApiKeys();
   Json defaults={{"company",design.value("brand","Shop")},{"address",""},{"email",""},{"vatId",""},{"currency","EUR"},{"selling",false},
     {"countries",{"DE","AT","NL"}},{"shippingCents",{{"EUR",0},{"USD",0}}},{"taxMode","unset"},{"taxRateBps",0},
     {"categories",Json::array()},{"legal",{{"imprint",Json::object()},{"terms",Json::object()},{"cookies",Json::object()},{"privacy",Json::object()}}}};

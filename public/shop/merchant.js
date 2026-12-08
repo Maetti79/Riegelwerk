@@ -136,7 +136,9 @@ function contentPages(value, text, lang) {
       textarea("content_" + key + "_" + code, text(key), value?.[key]?.[code], `lang="${code}" rows="3" maxlength="${max}"`) :
       input("content_" + key + "_" + code, text(key), value?.[key]?.[code], `lang="${code}" maxlength="${max}"`)).join("")}</div></details>`).join("");
 }
-const mailPanels = ["emails","invoiceTemplate","outbox"];
+// Panels with their own module, loaded when first opened.
+const lazyPanels = {emails:"./mail-admin.js", invoiceTemplate:"./mail-admin.js", outbox:"./mail-admin.js", apiKeys:"./keys-admin.js"};
+const mailPanels = Object.keys(lazyPanels);
 function mailSections() {
   return mailPanels.map(key => `<section class="rgl-dash-panel stack" data-merchant-panel="${key}" data-mail-panel hidden></section>`).join("");
 }
@@ -269,8 +271,8 @@ export function merchantAdmin({host, ctx, call, t, notify, failure, run}) {
     section.dataset.mounted = "true";
     section.setAttribute("aria-busy","true");
     try {
-      const {mountMail} = await import("./mail-admin.js");
-      if (!events.signal.aborted) await mountMail(section, key, {call, text, notify, failure, lang, signal:events.signal});
+      const {mountPanel} = await import(lazyPanels[key]);
+      if (!events.signal.aborted) await mountPanel(section, key, {call, text, notify, failure, lang, signal:events.signal});
     } catch (error) {
       delete section.dataset.mounted;
       failure(error);

@@ -155,7 +155,7 @@ async function mountOutbox(section, {call, text, notify, failure, lang, signal})
   await load();
 }
 
-export async function mountMail(section, kind, context) {
+export async function mountPanel(section, kind, context) {
   if (kind === "emails") return mountTemplates(section, context);
   if (kind === "invoiceTemplate") return mountInvoice(section, context);
   if (kind === "outbox") return mountOutbox(section, context);
