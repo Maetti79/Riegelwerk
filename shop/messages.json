@@ -2469,5 +2469,11 @@
     "fr": "Nous utilisons vos données uniquement pour répondre à votre demande.",
     "it": "Usiamo i tuoi dati solo per rispondere alla tua richiesta.",
     "es": "Usamos tus datos solo para responder a tu consulta."
+  "forgotPassword": {
+    "de": "Passwort vergessen?",
+    "en": "Forgot your password?",
+    "fr": "Mot de passe oublié ?",
+    "it": "Password dimenticata?",
+    "es": "¿Has olvidado tu contraseña?"
   }
 }
